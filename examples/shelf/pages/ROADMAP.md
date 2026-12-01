@@ -1,7 +1,6 @@
 # Shelf: roadmap
 
-> Shelf is a made-up lending system for a neighborhood library.
-> It exists only as an example: what matters here is the shape of the roadmap, not the product.
+> Shelf is a made-up lending system for a neighborhood library. It exists only as an example: what matters here is the shape of the roadmap, not the product.
 >
 > Page generated from `roadmap/map.toml`. Do not edit it: change the TOML and run `render`.
 
