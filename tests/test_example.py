@@ -1,30 +1,7 @@
 """The example project (examples/shelf) through the command line: as it is, with one mistake at a time, and through an
-ordinary change. Each case runs on a copy, so the example itself is never touched."""
-import shutil
-from pathlib import Path
-
+ordinary change."""
 import pytest
-
-from aidd_notch import cli
-
-EXAMPLE = Path(__file__).resolve().parents[1] / "examples" / "shelf"
-
-
-@pytest.fixture
-def project(tmp_path):
-    return shutil.copytree(EXAMPLE, tmp_path / "shelf")
-
-
-def run(root, capsys, *args):
-    code = cli.main(["--root", str(root), *args])
-    return code, capsys.readouterr().out
-
-
-def swap(root, rel, old, new):
-    path = root / rel
-    text = path.read_text(encoding="utf-8")
-    assert text.count(old) == 1, (rel, old)
-    path.write_text(text.replace(old, new), encoding="utf-8", newline="\n")
+from conftest import run, swap
 
 
 def test_the_example_has_no_finding_and_says_where_the_work_stands(project, capsys):
@@ -60,7 +37,7 @@ MISTAKES = [
     ("a value that hides text on the page", True,
      "pages/roadmap/base.md: roadmap/base.toml: B4: title: holds raw HTML or a comment, which the page hides",
      lambda r: swap(r, "roadmap/base.toml", 'title = "Loan and return: a book leaves with a reader and comes back"',
-                    "title = '''\nLoan and return: a book leaves with a reader and comes back\n<!-- settle the due date with the desk'''")),
+                    'title = "Loan and return <!-- due date -->"')),
 ]
 
 
