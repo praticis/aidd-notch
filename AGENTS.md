@@ -85,3 +85,6 @@ What is known to be wrong or missing today:
 - **A plan comes before a branch,** with a section "Contracts, boundaries and proof", and the author approves it.
 - **Code shape:** complexity at most 9 per function, and at most 370 lines in each file of code.
 - **Comments say only why.** No reference to a plan, a decision or a step.
+- **`.local/` is private and git-ignored.** Nothing in the repository, the roadmap or a card depends on its content, so
+  any file in it can be deleted without breaking `check` or CI. Each file there has a known end, and what must last is
+  promoted to the repository before it.
