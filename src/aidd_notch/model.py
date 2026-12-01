@@ -15,9 +15,9 @@ MAP = {"title": ("str", True, None), "about": ("str", True, None), "family": ("t
 FAMILY = {"file": ("str", True, "name"), "title": ("str", True, None), "about": ("str", True, None)}
 LEFT = {"id": ("str", True, "id"), "was": ("str", True, None), "went": ("str", True, None)}
 ITEM = {"id": ("str", True, "id"), "title": ("str", True, None), "done_when": ("str|strs", False, None),
-        "sketch": ("str", False, None), "first_step": ("str", False, None), "verified_by": ("str", True, None),
+        "sketch": ("strs", False, None), "first_step": ("str", False, None), "verified_by": ("str", True, None),
         "verified_why": ("str", False, None), "depends_on": ("strs", True, "id"), "output": ("str", False, None),
-        "not_to_do": ("str", False, None)}
+        "not_to_do": ("str", False, None), "note": ("str", False, None)}
 CARD = {"item": ("str", True, "id"), "item_mark": ("str", True, "mark"), "executes": ("str", True, None),
         "repos": ("strs", True, "name"), "ordered": ("bool", True, None), "do_not": ("strs", False, None),
         "stop_if": ("strs", False, None), "read": ("tables", False, None), "step": ("tables", True, None),

@@ -23,7 +23,10 @@ depends_on = ["E1"]
 [[item]]
 id = "E3"
 title = "A warning of a late return, by e-mail"
-sketch = "it is not known whether the library has the readers' e-mail addresses, nor who answers when a reader complains of the warning"
+sketch = [
+  "it is not known whether the library has the readers' e-mail addresses",
+  "nor who answers when a reader complains of the warning",
+]
 first_step = "ask at the desk how many readers left an e-mail address on the paper register"
 verified_by = "author"
 verified_why = "the answer depends on a talk with the library"

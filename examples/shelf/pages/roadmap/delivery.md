@@ -18,7 +18,9 @@
   - **Depends on:** E1
   - **State:** waits for E1 (no card)
 - [ ] E3 A warning of a late return, by e-mail
-  - **Sketch:** it is not known whether the library has the readers' e-mail addresses, nor who answers when a reader complains of the warning
+  - **Sketch:**
+    - it is not known whether the library has the readers' e-mail addresses
+    - nor who answers when a reader complains of the warning
   - **First step:** ask at the desk how many readers left an e-mail address on the paper register
   - **Verified by:** the author (the answer depends on a talk with the library)
   - **Depends on:** B4
