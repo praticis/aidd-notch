@@ -51,8 +51,9 @@ The tests run against the installed package, which is what a client installs: af
 The order of the work, each step ending in something that runs:
 
 1. **Done:** the package, with the example in English, its CI and the tests of seven mistakes.
-2. Short values: every text is one line of at most 160 characters, and a title of at most 60, with a ceiling on how
-   many lines a list holds and no control character; one optional `note` per item, and no prose.
+2. **Done:** short values: every text is one line of at most 160 characters, and a title of at most 60, with a ceiling
+   on how many lines a list holds and no control or invisible character; one optional `note` per item, and no prose. A
+   value the page would hide or draw as something else is a finding.
 3. The state leaves the card: `state/<ID>.toml`, written only by the tool, with no free text (a date, who, the mark of
    the step; at closing, the item's mark and the commits). The card is never rewritten, so `fmt` and the rule on a
    card's form go.
@@ -70,8 +71,10 @@ The order of the work, each step ending in something that runs:
 
 What is known to be wrong or missing today:
 
-- a value of two lines that opens with a link's definition hides its text on the page, and `check` finds nothing;
-- the card writer writes a DEL character as it is, which TOML refuses;
+- `step` and `close` write a `--by`, `--on` or `--commit` that the data's shape refuses (a DEL, a second line, over
+  160), and `render`, `status`, `step` and `close` then refuse the project until the card is fixed by hand;
+- GitHub draws `$…$` as math, which the pinned renderer shows as text: a value can hide its text through math, and
+  `check` finds nothing;
 - no lock on a write, and `step` ticks a step out of order or on a stale card (`check` finds it afterwards);
 - a card stays compared with its item after closing, so correcting a closed item leaves a stale card;
 - a finding is still a sentence, not data, and the paths and the labels are fixed in the code;
