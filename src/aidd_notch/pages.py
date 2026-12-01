@@ -13,13 +13,14 @@ NOTE = "Page generated from {source}. Do not edit it: change the TOML and run `r
 
 class V:
     """A value copied from the data into a page; `where` names it in a finding. The shape of the data keeps a value to
-    one line, so it goes into the page as it is."""
+    one line, so it goes into the page as it is. A value drawn as code (a proof term) is kept as written, its ends
+    included: the proof looks for it character for character, and the page must show that same text."""
 
-    def __init__(self, text: str, where: str):
-        self.text, self.where = text.strip(), where
+    def __init__(self, text: str, where: str, code: bool = False):
+        self.text, self.where, self.code = text if code else text.strip(), where, code
 
     def markdown(self) -> str:
-        return self.text
+        return f"`{self.text}`" if self.code else self.text
 
 
 def markdown(parts: list) -> str:
@@ -94,8 +95,8 @@ def family_page(rm: Roadmap, meta: dict, items: list[dict], st: dict) -> list:
 def step_parts(n: int, step: dict, at: str) -> list:
     parts = [f"- [{'x' if 'done' in step else ' '}] **{n}.** ", V(step["do"], f"{at}: step {n}: do"),
              f" **Proof:** {code(step['proof'])}"]
-    for k, term in enumerate(step.get("proof_has", [])):
-        parts += [", holding " if k == 0 else ", ", V(f"`{term}`", f"{at}: step {n}: proof_has")]
+    for k, term in enumerate(step.get("proof_has", []), 1):
+        parts += [", holding " if k == 1 else ", ", V(term, f"{at}: step {n}: proof_has, {k}", code=True)]
     parts.append(".\n")
     if "done" in step:
         done = step["done"]

@@ -28,7 +28,9 @@ UNSHOWN = (
 
 def alone(value: V) -> tuple[str, str | None]:
     """A value drawn alone: what it shows, and why it cannot go into a page as it is; none when it can."""
-    html = draw(value.text)
+    html = draw(value.markdown())
+    if value.code:
+        return held(value.text, html)
     if "raw HTML omitted" in html:
         return "", "holds raw HTML or a comment, which the page hides"
     if "<del>" in html:
@@ -38,6 +40,15 @@ def alone(value: V) -> tuple[str, str | None]:
                     "block of code) or hide it")
     shown = html[3:-5]
     return ("", why) if (why := unshown(shown)) else (shown, None)
+
+
+def held(term: str, html: str) -> tuple[str, str | None]:
+    """A value drawn as code must be one code span that holds the term as written, escaped as the renderer escapes text:
+    a backtick in the term, or a space at its ends, makes the page show another text than the one the proof looks for."""
+    code = "<code>" + term.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace('"', "&quot;") + "</code>"
+    if html != f"<p>{code}</p>\n":
+        return "", "is not drawn as code that holds the term as written: a backtick, or a space at its ends, changes it"
+    return code, None
 
 
 def unshown(shown: str) -> str | None:
