@@ -3,10 +3,12 @@ nothing the page would hide. The data cases run through the command line on a co
 one value of a page at a time in the place of another, straight through the generator and the page check."""
 import copy
 import functools
+import unicodedata
 
 import pytest
 from conftest import EXAMPLE, run, swap
 
+from aidd_notch import model
 from aidd_notch.page_check import check_page
 from aidd_notch.pages import V, build
 from aidd_notch.store import Roadmap
@@ -94,6 +96,15 @@ def test_a_control_or_invisible_character_is_a_finding(project, capsys, escape, 
     Python only if its table is fixed."""
     swap(project, "roadmap/base.toml", B4_NOT_TO_DO, B4_NOT_TO_DO.replace("fine or", f"fine{escape}or"))
     refused(project, capsys, f"roadmap/base.toml: B4: `not_to_do`: holds a control or invisible character ({point})")
+
+
+def test_the_table_of_unseen_characters_is_unicode_15():
+    """The table holds every character this Python puts in Cc, Cf, Zl or Zp, and on Unicode 15.0 nothing else: a later
+    Unicode that adds one fails here, and the table is written again."""
+    table = {point for start, end in model.UNSEEN for point in range(start, end + 1)}
+    here = {point for point in range(0x110000) if unicodedata.category(chr(point)) in ("Cc", "Cf", "Zl", "Zp")}
+    assert here <= table
+    assert here == table or unicodedata.unidata_version != "15.0.0"
 
 
 LENGTHS = [
