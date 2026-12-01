@@ -172,7 +172,7 @@ def test_an_empty_list_is_a_finding(project, capsys, edit, finding):
 KINDS = [
     ("a sketch of one text", lambda r: line(r, "roadmap/base.toml", "sketch = ", 'sketch = "one text"'),
      "roadmap/base.toml: B5: `sketch` is not of the expected kind (strs)"),
-    ("a note of two lines", lambda r: swap(r, "roadmap/delivery.toml", E2_WHY, E2_WHY + r'\nnote = "first\nsecond"'),
+    ("a note of two lines", lambda r: swap(r, "roadmap/delivery.toml", E2_WHY, E2_WHY + "\n" + r'note = "first\nsecond"'),
      "roadmap/delivery.toml: E2: `note`: holds more than one line"),
     ("a note as a list", lambda r: swap(r, "roadmap/delivery.toml", E2_WHY, E2_WHY + '\nnote = ["first", "second"]'),
      "roadmap/delivery.toml: E2: `note` is not of the expected kind (str)"),
