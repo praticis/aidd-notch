@@ -83,5 +83,5 @@ What is known to be wrong or missing today:
 - **No real name** of a client, a company or a private project, in the examples too. An example is made up.
 - **Commits:** a one-line conventional subject that names the capability, with no body and no attribution trailer; signed.
 - **A plan comes before a branch,** with a section "Contracts, boundaries and proof", and the author approves it.
-- **Code shape:** complexity at most 9 per function, and modules of at most 300 lines.
+- **Code shape:** complexity at most 9 per function, and at most 370 lines in each file of code.
 - **Comments say only why.** No reference to a plan, a decision or a step.
