@@ -6,8 +6,9 @@ TOML files; the Markdown pages a person reads are generated from them; and one c
 It exists for work done across many sessions, by people and by AI agents: the order of the work, the state of each item
 and the next step have to be in the repository, where whoever arrives reads them and goes on.
 
-**Status: early.** The first step of the build order is done: the package runs, with one example and its tests. There
-is no release yet, and the formats may still change. `AGENTS.md` says what comes next.
+**Status: early.** The first two steps of the build order are done: the package runs, with one example and its tests,
+and every value is a short line that the page shows as written. There is no release yet, and the formats may still
+change. `AGENTS.md` says what comes next.
 
 ## The pieces
 
@@ -46,12 +47,30 @@ written and not started). Its `pages/` folder holds what `render` generates.
 
 ## What `check` finds
 
-- **The shape of the data:** a key the format does not know, one that is missing, a value of another kind.
+- **The shape of the data:** a key the format does not know, one that is missing, a value of another kind, and a text or
+  a list out of its limits (below).
 - **The rules:** one way for an item to end; dependencies that exist and close no cycle; a card up to date with its item
   and with what it tells to read; steps in order; each ticked step with its proof, the file there and holding what the
   step asks for.
 - **The pages:** a page that is not what the data generates now, and a page that would not show what the data says. Each
   page is drawn by GitHub's renderer and must be the generator's text with each value in its place, and nothing else.
+
+## What a value may hold
+
+- Every text is one line: no line break, and no control or invisible character (the Unicode 15.0 categories Cc, Cf, Zl
+  and Zp, as a fixed table: the same on every Python).
+- A `title` holds at most 60 characters, and any other text at most 160, counted in code points of the value as
+  written, Markdown included.
+- A list holds at most 6 entries in `done_when` and in `sketch`, 12 steps, and 5 in `do_not` and in `stop_if`.
+  `done_when`, `sketch`, `step` and a step's `proof` are never empty.
+- A text out of these limits is a finding of shape: `check` exits 1 without looking at the pages, and `render`,
+  `status`, `step` and `close` exit 2 until it is fixed.
+- On the page, a value is inline text that shows what it says: no HTML or comment, no struck text, no image, no link
+  title or link with no text, no footnote, no link definition, and no control or invisible character, even one written
+  as a reference such as `&#8203;`. A `proof_has` term is drawn as code that holds exactly the term.
+- A `note` is part of its item: editing it makes the item's card stale, as any other edit does.
+- What is promised: the pages are checked against cmark-gfm 2025.10.22 with GitHub's extensions and footnotes. How wide
+  a line looks on a screen is best effort. GitHub's math, which cmark-gfm does not know, is not checked.
 
 ## License
 

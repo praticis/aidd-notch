@@ -34,9 +34,11 @@
   - **Verified by:** anyone
   - **Depends on:** B2, B3
   - **Not to do:** compute a fine or warn of a late return: that is E3's
+  - **Note:** until this item is done, the desk lends on paper slips
   - **State:** waits for B2, B3 (no card)
 - [ ] B5 Search by title and by author
-  - **Sketch:** it is not decided whether the search forgives a typing mistake, nor what measures that it found the right book
+  - **Sketch:**
+    - it is not decided whether the search forgives a typing mistake, nor what measures that it found the right book
   - **First step:** ten real searches from the desk, each with the book it should find
   - **Verified by:** anyone
   - **Depends on:** B2

@@ -12,14 +12,15 @@ NOTE = "Page generated from {source}. Do not edit it: change the TOML and run `r
 
 
 class V:
-    """A value copied from the data into a page; `where` names it in a finding, and `prefix` is what its later lines
-    open with, so that they stay in the entry or the quote the first one is in."""
+    """A value copied from the data into a page; `where` names it in a finding. The shape of the data keeps a value to
+    one line, so it goes into the page as it is. A value drawn as code (a proof term) is kept as written, its ends
+    included: the proof looks for it character for character, and the page must show that same text."""
 
-    def __init__(self, text: str, where: str, prefix: str = ""):
-        self.text, self.where, self.prefix = text.strip(), where, prefix
+    def __init__(self, text: str, where: str, code: bool = False):
+        self.text, self.where, self.code = text if code else text.strip(), where, code
 
     def markdown(self) -> str:
-        return ("\n" + self.prefix).join(self.text.split("\n"))
+        return f"`{self.text}`" if self.code else self.text
 
 
 def markdown(parts: list) -> str:
@@ -47,31 +48,44 @@ def standing(name: str, rm: Roadmap, st: dict, link: str) -> str:
     return f"{words} ([card]({link}cards/{name}.md))" if card else f"{words} (no card)"
 
 
+def entries(label: str, values: list[str], where: str, numbered: bool) -> list:
+    """A list of the data under its label, one entry per line; numbered when an entry is cited by its number."""
+    parts = [f"  - **{label}:**\n"]
+    for n, entry in enumerate(values, 1):
+        parts += [f"    {n}. " if numbered else "    - ", V(entry, f"{where}, {n}"), "\n"]
+    return parts
+
+
 def item_parts(rm: Roadmap, item: dict, st: dict) -> list:
+    """An item up to its end: its title, then when it is done, or what it lacks to have an end and its first step."""
     name = item["id"]
     at = f"{rm.where[name]}: {name}"
-    parts = [f"- [{'x' if st[name][0] == 'done' else ' '}] {name} ", V(item["title"], f"{at}: title", "  "), "\n"]
+    parts = [f"- [{'x' if st[name][0] == 'done' else ' '}] {name} ", V(item["title"], f"{at}: title"), "\n"]
     if isinstance(item.get("done_when"), list):
-        parts.append("  - **Done when:**\n")
-        for n, entry in enumerate(item["done_when"], 1):
-            parts += [f"    {n}. ", V(entry, f"{at}: done_when, {n}", " " * (6 + len(str(n)))), "\n"]
+        parts += entries("Done when", item["done_when"], f"{at}: done_when", numbered=True)
     elif "done_when" in item:
-        parts += ["  - **Done when:** ", V(item["done_when"], f"{at}: done_when", "    "), "\n"]
-    for key, label in (("sketch", "Sketch"), ("first_step", "First step")):
-        if key in item:
-            parts += [f"  - **{label}:** ", V(item[key], f"{at}: {key}", "    "), "\n"]
-    parts.append(f"  - **Verified by:** {VERIFIERS.get(item['verified_by'], item['verified_by'])}")
-    parts += [" (", V(item["verified_why"], f"{at}: verified_why", "    "), ")\n"] if "verified_why" in item else ["\n"]
+        parts += ["  - **Done when:** ", V(item["done_when"], f"{at}: done_when"), "\n"]
+    if "sketch" in item:
+        parts += entries("Sketch", item["sketch"], f"{at}: sketch", numbered=False)
+    if "first_step" in item:
+        parts += ["  - **First step:** ", V(item["first_step"], f"{at}: first_step"), "\n"]
+    return parts + item_rest(rm, item, st, at)
+
+
+def item_rest(rm: Roadmap, item: dict, st: dict, at: str) -> list:
+    """The rest of an item: who verifies it, what it depends on, what it leaves, its limit, its note and its state."""
+    parts = [f"  - **Verified by:** {VERIFIERS.get(item['verified_by'], item['verified_by'])}"]
+    parts += [" (", V(item["verified_why"], f"{at}: verified_why"), ")\n"] if "verified_why" in item else ["\n"]
     parts.append(f"  - **Depends on:** {', '.join(item['depends_on']) or 'nothing'}\n")
-    for key, label in (("output", "Output"), ("not_to_do", "Not to do")):
+    for key, label in (("output", "Output"), ("not_to_do", "Not to do"), ("note", "Note")):
         if key in item:
-            parts += [f"  - **{label}:** ", V(item[key], f"{at}: {key}", "    "), "\n"]
-    return parts + [f"  - **State:** {standing(name, rm, st, '../')}\n"]
+            parts += [f"  - **{label}:** ", V(item[key], f"{at}: {key}"), "\n"]
+    return parts + [f"  - **State:** {standing(item['id'], rm, st, '../')}\n"]
 
 
 def family_page(rm: Roadmap, meta: dict, items: list[dict], st: dict) -> list:
     at = f"{MAP_FILE}: family {meta['file']}"
-    parts = ["# ", V(meta["title"], f"{at}: title"), "\n\n> ", V(meta["about"], f"{at}: about", "> "), "\n>\n> ",
+    parts = ["# ", V(meta["title"], f"{at}: title"), "\n\n> ", V(meta["about"], f"{at}: about"), "\n>\n> ",
              NOTE.format(source=f"`{ITEMS}/{meta['file']}.toml` and the cards"), "\n\n"]
     for item in items:
         parts += item_parts(rm, item, st)
@@ -79,14 +93,14 @@ def family_page(rm: Roadmap, meta: dict, items: list[dict], st: dict) -> list:
 
 
 def step_parts(n: int, step: dict, at: str) -> list:
-    parts = [f"- [{'x' if 'done' in step else ' '}] **{n}.** ", V(step["do"], f"{at}: step {n}: do", "  "),
+    parts = [f"- [{'x' if 'done' in step else ' '}] **{n}.** ", V(step["do"], f"{at}: step {n}: do"),
              f" **Proof:** {code(step['proof'])}"]
-    for k, term in enumerate(step.get("proof_has", [])):
-        parts += [", holding " if k == 0 else ", ", V(f"`{term}`", f"{at}: step {n}: proof_has", "  ")]
+    for k, term in enumerate(step.get("proof_has", []), 1):
+        parts += [", holding " if k == 1 else ", ", V(term, f"{at}: step {n}: proof_has, {k}", code=True)]
     parts.append(".\n")
     if "done" in step:
         done = step["done"]
-        parts += [f"  - done on {done['on']} by ", V(done["by"], f"{at}: step {n}: done.by", "    "),
+        parts += [f"  - done on {done['on']} by ", V(done["by"], f"{at}: step {n}: done.by"),
                   ", found ready" if done.get("found_ready") else "", f"; proof: {code(done['proof'])}\n"]
     return parts
 
@@ -96,7 +110,7 @@ def card_page(rm: Roadmap, name: str, card: dict, st: dict) -> list:
     parts = [f"# Execution card: {name} · ", V(item["title"], f"{rm.where[name]}: {name}: title"), "\n\n> ",
              NOTE.format(source=f"`{at}`"), " Whoever executes ticks a step with the command `step`.\n\n",
              f"- **Item:** `{rm.where[name]}`, {name} @ `{card['item_mark']}` ([its family](../roadmap/{family_of(rm, name)}.md))\n",
-             "- **Executed by:** ", V(card["executes"], f"{at}: executes", "  "), "\n",
+             "- **Executed by:** ", V(card["executes"], f"{at}: executes"), "\n",
              f"- **Depends on:** {', '.join(item['depends_on']) or 'nothing'}\n",
              f"- **Repositories touched:** {code(card['repos'])}\n",
              f"- **Steps:** {'in order' if card['ordered'] else 'in any order'}\n",
@@ -111,30 +125,30 @@ def card_page(rm: Roadmap, name: str, card: dict, st: dict) -> list:
         if card.get(key):
             parts.append(f"\n## {title}\n\n")
             for k, line in enumerate(card[key], 1):
-                parts += ["- ", V(line, f"{at}: {key}, {k}", "  "), "\n"]
+                parts += ["- ", V(line, f"{at}: {key}, {k}"), "\n"]
     parts.append("\n## Closing\n\n")
     if closed(card):
         shut = card["closed"]
-        parts += ["- [x] Closed by ", V(shut["by"], f"{at}: closed.by", "  "), f" on {shut['on']} (commits: {code(shut['commits'])})\n"]
+        parts += ["- [x] Closed by ", V(shut["by"], f"{at}: closed.by"), f" on {shut['on']} (commits: {code(shut['commits'])})\n"]
     else:
         parts.append("- [ ] Open. Closing is the author's, with one commit per repository touched.\n")
     return parts
 
 
 def map_page(rm: Roadmap, st: dict) -> list:
-    parts = ["# ", V(rm.map["title"], f"{MAP_FILE}: title"), "\n\n> ", V(rm.map["about"], f"{MAP_FILE}: about", "> "),
+    parts = ["# ", V(rm.map["title"], f"{MAP_FILE}: title"), "\n\n> ", V(rm.map["about"], f"{MAP_FILE}: about"),
              "\n>\n> ", NOTE.format(source=f"`{MAP_FILE}`"), "\n\nWhere the work stands: [STANDING.md](STANDING.md).\n\n",
              "## The families\n\n"]
     for meta, items in rm.families:
         done = sum(st[item["id"]][0] == "done" for item in items)
         at = f"{MAP_FILE}: family {meta['file']}"
-        parts += ["- [", V(meta["title"], f"{at}: title", "  "), f"](roadmap/{meta['file']}.md): ",
-                  V(meta["about"], f"{at}: about", "  "), f" *({len(items)} items, {done} done)*\n"]
+        parts += ["- [", V(meta["title"], f"{at}: title"), f"](roadmap/{meta['file']}.md): ",
+                  V(meta["about"], f"{at}: about"), f" *({len(items)} items, {done} done)*\n"]
     if rm.map.get("left"):
         parts.append("\n## What left this roadmap\n\n")
         for row in rm.map["left"]:
-            parts += [f"- **{row['id']}**, ", V(row["was"], f"{MAP_FILE}: left {row['id']}: was", "  "), ": ",
-                      V(row["went"], f"{MAP_FILE}: left {row['id']}: went", "  "), "\n"]
+            parts += [f"- **{row['id']}**, ", V(row["was"], f"{MAP_FILE}: left {row['id']}: was"), ": ",
+                      V(row["went"], f"{MAP_FILE}: left {row['id']}: went"), "\n"]
     return parts
 
 
@@ -148,7 +162,7 @@ def standing_page(rm: Roadmap, st: dict) -> list:
         card = rm.cards[name]
         following = next_step(card)
         parts.append("  - [{}](cards/{}.md), {} of {} steps; ".format(name, name, *progress(card)))
-        parts += [f"next step: **{following[0]}.** ", V(following[1]["do"], f"{CARDS}/{name}.toml: step {following[0]}: do", "    "), "\n"] \
+        parts += [f"next step: **{following[0]}.** ", V(following[1]["do"], f"{CARDS}/{name}.toml: step {following[0]}: do"), "\n"] \
             if following else ["every step done: the author has yet to close it\n"]
     ready = [f"{name} ({'with' if name in rm.cards else 'without'} a card)" for name in names["ready"]]
     waiting = [f"{name} ← {', '.join(st[name][1])}" for name in names["waiting"]]

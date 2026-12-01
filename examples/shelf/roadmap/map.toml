@@ -2,9 +2,7 @@
 # This file and each family's are the source. The pages of pages/ are generated from them.
 
 title = "Shelf: roadmap"
-about = '''
-Shelf is a made-up lending system for a neighborhood library.
-It exists only as an example: what matters here is the shape of the roadmap, not the product.'''
+about = "Shelf is a made-up lending system for a neighborhood library. It exists only as an example: what matters here is the shape of the roadmap, not the product."
 
 [[family]]
 file = "base"
