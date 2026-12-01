@@ -1,0 +1,62 @@
+# The "base" family. An item says what to do and when it is done; it keeps no state.
+# An item's state lives in its card, in cards/<ID>.toml.
+#
+# The keys of an item:
+#   id, title      always
+#   done_when      a text, or a list of conditions; OR
+#   sketch         what the item lacks to have an end, together with first_step
+#   verified_by    "anyone" or "author" (and then verified_why says why)
+#   depends_on     the ids it depends on directly; [] when it depends on nothing
+#   output         what the item leaves (optional)
+#   not_to_do      the item's limit (optional)
+
+[[item]]
+id = "B1"
+title = "The repository with tests and continuous integration"
+done_when = [
+  "`ci/pipeline.yml` runs the tests on every push",
+  "an example test passes",
+]
+verified_by = "anyone"
+depends_on = []
+output = "`ci/pipeline.yml` and the `src/` folder"
+
+[[item]]
+id = "B2"
+title = "The catalog of books: add, list and withdraw"
+done_when = [
+  "a book is added with a title, an author and a shelf number, and the shelf number does not repeat",
+  "the list of books says, for each one, whether it is on the shelf or on loan",
+  "withdrawing a book takes it off the list without erasing its history",
+]
+verified_by = "anyone"
+depends_on = ["B1"]
+not_to_do = "store the book's cover: images come later"
+
+[[item]]
+id = "B3"
+title = "The register of readers, with one document per reader"
+done_when = "a reader is added with a name and a document, and the same document does not enter twice"
+verified_by = "author"
+verified_why = "who may register is the library's rule, and only the author knows it"
+depends_on = ["B1"]
+
+[[item]]
+id = "B4"
+title = "Loan and return: a book leaves with a reader and comes back"
+done_when = [
+  "a book that is on the shelf leaves with a registered reader, with the date it is due back",
+  "a book on loan does not leave again before it comes back",
+  "the return puts the book back on the shelf and closes the loan",
+]
+verified_by = "anyone"
+depends_on = ["B2", "B3"]
+not_to_do = "compute a fine or warn of a late return: that is E3's"
+
+[[item]]
+id = "B5"
+title = "Search by title and by author"
+sketch = "it is not decided whether the search forgives a typing mistake, nor what measures that it found the right book"
+first_step = "ten real searches from the desk, each with the book it should find"
+verified_by = "anyone"
+depends_on = ["B2"]

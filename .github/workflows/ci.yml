@@ -1,0 +1,23 @@
+# The package is installed, so the tests run against what a client installs and not against the checkout's folder; then
+# the example is checked through the installed command.
+name: ci
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install the package and the tests' needs
+        run: pip install ".[test]"
+      - name: Tests
+        run: pytest
+      - name: The example project has no finding
+        run: aidd-notch --root examples/shelf check

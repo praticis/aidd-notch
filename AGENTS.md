@@ -1,0 +1,87 @@
+# AGENTS.md: the aidd-notch entry point
+
+Read this first, whether you are a person joining the project or that person's AI.
+
+## What it is
+
+aidd-notch keeps, checks and shows a project's plan: its items, the execution card of each item, and the state of the
+work. The data live in TOML, the Markdown pages are generated from them, and a command says where the work stands.
+
+It is an independent project. Other projects use it as clients: each keeps its own data and pins a release. The first
+two clients differ on purpose, one written in English and one in another language, and they are here to prove the idea.
+**aidd-notch knows no client:** no client's name, vocabulary, folders or CI.
+
+## Principles
+
+- **A client's need enters as a capability with a neutral name and a case in an example project.** Never as a branch in
+  the code for one client.
+- **The format is closed.** No plugin, no page template per project, no field a user defines. A new need goes through a
+  release. That is what keeps the tool from becoming the union of its clients' formats.
+- **The machine reads data, never prose.** What a person wrote goes into a page as a value, and the page is checked as
+  the generator's text with each value in its place.
+- **An item keeps no state.** It is done when its card is closed. Working on an item does not change its text.
+- **Only the tool writes the state** (`step`, `close`), in one form, so that a tick is a one-line diff.
+- **The tool reads files and runs nothing a card says.**
+- **Who does what:** only `render` imports the renderer, only `ops` writes, only `cli` prints.
+- **Rigor follows the damage of an error.** A stop criterion is a measure over real data (the examples with their expected
+  output, the tests passing), never "until a review finds nothing".
+- **What is promised has three kinds,** and a text says which: checked against a reference; best effort; unknown.
+
+## Layout
+
+| Path | What it holds |
+|---|---|
+| `src/aidd_notch/` | the package: `model` (the shape of the data), `store` (reading TOML, writing a card), `marks`, `rules`, `state`, `pages` (the generator), `render` and `page_check` (the page against GitHub's renderer), `ops` (what can be asked), `cli` |
+| `examples/shelf/` | a made-up project, with the pages `render` generates from it |
+| `tests/` | the example through the command line: as it is, with one mistake at a time, and through an ordinary change |
+| `.github/workflows/ci.yml` | installs the package, runs the tests against the installed copy, checks the example |
+
+## How to run and test
+
+```bash
+pip install ".[test]"
+pytest
+aidd-notch --root examples/shelf check
+```
+
+The tests run against the installed package, which is what a client installs: after a change, install again.
+
+## Where we are
+
+The order of the work, each step ending in something that runs:
+
+1. **Done:** the package, with the example in English, its CI and the tests of seven mistakes.
+2. Short values: every text is one line of at most 160 characters, and a title of at most 60, with a ceiling on how
+   many lines a list holds and no control character; one optional `note` per item, and no prose.
+3. The state leaves the card: `state/<ID>.toml`, written only by the tool, with no free text (a date, who, the mark of
+   the step; at closing, the item's mark and the commits). The card is never rewritten, so `fmt` and the rule on a
+   card's form go.
+4. Guarded writes: a lock, a write refused when the item is left with any finding, and `--again` for a step or an item
+   edited after it was ticked or closed.
+5. A finding as data (a stable code, the file, the place, its parameters) with the text made at the edge; the project's
+   configuration (`notch.toml`: paths, language, labels, repositories); a second example, in another language; `--json`.
+6. The renderer freeing the memory it is given, with a test of it.
+7. What the first client cannot do without: proofs and commits in a second repository, closing an item that has no
+   card, a wider form of id, and a slice from a closed list.
+8. A release: a throwaway repository installs the package pinned by hash and runs `check` in its CI. Then the contract is
+   written, from what ran: the formats, the finding codes, the command line.
+9. This project's own roadmap, in this tool, with one item executed from its card alone.
+10. The first client adopts the tool, then the second; then hooks, and an MCP server over `ops`.
+
+What is known to be wrong or missing today:
+
+- a value of two lines that opens with a link's definition hides its text on the page, and `check` finds nothing;
+- the card writer writes a DEL character as it is, which TOML refuses;
+- no lock on a write, and `step` ticks a step out of order or on a stale card (`check` finds it afterwards);
+- a card stays compared with its item after closing, so correcting a closed item leaves a stale card;
+- a finding is still a sentence, not data, and the paths and the labels are fixed in the code;
+- a closing commit's existence is not asked of git, and the renderer keeps memory at every call.
+
+## For contributors (people or agents)
+
+- **Everything is in English:** code, commits, pull requests and docs.
+- **No real name** of a client, a company or a private project, in the examples too. An example is made up.
+- **Commits:** a one-line conventional subject that names the capability, with no body and no attribution trailer; signed.
+- **A plan comes before a branch,** with a section "Contracts, boundaries and proof", and the author approves it.
+- **Code shape:** complexity at most 9 per function, and modules of at most 300 lines.
+- **Comments say only why.** No reference to a plan, a decision or a step.

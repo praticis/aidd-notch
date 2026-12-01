@@ -1,0 +1,28 @@
+item = "B1"
+item_mark = "92fe2830"
+executes = "a mid-size model"
+repos = ["shelf"]
+ordered = true
+do_not = [
+  "Do not choose a paid CI service.",
+]
+stop_if = [
+  "the repository already has a pipeline you did not write",
+]
+
+[[step]]
+do = "Create the `src/` folder and the pipeline that runs the tests on every push."
+proof = ["ci/pipeline.yml"]
+proof_has = ["pytest"]
+done = { on = "2026-11-17", by = "agent, session 1", proof = ["ci/pipeline.yml"] }
+
+[[step]]
+do = "Write an example test that passes."
+proof = ["src/test_example.py"]
+proof_has = ["def test_"]
+done = { on = "2026-11-17", by = "agent, session 1", proof = ["src/test_example.py"] }
+
+[closed]
+on = "2026-11-18"
+by = "the author"
+commits = ["shelf@3f9c2ab"]

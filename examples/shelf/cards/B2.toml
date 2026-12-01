@@ -1,0 +1,39 @@
+item = "B2"
+item_mark = "a7d58aea"
+executes = "a mid-size model"
+repos = ["shelf"]
+ordered = true
+do_not = [
+  "Do not store the book's cover: the item leaves images for later.",
+  "Do not delete a book from the database when withdrawing it: its history stays.",
+]
+stop_if = [
+  "two real books of the library have the same shelf number",
+  "what a step asks for already exists and differs from what it asks",
+]
+
+[[read]]
+path = "docs/architecture.md"
+mark = "155399d9"
+
+[[step]]
+do = "Model the book: title, author, shelf number and whether it is on the shelf."
+proof = ["src/books/model.py"]
+proof_has = ["class Book"]
+done = { on = "2026-11-24", by = "agent, session 1", proof = ["src/books/model.py"] }
+
+[[step]]
+do = "Add and list books, refusing a repeated shelf number."
+proof = ["src/books/api.py"]
+proof_has = ["def add", "def list_books"]
+done = { on = "2026-11-25", by = "agent, session 2", proof = ["src/books/api.py"] }
+
+[[step]]
+do = "Withdraw a book without erasing its history."
+proof = ["src/books/api.py"]
+proof_has = ["def withdraw"]
+
+[[step]]
+do = "Test the item's three conditions, one per test."
+proof = ["src/books/test_api.py"]
+proof_has = ["def test_"]

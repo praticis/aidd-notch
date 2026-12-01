@@ -1,0 +1,30 @@
+item = "B3"
+item_mark = "6b14745d"
+executes = "a strong model, with the author: the model asks and writes, the author answers"
+repos = ["shelf"]
+ordered = false
+do_not = [
+  "Do not make up the rule of who may register: ask the author.",
+]
+stop_if = [
+  "the author cannot say which document the library accepts",
+]
+
+[[read]]
+path = "docs/architecture.md"
+mark = "155399d9"
+
+[[step]]
+do = "Ask the author which document identifies a reader, and write the answer down."
+proof = ["docs/readers.md"]
+proof_has = ["Accepted document"]
+
+[[step]]
+do = "Model the reader: name and document, with no repeated document."
+proof = ["src/readers/model.py"]
+proof_has = ["class Reader"]
+
+[[step]]
+do = "Test that the same document does not enter twice."
+proof = ["src/readers/test_model.py"]
+proof_has = ["def test_"]

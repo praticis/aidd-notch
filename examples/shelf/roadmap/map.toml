@@ -1,0 +1,22 @@
+# The roadmap's map: the families of items, in the order they appear, and what left.
+# This file and each family's are the source. The pages of pages/ are generated from them.
+
+title = "Shelf: roadmap"
+about = '''
+Shelf is a made-up lending system for a neighborhood library.
+It exists only as an example: what matters here is the shape of the roadmap, not the product.'''
+
+[[family]]
+file = "base"
+title = "Base: the catalog and the loan"
+about = "What must exist for a book to leave with a reader and come back."
+
+[[family]]
+file = "delivery"
+title = "Delivery: install and publish"
+about = "How Shelf reaches a library's desk."
+
+[[left]]
+id = "X1"
+was = "a phone app for the readers"
+went = "withdrawn: the library serves at the desk, and the site already works well on a phone"
