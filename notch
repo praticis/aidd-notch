@@ -1,0 +1,88 @@
+#!/usr/bin/env python3
+"""This checkout's aidd-notch, with no install, on the roadmap of its folder: `./notch status`, `check`, `render`,
+`marks`; `./notch step ID N [--author]`, by "an agent" or "the author"; `./notch close ID`, by "the author", with the
+merge on `main` that completed the card. A `--by` or a `--commit` given wins. It never commits or pushes."""
+import importlib.util
+import subprocess
+import sys
+import tomllib
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent
+sys.path.insert(0, str(ROOT / "src"))
+from aidd_notch import cli, state  # noqa: E402
+from aidd_notch.ops import Refused  # noqa: E402
+
+
+def git(*args: str) -> str:
+    done = subprocess.run(["git", "-C", str(ROOT), *args], capture_output=True, text=True)
+    if done.returncode:
+        raise Refused(done.stderr.strip() or f"git {args[0]} failed")
+    return done.stdout.strip()
+
+
+def complete(ref: str, name: str) -> bool:
+    shown = subprocess.run(["git", "-C", str(ROOT), "show", f"{ref}:cards/{name}.toml"], capture_output=True, text=True)
+    done, steps = state.progress(tomllib.loads(shown.stdout)) if shown.returncode == 0 else (0, 1)
+    return done == steps
+
+
+def merge(name: str) -> str:
+    """The merge after which the card is complete, by the first parents of `main`, so a later merge does not move it."""
+    if git("branch", "--show-current") != "main":
+        raise Refused("`close` takes its merge from `main`: switch to it and pull, or give --commit")
+    if git("status", "--porcelain"):
+        raise Refused("the tree has changes: commit or drop them first")
+    if not complete("HEAD", name):
+        raise Refused(f"{name}'s card at HEAD has a step not ticked")
+    # The root commit has no parent to read, so the walk always stops.
+    commit = next(c for c in git("rev-list", "--first-parent", "HEAD").split() if not complete(f"{c}^1", name))
+    if len(git("rev-list", "--parents", "-n", "1", commit).split()) != 3:
+        raise Refused(f"{commit[:7]} completed the card and is not a merge: give --commit")
+    return commit
+
+
+def close(rest: list[str]) -> list[str]:
+    if rest and not given(rest, "--commit"):
+        commit = merge(rest[0])
+        repos = tomllib.loads((ROOT / "cards" / f"{rest[0]}.toml").read_text(encoding="utf-8")).get("repos", [])
+        if len(repos) != 1:
+            raise Refused(f"{rest[0]}'s card names {len(repos)} repositories: give --commit")
+        rest = [*rest, "--commit", f"{repos[0]}@{commit}"]
+    return ["close", *rest, *([] if given(rest, "--by") else ["--by", "the author"])]
+
+
+def step(rest: list[str]) -> list[str]:
+    by = "the author" if "--author" in rest else "an agent"
+    rest = [arg for arg in rest if arg != "--author"]
+    return ["step", *rest, *([] if given(rest, "--by") else ["--by", by])]
+
+
+def given(args: list[str], flag: str) -> bool:
+    return any(arg == flag or arg.startswith(f"{flag}=") for arg in args)
+
+
+def contained() -> int:
+    """`check` where `cmarkgfm` is not installed: in a container, with the version this package pins."""
+    deps = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))["project"]["dependencies"]
+    pin = next(dep for dep in deps if dep.startswith("cmarkgfm"))
+    script = f"pip install -q --root-user-action=ignore '{pin}' && python -m aidd_notch check"
+    return subprocess.run(["docker", "run", "--rm", "--memory", "1500m", "-v", f"{ROOT}:/w:ro", "-w", "/w",
+                           "-e", "PYTHONPATH=/w/src", "-e", "PYTHONDONTWRITEBYTECODE=1",
+                           "python:3.12-slim", "sh", "-c", script]).returncode
+
+
+def main(args: list[str]) -> int:
+    fill = {"step": step, "close": close}.get(args[0]) if args else None
+    try:
+        if args[:1] == ["check"] and importlib.util.find_spec("cmarkgfm") is None:
+            return contained()
+        args = fill(args[1:]) if fill else args
+    except Refused as why:
+        print(f"notch: {why}", file=sys.stderr)
+        return 2
+    return cli.main(["--root", str(ROOT), *args])
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

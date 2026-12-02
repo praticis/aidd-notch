@@ -1,0 +1,99 @@
+# Build: the tool, step by step
+
+> Each item ends in something that runs. The order is the one decided on 2026-11-30.
+>
+> Page generated from `roadmap/build.toml` and the cards. Do not edit it: change the TOML and run `render`.
+
+- [x] N1 The prototype ported to a package, with tests
+  - **Done when:**
+    1. `check` on the example finds nothing, and `render` twice changes no page
+    2. each of the seven mistakes of the simulation is a test in which `check` finds it
+    3. the tests pass against the installed package, in a container
+  - **Verified by:** anyone
+  - **Depends on:** nothing
+  - **Output:** `src/aidd_notch/`, `examples/shelf/` and `tests/test_example.py`
+  - **State:** done on 2026-11-30 ([card](../cards/N1.md))
+- [x] N2 Short values: one line, a ceiling, no prose
+  - **Done when:**
+    1. a text of more than one line, or one that holds or draws a control or an invisible character, is a finding
+    2. a title over 60 characters is a finding, and so is any other text over 160
+    3. a list over its ceiling is a finding: 6 in `done_when` and in `sketch`, 12 steps, 5 in `do_not` and in `stop_if`
+    4. an item takes one optional `note`, `sketch` is a list of short lines, and no `done_when`, `sketch`, `step` or `proof` is empty
+    5. a value the page hides is a test in which `check` finds it: a link definition, a comment, an image, a footnote, a link with no text, a backtick in a proof term
+    6. the example and its pages hold to the limits
+  - **Verified by:** anyone
+  - **Depends on:** N1
+  - **Not to do:** add a field that takes prose, or a limit that a project may raise
+  - **State:** done on 2026-12-01 ([card](../cards/N2.md))
+- [ ] N3 The state of the steps in a file of its own
+  - **Done when:**
+    1. `step` and `close` write `state/<ID>.toml`, and nothing rewrites a card
+    2. the state holds no free text: a date, who, the step's mark; at closing, the item's mark and the commits
+    3. a step edited after its tick is a finding, and `step ID N --again` writes its record anew
+    4. an item edited after it closed is a finding, and `close ID --again` settles it
+    5. a state file with no item is a finding, and `step` on a closed item is refused
+    6. `fmt` and the rule on a card's form are gone, and what the tool writes reads back the same
+  - **Verified by:** anyone
+  - **Depends on:** N2, P2
+  - **Output:** `state/<ID>.toml` in the example, and the tests of the state
+  - **Not to do:** keep a history in the state file: git is the history
+  - **State:** waits for P2 ([card](../cards/N3.md))
+- [ ] N4 Guarded writes: a lock, and no write that leaves a finding
+  - **Done when:**
+    1. of two writes at once, neither is lost: the second waits for the lock or is refused
+    2. a write is refused when it would leave the item with any finding: no proof, a stale card, a step out of order
+    3. a date in the future is refused
+    4. `close` asks git whether each commit exists; a repository it cannot reach is a finding, never a pass
+    5. a change to a file no longer fails a closed card's proof: it is taken as it held when the card closed
+  - **Verified by:** anyone
+  - **Depends on:** N3
+  - **State:** waits for N3 ([card](../cards/N4.md))
+- [ ] N5 A finding as data, and the project's `notch.toml`
+  - **Done when:**
+    1. a finding is a stable code, the file, the place and its parameters; its sentence is made at the edge
+    2. `notch.toml` gives the paths, the language, the labels and the repositories
+    3. a second example, in another language, passes `check` with its own labels
+    4. `check --json` prints the findings as data
+    5. the `about` of the map and of a family is optional, and a page without one draws no line for it
+    6. `done_when` is always a list, even of one condition: a text there is a finding of shape, and the example's two texts become lists
+  - **Verified by:** anyone
+  - **Depends on:** N4
+  - **Not to do:** let a project choose the form of a page: there is one format, and only its labels change
+  - **State:** waits for N4 (no card)
+- [ ] N6 The renderer frees the memory it is given
+  - **Done when:**
+    1. drawing a page 2,000 times in one process keeps its memory within a bound the test names
+    2. the document's tree and the HTML text are both freed, through `ctypes`
+    3. only `render.py` imports `cmarkgfm`
+  - **Verified by:** anyone
+  - **Depends on:** N1
+  - **Not to do:** change the renderer or its version: the pinned one is what the pages are compared with
+  - **State:** can start (no card)
+- [ ] N7 What the first client cannot do without
+  - **Done when:**
+    1. a proof and a commit may be in a second repository, declared in `notch.toml`; `..` in a proof is refused
+    2. an item closes with no card: a state file with only `closed`, and its commits
+    3. an id may be `C-1` or `E4-2`
+    4. an item takes a `slice` from a closed list in `notch.toml`
+  - **Verified by:** anyone
+  - **Depends on:** N5
+  - **Not to do:** add a field that a project names: a new field enters the core, in a release
+  - **State:** waits for N5 (no card)
+- [ ] N8 A release pinned by hash, and the contract written
+  - **Done when:**
+    1. a throwaway repository installs the wheel with `--require-hashes` and runs `check` in its CI
+    2. the wheel builds the same twice, and the release carries its `SHA256SUMS`
+    3. the lock a client copies holds the hashes of every dependency, for x86_64 and for aarch64
+    4. the tag is signed
+    5. `docs/` states the contract from what ran: the formats, the mark's algorithm, the finding codes, the commands
+  - **Verified by:** the author (the tag and the release are the author's)
+  - **Depends on:** N6, N7
+  - **State:** waits for N6, N7 (no card)
+- [ ] N9 One item executed from its card and `AGENTS.md`
+  - **Done when:**
+    1. `check` of the released tool, pinned by hash, passes on this roadmap in CI
+    2. one item is executed from its card and `AGENTS.md`, by an agent with no other context
+    3. what that agent lacked is written down, and the format or the card changes for it
+  - **Verified by:** the author (the author judges whether the card was enough)
+  - **Depends on:** N8
+  - **State:** waits for N8 (no card)

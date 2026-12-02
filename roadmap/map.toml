@@ -1,0 +1,25 @@
+# The roadmap's map: the families of items, in the order they appear, and what left.
+# This file and each family's are the source. The pages of pages/ are generated from them.
+
+title = "aidd-notch: roadmap"
+about = "The order aidd-notch is built in, and where it stands, kept by the tool itself."
+
+[[family]]
+file = "project"
+title = "Project: the repository"
+about = "What makes the project exist in public: the repository and its own roadmap."
+
+[[family]]
+file = "build"
+title = "Build: the tool, step by step"
+about = "Each item ends in something that runs. The order is the one decided on 2026-11-30."
+
+[[family]]
+file = "adoption"
+title = "Adoption: the clients, hooks and the MCP"
+about = "What comes once a released version keeps this project's own roadmap."
+
+[[left]]
+id = "P1"
+was = "The public repository, with CI passing on `main`"
+went = "done before this roadmap was public, with no card: the repository went public under MIT, with CI passing on `main`"

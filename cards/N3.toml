@@ -1,0 +1,55 @@
+item = "N3"
+item_mark = "e4c0c875"
+executes = "a strong model, alone; the author approves the plan before a branch"
+repos = ["aidd-notch"]
+ordered = true
+do_not = [
+  "Do not rewrite a card from the tool, for any reason.",
+  "Do not add to the state a key that takes a sentence.",
+  "Do not keep in the state what git already keeps: an earlier date, an earlier tick.",
+  "Do not change the expected value of a test to make it pass.",
+]
+stop_if = [
+  "the mark of a step cannot tell an edit of its text from a step inserted before it",
+  "a case appears in which an item must close with nothing to show in git",
+]
+
+[[step]]
+do = "Write the failing tests first: the state's shape, a step edited after its tick, a state with no item."
+proof = ["tests/test_state.py"]
+proof_has = ["def test_"]
+
+[[step]]
+do = "Add the state's spec to `model.py`: `done.N` with `on`, `by`, `mark`; `closed` with `item_mark`, `commits`."
+proof = ["src/aidd_notch/model.py"]
+proof_has = ["STATE"]
+
+[[step]]
+do = "Add the mark of a step to `marks.py`: its `do`, `proof` and `proof_has`, as the item's mark is made."
+proof = ["src/aidd_notch/marks.py"]
+proof_has = ["proof_has"]
+
+[[step]]
+do = "Read and write the state in `store.py`; refuse to write a text that does not read back the same."
+proof = ["src/aidd_notch/store.py"]
+proof_has = ["state"]
+
+[[step]]
+do = "Move `step` and `close` to the state file in `ops.py`, with `--again` for both in `cli.py`."
+proof = ["src/aidd_notch/ops.py", "src/aidd_notch/cli.py"]
+proof_has = ["--again"]
+
+[[step]]
+do = "Add the rules: a step's mark that no longer fits, an item edited after closing, a state with no item."
+proof = ["src/aidd_notch/rules.py"]
+proof_has = ["item_mark"]
+
+[[step]]
+do = "Drop `fmt` and the rule on a card's form; move the example's `done` and `closed` into `state/`."
+proof = ["examples/shelf/state/B1.toml"]
+proof_has = ["item_mark"]
+
+[[step]]
+do = "Move every tick and closing of this roadmap's cards, this one's included, to state files by hand, and run `check`."
+proof = ["state/N1.toml", "state/N2.toml", "state/P2.toml", "state/N3.toml"]
+proof_has = ["done"]

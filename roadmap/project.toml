@@ -1,0 +1,18 @@
+# The "project" family. The keys of an item are the ones roadmap/build.toml lists.
+
+[[item]]
+id = "P2"
+title = "This project's roadmap in its repository"
+done_when = [
+  "`roadmap/`, `cards/` and `pages/` are at the repository's root, every proof is written from it, and `aidd-notch check` there finds nothing",
+  "CI runs that `check`, and a test fails when the roadmap, a card or a page names the private folder, or a proof leaves the root",
+  "P1 is a row of what left the roadmap, N3 waits for this item, and N4 asks that today's files stop failing a closed card's proof",
+  "N9 asks for the released tool in CI, and an item executed from its card and `AGENTS.md`",
+  "`./notch` runs this checkout's tool; `step ID N` needs no `--by`, and `close ID` takes the merge that completed the card",
+  "`AGENTS.md` and the README send to the pages for where the work stands, and `AGENTS.md` holds the rules on commits and red tests",
+]
+verified_by = "author"
+verified_why = "what of this roadmap goes public is the author's call"
+depends_on = ["N2"]
+output = "`roadmap/`, `cards/`, `pages/`, `notch` and two tests"
+not_to_do = "change the tool's code or the format: what this roadmap lacks becomes an item"

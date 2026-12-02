@@ -1,0 +1,134 @@
+# The "build" family. An item says what to do and when it is done; it keeps no state.
+# An item's state lives in its card, in cards/<ID>.toml (and, from N3 on, in state/<ID>.toml).
+#
+# The keys of an item:
+#   id, title      always
+#   done_when      a list of conditions; OR
+#   sketch         what the item lacks to have an end, together with first_step
+#   verified_by    "anyone" or "author" (and then verified_why says why)
+#   depends_on     the ids it depends on directly; [] when it depends on nothing
+#   output         what the item leaves (optional)
+#   not_to_do      the item's limit (optional)
+#   note           one short line about the item (optional)
+
+[[item]]
+id = "N1"
+title = "The prototype ported to a package, with tests"
+done_when = [
+  "`check` on the example finds nothing, and `render` twice changes no page",
+  "each of the seven mistakes of the simulation is a test in which `check` finds it",
+  "the tests pass against the installed package, in a container",
+]
+verified_by = "anyone"
+depends_on = []
+output = "`src/aidd_notch/`, `examples/shelf/` and `tests/test_example.py`"
+
+[[item]]
+id = "N2"
+title = "Short values: one line, a ceiling, no prose"
+done_when = [
+  "a text of more than one line, or one that holds or draws a control or an invisible character, is a finding",
+  "a title over 60 characters is a finding, and so is any other text over 160",
+  "a list over its ceiling is a finding: 6 in `done_when` and in `sketch`, 12 steps, 5 in `do_not` and in `stop_if`",
+  "an item takes one optional `note`, `sketch` is a list of short lines, and no `done_when`, `sketch`, `step` or `proof` is empty",
+  "a value the page hides is a test in which `check` finds it: a link definition, a comment, an image, a footnote, a link with no text, a backtick in a proof term",
+  "the example and its pages hold to the limits",
+]
+verified_by = "anyone"
+depends_on = ["N1"]
+not_to_do = "add a field that takes prose, or a limit that a project may raise"
+
+[[item]]
+id = "N3"
+title = "The state of the steps in a file of its own"
+done_when = [
+  "`step` and `close` write `state/<ID>.toml`, and nothing rewrites a card",
+  "the state holds no free text: a date, who, the step's mark; at closing, the item's mark and the commits",
+  "a step edited after its tick is a finding, and `step ID N --again` writes its record anew",
+  "an item edited after it closed is a finding, and `close ID --again` settles it",
+  "a state file with no item is a finding, and `step` on a closed item is refused",
+  "`fmt` and the rule on a card's form are gone, and what the tool writes reads back the same",
+]
+verified_by = "anyone"
+depends_on = ["N2", "P2"]
+output = "`state/<ID>.toml` in the example, and the tests of the state"
+not_to_do = "keep a history in the state file: git is the history"
+
+[[item]]
+id = "N4"
+title = "Guarded writes: a lock, and no write that leaves a finding"
+done_when = [
+  "of two writes at once, neither is lost: the second waits for the lock or is refused",
+  "a write is refused when it would leave the item with any finding: no proof, a stale card, a step out of order",
+  "a date in the future is refused",
+  "`close` asks git whether each commit exists; a repository it cannot reach is a finding, never a pass",
+  "a change to a file no longer fails a closed card's proof: it is taken as it held when the card closed",
+]
+verified_by = "anyone"
+depends_on = ["N3"]
+
+[[item]]
+id = "N5"
+title = "A finding as data, and the project's `notch.toml`"
+done_when = [
+  "a finding is a stable code, the file, the place and its parameters; its sentence is made at the edge",
+  "`notch.toml` gives the paths, the language, the labels and the repositories",
+  "a second example, in another language, passes `check` with its own labels",
+  "`check --json` prints the findings as data",
+  "the `about` of the map and of a family is optional, and a page without one draws no line for it",
+  "`done_when` is always a list, even of one condition: a text there is a finding of shape, and the example's two texts become lists",
+]
+verified_by = "anyone"
+depends_on = ["N4"]
+not_to_do = "let a project choose the form of a page: there is one format, and only its labels change"
+
+[[item]]
+id = "N6"
+title = "The renderer frees the memory it is given"
+done_when = [
+  "drawing a page 2,000 times in one process keeps its memory within a bound the test names",
+  "the document's tree and the HTML text are both freed, through `ctypes`",
+  "only `render.py` imports `cmarkgfm`",
+]
+verified_by = "anyone"
+depends_on = ["N1"]
+not_to_do = "change the renderer or its version: the pinned one is what the pages are compared with"
+
+[[item]]
+id = "N7"
+title = "What the first client cannot do without"
+done_when = [
+  "a proof and a commit may be in a second repository, declared in `notch.toml`; `..` in a proof is refused",
+  "an item closes with no card: a state file with only `closed`, and its commits",
+  "an id may be `C-1` or `E4-2`",
+  "an item takes a `slice` from a closed list in `notch.toml`",
+]
+verified_by = "anyone"
+depends_on = ["N5"]
+not_to_do = "add a field that a project names: a new field enters the core, in a release"
+
+[[item]]
+id = "N8"
+title = "A release pinned by hash, and the contract written"
+done_when = [
+  "a throwaway repository installs the wheel with `--require-hashes` and runs `check` in its CI",
+  "the wheel builds the same twice, and the release carries its `SHA256SUMS`",
+  "the lock a client copies holds the hashes of every dependency, for x86_64 and for aarch64",
+  "the tag is signed",
+  "`docs/` states the contract from what ran: the formats, the mark's algorithm, the finding codes, the commands",
+]
+verified_by = "author"
+verified_why = "the tag and the release are the author's"
+depends_on = ["N6", "N7"]
+
+[[item]]
+id = "N9"
+title = "One item executed from its card and `AGENTS.md`"
+done_when = [
+  "`check` of the released tool, pinned by hash, passes on this roadmap in CI",
+  "one item is executed from its card and `AGENTS.md`, by an agent with no other context",
+  "what that agent lacked is written down, and the format or the card changes for it",
+]
+verified_by = "author"
+verified_why = "the author judges whether the card was enough"
+depends_on = ["N8"]

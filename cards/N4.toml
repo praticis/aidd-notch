@@ -1,0 +1,43 @@
+item = "N4"
+item_mark = "1606c6b4"
+executes = "a strong model, alone; the author approves the plan before a branch"
+repos = ["aidd-notch"]
+ordered = true
+do_not = [
+  "Do not write outside `ops.py` and `store.py`: every write goes through them.",
+  "Do not report a commit as found when its repository could not be reached.",
+  "Do not change the expected value of a test to make it pass.",
+]
+stop_if = [
+  "the lock cannot be taken on the file system the author works on",
+  "refusing on any finding of the item blocks a write that is needed to fix that very finding",
+]
+
+[[step]]
+do = "Write the failing tests first: two writes at once, a step out of order, a stale card, a date in the future, a `--by` of two lines."
+proof = ["tests/test_writes.py"]
+proof_has = ["def test_"]
+
+[[step]]
+do = "Take a lock file with `O_EXCL` around every write in `store.py`, and release it on any way out."
+proof = ["src/aidd_notch/store.py"]
+proof_has = ["O_EXCL"]
+
+[[step]]
+do = "In `ops.py`, make the change in memory, run the shape and the item's rules, and write only when they find nothing."
+proof = ["src/aidd_notch/ops.py"]
+
+[[step]]
+do = "Refuse a date in the future in `step` and `close`."
+proof = ["src/aidd_notch/ops.py"]
+proof_has = ["future"]
+
+[[step]]
+do = "Ask git whether each closing commit exists; a repository that is not there is a finding of its own."
+proof = ["tests/test_writes.py"]
+proof_has = ["commit"]
+
+[[step]]
+do = "Stop today's files from failing a closed card's proof, by its closing commit or by not opening it; then drop the Done lines of `AGENTS.md`."
+proof = ["tests/test_writes.py", "AGENTS.md"]
+proof_has = ["closed card"]

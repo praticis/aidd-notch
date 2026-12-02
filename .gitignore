@@ -6,3 +6,4 @@ dist/
 .venv/
 *.partial
 .local/
+.DS_Store
