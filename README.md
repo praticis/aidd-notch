@@ -8,7 +8,8 @@ and the next step have to be in the repository, where whoever arrives reads them
 
 **Status: early.** The first two steps of the build order are done: the package runs, with one example and its tests,
 and every value is a short line that the page shows as written. There is no release yet, and the formats may still
-change. `AGENTS.md` says what comes next.
+change. This project keeps its own roadmap with the tool, at the repository's root:
+[`pages/STANDING.md`](pages/STANDING.md) says where the work stands and what comes next.
 
 ## The pieces
 
@@ -32,7 +33,8 @@ aidd-notch --root examples/shelf check
 ```
 
 `examples/shelf` is a made-up project: eight items in two families, and three cards (one closed, one in progress, one
-written and not started). Its `pages/` folder holds what `render` generates.
+written and not started). Its `pages/` folder holds what `render` generates. In a checkout of this repository,
+`./notch status` runs the checkout's tool on this project's own roadmap, with nothing installed.
 
 | Command | What it does |
 |---|---|

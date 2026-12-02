@@ -62,6 +62,7 @@ done = { on = "2026-12-01", by = "an agent", proof = ["notch"] }
 do = "Point `AGENTS.md` and the README at the pages for where the work stands, keeping the two Done lines; list the roadmap, `notch` and the new tests."
 proof = ["AGENTS.md", "README.md"]
 proof_has = ["pages/STANDING.md", "./notch"]
+done = { on = "2026-12-01", by = "an agent", proof = ["AGENTS.md", "README.md"] }
 
 [[step]]
 do = "Add to `AGENTS.md` the rules of one commit per step and of a failing test, and that a commit's subject never names an item's id."

@@ -33,8 +33,10 @@ two clients differ on purpose, one written in English and one in another languag
 |---|---|
 | `src/aidd_notch/` | the package: `model` (the shape of the data), `store` (reading TOML, writing a card), `marks`, `rules`, `state`, `pages` (the generator), `render` and `page_check` (the page against GitHub's renderer), `ops` (what can be asked), `cli` |
 | `examples/shelf/` | a made-up project, with the pages `render` generates from it |
-| `tests/` | the example through the command line: as it is, with one mistake at a time, and through an ordinary change |
-| `.github/workflows/ci.yml` | installs the package, runs the tests against the installed copy, checks the example |
+| `roadmap/`, `cards/`, `pages/` | this project's own roadmap, kept by the tool: its items, their cards, and the pages generated from them |
+| `notch` | runs this checkout's tool with nothing installed, and fills in who ticked a step and which merge closed a card |
+| `tests/` | the example through the command line: as it is, with one mistake at a time, and through an ordinary change; this roadmap, which never names the private folder; the launcher |
+| `.github/workflows/ci.yml` | installs the package, runs the tests against the installed copy, checks the example and this roadmap |
 
 ## How to run and test
 
@@ -42,32 +44,25 @@ two clients differ on purpose, one written in English and one in another languag
 pip install ".[test]"
 pytest
 aidd-notch --root examples/shelf check
+aidd-notch check
 ```
 
-The tests run against the installed package, which is what a client installs: after a change, install again.
+The tests run against the installed package, which is what a client installs: after a change, install again. The
+launcher's tests need git.
+
+With nothing installed, from the root: `./notch status`; `./notch step ID N` (by "an agent", or `--author`);
+`./notch close ID` on `main` after the merge, which it finds; `./notch check`, in a container when `cmarkgfm` is
+missing. It never commits or pushes.
 
 ## Where we are
 
-The order of the work, each step ending in something that runs:
+Where the work stands, and what comes next, is in [`pages/STANDING.md`](pages/STANDING.md), generated from this
+project's own roadmap (`./notch status` says the same). Done before the roadmap came here:
 
 1. **Done:** the package, with the example in English, its CI and the tests of seven mistakes.
 2. **Done:** short values: every text is one line of at most 160 characters, and a title of at most 60, with a ceiling
    on how many lines a list holds and no control or invisible character; one optional `note` per item, and no prose. A
    value the page would hide or draw as something else is a finding.
-3. The state leaves the card: `state/<ID>.toml`, written only by the tool, with no free text (a date, who, the mark of
-   the step; at closing, the item's mark and the commits). The card is never rewritten, so `fmt` and the rule on a
-   card's form go.
-4. Guarded writes: a lock, a write refused when the item is left with any finding, and `--again` for a step or an item
-   edited after it was ticked or closed.
-5. A finding as data (a stable code, the file, the place, its parameters) with the text made at the edge; the project's
-   configuration (`notch.toml`: paths, language, labels, repositories); a second example, in another language; `--json`.
-6. The renderer freeing the memory it is given, with a test of it.
-7. What the first client cannot do without: proofs and commits in a second repository, closing an item that has no
-   card, a wider form of id, and a slice from a closed list.
-8. A release: a throwaway repository installs the package pinned by hash and runs `check` in its CI. Then the contract is
-   written, from what ran: the formats, the finding codes, the command line.
-9. This project's own roadmap, in this tool, with one item executed from its card alone.
-10. The first client adopts the tool, then the second; then hooks, and an MCP server over `ops`.
 
 What is known to be wrong or missing today:
 
