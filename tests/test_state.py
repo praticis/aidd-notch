@@ -9,8 +9,6 @@ from conftest import B1_STATE, B1_STEP_1, B2_STATE, ask, cards, put, state, swap
 
 from aidd_notch import cli, marks, model, store
 
-# The shape.
-
 def test_the_state_holds_its_keys_and_no_other():
     assert set(model.STATE) == {"done", "closed"}
     assert set(model.TICK) == {"on", "by", "mark", "found_ready"}
@@ -30,8 +28,6 @@ def test_a_date_and_a_step_number_are_written_in_ascii_digits():
     assert not any(re.fullmatch(model.FORMS["number"], n) for n in ("0", "01", "1_0", "٣"))
 
 
-# The mark of a step.
-
 def test_a_step_mark_follows_its_three_fields_only():
     step = {"do": "Write it.", "proof": ["a.py"], "proof_has": ["def a"]}
     assert marks.step_mark(step) == marks.mark(step)
@@ -39,8 +35,6 @@ def test_a_step_mark_follows_its_three_fields_only():
     assert marks.step_mark(step | {"do": "Write it again."}) != marks.step_mark(step)
     assert marks.step_mark({"do": "Write it.", "proof": ["a.py"]}) != marks.step_mark(step)
 
-
-# Reading and writing.
 
 PLANTED = [
     ("a who of two words", '[done]\n1 = { on = "2026-12-01", by = "an agent", mark = "d91954a3" }\n',
@@ -80,8 +74,6 @@ def test_the_state_is_written_in_one_form_that_reads_back_the_same():
     assert tomllib.loads(text) == record
 
 
-# The commands.
-
 def test_the_tool_never_writes_a_card(project, capsys):
     before = cards(project)
     for args in (("step", "B2", "3", "--by", "agent"), ("step", "B2", "4", "--by", "agent"),
@@ -111,6 +103,12 @@ def test_an_empty_date_is_refused_and_not_taken_for_today(project, capsys):
     assert written(project) == before and not (project / "state" / "B3.toml").exists()
 
 
+def add_b1_step(root):
+    path = root / "cards" / "B1.toml"
+    path.write_text(path.read_text(encoding="utf-8") + '\n[[step]]\ndo = "Write a second test."\nproof = ["src/test_example.py"]\n',
+                    encoding="utf-8", newline="\n")
+
+
 REFUSED = [
     ("a ticked step, ticked again", [("step", "B2", "1", "--by", "agent")], "--again"),
     ("again, on a step not ticked", [("step", "B3", "1", "--again", "--by", "agent")], "not ticked"),
@@ -131,11 +129,13 @@ REFUSED = [
                                            (r / "cards/B1.toml").read_text(encoding="utf-8") + "\n" + B1_STEP_1.rstrip()
                                            + "\n", encoding="utf-8", newline="\n"),
                                        ("close", "B1", "--again")], "step 1 of B1 moved to step 2"),
-    ("again, with a step added", [lambda r: (r / "cards/B1.toml").write_text(
-                                      (r / "cards/B1.toml").read_text(encoding="utf-8")
-                                      + '\n[[step]]\ndo = "Write a second test."\nproof = ["src/test_example.py"]\n',
-                                      encoding="utf-8", newline="\n"),
-                                  ("close", "B1", "--again")], "every step ticked"),
+    ("again, with a step added", [add_b1_step, ("close", "B1", "--again")], "every step ticked"),
+    ("again, with who and a step added", [add_b1_step, ("close", "B1", "--again", "--by", "author")],
+     "every step ticked"),
+    ("a closed item with a step added, closed again", [add_b1_step, ("close", "B1", "--by", "author", "--commit",
+                                                                      "shelf@1234567")], "B1 is closed"),
+    ("open steps, closed with no one", [("close", "B2", "--commit", "shelf@1234567")], "every step ticked"),
+    ("open steps, closed with no commit", [("close", "B2", "--by", "author")], "every step ticked"),
     ("again, with a step put before the ticked ones",
      [lambda r: swap(r, "cards/B1.toml", B1_STEP_1, '[[step]]\ndo = "Read the rules first."\nproof = ["ci/pipeline.yml"]\n\n'
                      + B1_STEP_1), ("close", "B1", "--again")], "step 1 of B1 moved to step 2"),
@@ -162,8 +162,6 @@ def test_what_the_state_does_not_allow_is_refused(project, capsys, commands, why
     code, out = ask(project, capsys, *commands[-1])
     assert code == 2 and why in out, out
 
-
-# The example in the state, and the card written only by people.
 
 def test_the_example_keeps_its_ticks_and_its_closing_in_the_state():
     from conftest import EXAMPLE
@@ -203,18 +201,24 @@ def test_a_closing_again_with_commits_records_them_in_place_of_the_kept_ones(pro
     assert (shut["on"], shut["by"], shut["commits"]) == ("2026-11-18", "author", ["shelf@abcdef1"])
 
 
-def test_watch_looks_at_the_state(project, capsys):
-    before = cli.stamp(project)
-    assert str(project / "state" / "B2.toml") in before
-    assert ask(project, capsys, "step", "B3", "1", "--by", "agent")[0] == 0
-    assert set(cli.stamp(project)) - set(before) == {str(project / "state" / "B3.toml")}
+def test_watch_looks_at_the_state(project, capsys, monkeypatch):
+    naps = []
+
+    def nap(_):
+        if not naps:
+            put(project, "state/B3.toml", '[done]\n1 = { on = "2026-12-01", by = "agent", mark = "d91954a3" }\n')
+        naps.append(1)
+
+    monkeypatch.setattr(cli.time, "sleep", nap)
+    assert cli.main(["--root", str(project), "watch", "--rounds", "2"]) == 0
+    out = capsys.readouterr().out
+    assert out.count("the data changed") == 2 and (project / "pages" / "cards" / "B3.md").read_text(
+        encoding="utf-8").count("done on 2026-12-01") == 1, out
 
 
 def test_fmt_is_gone(project, capsys):
     assert ask(project, capsys, "fmt")[0] == 2
 
-
-# A card holds no state.
 
 def test_a_tick_in_a_card_is_a_finding(project, capsys):
     swap(project, "cards/B3.toml", 'proof_has = ["Accepted document"]\n',

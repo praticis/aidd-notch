@@ -28,8 +28,6 @@ def swap(root, rel, old, new):
     path.write_text(text.replace(old, new), encoding="utf-8", newline="\n")
 
 
-# The example's state, and what the state tests share.
-
 B1_STATE = """[done]
 1 = { on = "2026-11-17", by = "agent", mark = "30db07ba" }
 2 = { on = "2026-11-17", by = "agent", mark = "b804a81a" }
