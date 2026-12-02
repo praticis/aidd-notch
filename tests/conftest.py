@@ -109,3 +109,10 @@ def proven(root):
     """The copy with every step it leaves undone proven: the steps the tests tick."""
     prove(root, "B2", 3, 4)
     return prove(root, "B3", 1, 2, 3)
+
+
+@pytest.fixture
+def known(monkeypatch):
+    """Every commit given to a closing taken as found: the copy has no git, and what a test asks is not git's answer."""
+    from aidd_notch import repos
+    monkeypatch.setattr(repos, "unfound", lambda root, names, commits: [])

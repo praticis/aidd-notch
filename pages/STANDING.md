@@ -4,7 +4,7 @@
 
 - **Done:** P2, N1, N2, N3
 - **In progress:**
-  - [N4](cards/N4.md), 4 of 7 steps; next step: **5.** In `close`, last, ask the root's git whether each commit given exists; a repository it cannot reach refuses the closing, never passes.
+  - [N4](cards/N4.md), 5 of 7 steps; next step: **6.** Stop today's files from failing a closed card's proof, by not opening it; then drop the Done lines of `AGENTS.md`.
 - **Can start:** N6 (without a card)
 - **Waiting:** N5 ← N4; N7 ← N5; N8 ← N6, N7; N9 ← N8; A1 ← N9
 - **Sketches:** A2, A3, A4

@@ -7,7 +7,7 @@ import datetime
 import shutil
 from pathlib import Path
 
-from aidd_notch import page_check, render as renderer, rules
+from aidd_notch import page_check, render as renderer, repos, rules
 from aidd_notch.marks import file_mark, mark, step_mark
 from aidd_notch.pages import FOLDER, build, markdown, stale
 from aidd_notch.state import progress, record, shifted, standing
@@ -81,6 +81,16 @@ def refuse(name: str, found: list[str]) -> None:
     if found:
         lines = "\n".join(f"- {line}" for line in found)
         raise Refused(f"{name} would be left with a finding, so nothing is written:\n{lines}")
+
+
+def asked(root: Path, name: str, card: dict, commits: list[str]) -> None:
+    """The commits given to a closing, last: each of the card's repository, and found by its git. A data error comes
+    before an error of the machine."""
+    why = [f"{commit}: not this card's repository ({', '.join(card['repos'])})" for commit in commits
+           if commit.split("@", 1)[0] not in card["repos"]] or repos.unfound(root, card["repos"], commits)
+    if why:
+        lines = "\n".join(f"- {line}" for line in why)
+        raise Refused(f"the closing of {name} is not written:\n{lines}")
 
 
 def save(root: Path, name: str, state: dict) -> None:
@@ -162,4 +172,5 @@ def close(root: Path, name: str, by: str | None, on: str | None, commits: list[s
         own["closed"] = {"on": kept["on"], "by": kept["by"], "item_mark": mark(rm.items[name]),
                          "commits": commits or kept["commits"]}
         judged(rm, name, own, on=on)
+        asked(root, name, card, commits)
         save(root, name, own)

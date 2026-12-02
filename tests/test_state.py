@@ -80,7 +80,7 @@ def test_the_state_is_written_in_one_form_that_reads_back_the_same():
     assert tomllib.loads(text) == record
 
 
-def test_the_tool_never_writes_a_card(project, capsys):
+def test_the_tool_never_writes_a_card(project, capsys, known):
     before = cards(project)
     for args in (("step", "B2", "3", "--by", "agent"), ("step", "B2", "4", "--by", "agent"),
                  ("close", "B2", "--by", "author", "--on", "2026-11-30", "--commit", "shelf@1234567"),
@@ -201,7 +201,7 @@ def test_an_item_edited_after_closing_is_settled_by_closing_again_with_its_date(
     assert (shut["on"], shut["by"], shut["commits"]) == ("2026-11-18", "author", ["shelf@3f9c2ab"])
 
 
-def test_a_closing_again_with_commits_records_them_in_place_of_the_kept_ones(project, capsys):
+def test_a_closing_again_with_commits_records_them_in_place_of_the_kept_ones(project, capsys, known):
     assert ask(project, capsys, "close", "B1", "--again", "--commit", "shelf@abcdef1")[0] == 0
     shut = state(project, "B1")["closed"]
     assert (shut["on"], shut["by"], shut["commits"]) == ("2026-11-18", "author", ["shelf@abcdef1"])
