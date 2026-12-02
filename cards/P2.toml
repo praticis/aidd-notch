@@ -1,0 +1,63 @@
+item = "P2"
+item_mark = "da1fc431"
+executes = "a strong model, alone; the author approves the plan before a branch"
+repos = ["aidd-notch"]
+ordered = true
+do_not = [
+  "Do not edit a closed card beyond dropping `../../` from its proof paths.",
+  "Do not mend a closed card's proof term to make `check` pass.",
+  "Do not change `src/` or the format of the data.",
+  "Do not name the private folder in the roadmap, a card, a page, a commit or the pull request.",
+  "Do not let the CI run the launcher: it runs the installed `aidd-notch`, as a client does.",
+]
+stop_if = [
+  "`check` on the moved roadmap finds anything other than a path",
+  "a change of this item breaks a closed card's proof",
+  "the launcher needs more than 90 lines, or a rule of its own on the data",
+]
+
+[[step]]
+do = "Move `roadmap/`, `cards/` and `pages/` to the repository's root, drop `../../` from every proof, make P1 a row of what left, and run `check`."
+proof = ["cards/N2.toml", "roadmap/map.toml"]
+proof_has = ["\"src/aidd_notch/model.py\"", "[[left]]"]
+done = { on = "2026-12-01", by = "an agent", proof = ["cards/N2.toml", "roadmap/map.toml"] }
+
+[[step]]
+do = "Write the test, failing first on planted texts: no file of the roadmap, the cards or the pages names the private folder, and no path leaves the root."
+proof = ["tests/test_own_roadmap.py"]
+proof_has = ["def test_"]
+
+[[step]]
+do = "Rewrite the map's `about` and the family's, drop the comments on limits, and rewrite N9 for the released tool and the card with `AGENTS.md`."
+proof = ["roadmap/map.toml", "roadmap/build.toml"]
+proof_has = ["kept by the tool itself", "executed from its card and"]
+
+[[step]]
+do = "Make N3 wait for P2 and its last step move every card's ticks to state files; ask in N4 that today's files stop failing a closed proof; update both marks."
+proof = ["roadmap/build.toml", "cards/N3.toml", "cards/N4.toml"]
+proof_has = ["\"N2\", \"P2\"", "state/N2.toml", "closed card's proof"]
+
+[[step]]
+do = "Run `aidd-notch check` on this roadmap in CI, with the installed package, as a client does."
+proof = [".github/workflows/ci.yml"]
+proof_has = ["run: aidd-notch check"]
+
+[[step]]
+do = "Write the failing tests of `notch`: the defaults of `step` and `close`, and each refusal of `close`."
+proof = ["tests/test_notch.py"]
+proof_has = ["def test_close_refuses"]
+
+[[step]]
+do = "Write `notch`: this checkout's tool with no install, `check` in a container when needed, and `close` from the merge that completed the card."
+proof = ["notch"]
+proof_has = ["--first-parent", "cmarkgfm"]
+
+[[step]]
+do = "Point `AGENTS.md` and the README at the pages for where the work stands, keeping the two Done lines; list the roadmap, `notch` and the new tests."
+proof = ["AGENTS.md", "README.md"]
+proof_has = ["pages/STANDING.md", "./notch"]
+
+[[step]]
+do = "Add to `AGENTS.md` the rules of one commit per step and of a failing test, and that a commit's subject never names an item's id."
+proof = ["AGENTS.md"]
+proof_has = ["One commit for each step of a card", "counts only for the reason you predicted", "never an item's id"]

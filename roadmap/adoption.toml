@@ -1,0 +1,38 @@
+# The "adoption" family. The keys of an item are the ones roadmap/build.toml lists.
+
+[[item]]
+id = "A1"
+title = "The first client adopts the tool"
+done_when = [
+  "its roadmap and its cards are converted, and the conversion loses no status, dependency or field",
+  "`check` runs in its CI, with the tool pinned by hash",
+  "one of its items goes from a card to closing",
+]
+verified_by = "author"
+verified_why = "the client's repository is the author's"
+depends_on = ["N9"]
+
+[[item]]
+id = "A2"
+title = "The second client adopts the tool"
+sketch = ["missing how its items are converted and proven equal one by one, and whether it takes cards from the start"]
+first_step = "run a converter on its pages and compare each item with what its old reader gives"
+verified_by = "author"
+verified_why = "the client's repository is the author's"
+depends_on = ["A1"]
+
+[[item]]
+id = "A3"
+title = "Hooks that write the pages again on a save and a commit"
+sketch = ["missing which hooks a client installs, and how a hook is kept a convenience: `check` in CI is what guarantees"]
+first_step = "write the commit hook for this repository and use it for a week"
+verified_by = "anyone"
+depends_on = ["A1"]
+
+[[item]]
+id = "A4"
+title = "An MCP server over `ops`: reads first, then writes"
+sketch = ["missing the list of tools and how `step` says who ticked; `close` stays off, the root is fixed, only ids come in"]
+first_step = "the read tools over `ops` (the status, an item, a card), tried by an agent on this roadmap"
+verified_by = "anyone"
+depends_on = ["A1"]
