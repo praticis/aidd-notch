@@ -166,6 +166,8 @@ REFUSED = [
                                   ("close", "B2", "--by", "author")], "needs a --commit"),
     ("again, with who or when", [("close", "B1", "--again", "--by", "author")], "keeps who closed"),
     ("again, with a date", [("close", "B1", "--again", "--on", "2026-12-02")], "keeps who closed"),
+    ("a closed item, closed with no one", [("close", "B1", "--commit", "shelf@1234567")], "B1 is closed"),
+    ("again, with who, on an item not closed", [("close", "B2", "--again", "--by", "author")], "B2 is not closed"),
     ("again, with an empty who", [("close", "B1", "--again", "--by", "")], "keeps who closed"),
     ("again, with an empty date", [("close", "B1", "--again", "--on", "")], "keeps who closed"),
     ("a closing with an empty who", [("step", "B2", "3", "--by", "agent"), ("step", "B2", "4", "--by", "agent"),

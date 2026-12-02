@@ -105,15 +105,16 @@ def step(root: Path, name: str, n: int, by: str, on: str | None = None, found_re
 
 
 def unclosable(name: str, card: dict | None, rec: dict, asked: tuple) -> str | None:
-    """Why an item cannot be closed as asked; none when it can. A closing again keeps who closed and when. A flag given
-    is never taken as left out, even empty: its value is judged with the rest of the closing."""
+    """Why an item cannot be closed as asked; none when it can. What the item's state allows comes first, then the
+    flags. A closing again keeps who closed and when. A flag given is never taken as left out, even empty: its value is
+    judged with the rest of the closing."""
     by, on, commits, again = asked
     ticked = card is not None and progress(card, rec)[0] == progress(card, rec)[1]
-    why = [(again and (by is not None or on is not None), "`close --again` keeps who closed and when: give no --by or --on"),
-           (not again and by is None, "`close` needs --by, unless it is --again"),
-           (again and "closed" not in rec, f"{name} is not closed: close it without --again"),
+    why = [(again and "closed" not in rec, f"{name} is not closed: close it without --again"),
            (not again and "closed" in rec, f"{name} is closed: settle a change with --again"),
            (not ticked, f"{name} has no card with every step ticked"),
+           (again and (by is not None or on is not None), "`close --again` keeps who closed and when: give no --by or --on"),
+           (not again and by is None, "`close` needs --by, unless it is --again"),
            (not again and not commits, "`close` needs a --commit, one for each repository touched")]
     return next((text for fails, text in why if fails), None)
 
