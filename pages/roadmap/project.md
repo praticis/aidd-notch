@@ -1,6 +1,6 @@
 # Project: the repository
 
-> What only the author can do for the project to exist in public.
+> What makes the project exist in public: the repository and its own roadmap.
 >
 > Page generated from `roadmap/project.toml` and the cards. Do not edit it: change the TOML and run `render`.
 
@@ -16,4 +16,4 @@
   - **Depends on:** N2
   - **Output:** `roadmap/`, `cards/`, `pages/`, `notch` and two tests
   - **Not to do:** change the tool's code or the format: what this roadmap lacks becomes an item
-  - **State:** in progress, 2 of 9 steps ([card](../cards/P2.md))
+  - **State:** in progress, 3 of 9 steps ([card](../cards/P2.md))

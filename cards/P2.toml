@@ -32,6 +32,7 @@ done = { on = "2026-12-01", by = "an agent", proof = ["tests/test_own_roadmap.py
 do = "Rewrite the map's `about` and the family's, drop the comments on limits, and rewrite N9 for the released tool and the card with `AGENTS.md`."
 proof = ["roadmap/map.toml", "roadmap/build.toml"]
 proof_has = ["kept by the tool itself", "executed from its card and"]
+done = { on = "2026-12-01", by = "an agent", proof = ["roadmap/map.toml", "roadmap/build.toml"] }
 
 [[step]]
 do = "Make N3 wait for P2 and its last step move every card's ticks to state files; ask in N4 that today's files stop failing a closed proof; update both marks."

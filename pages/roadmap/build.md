@@ -88,10 +88,10 @@
   - **Verified by:** the author (the tag and the release are the author's)
   - **Depends on:** N6, N7
   - **State:** waits for N6, N7 (no card)
-- [ ] N9 This project's roadmap, kept by this tool
+- [ ] N9 One item executed from its card and `AGENTS.md`
   - **Done when:**
-    1. this roadmap is at the repository's root, in the released format, and `check` passes on it in CI
-    2. one item is executed from its card alone, by an agent with no other context
+    1. `check` of the released tool, pinned by hash, passes on this roadmap in CI
+    2. one item is executed from its card and `AGENTS.md`, by an agent with no other context
     3. what that agent lacked is written down, and the format or the card changes for it
   - **Verified by:** the author (the author judges whether the card was enough)
   - **Depends on:** N8

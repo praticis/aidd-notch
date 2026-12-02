@@ -9,6 +9,7 @@
 #   depends_on     the ids it depends on directly; [] when it depends on nothing
 #   output         what the item leaves (optional)
 #   not_to_do      the item's limit (optional)
+#   note           one short line about the item (optional)
 
 [[item]]
 id = "N1"
@@ -121,10 +122,10 @@ depends_on = ["N6", "N7"]
 
 [[item]]
 id = "N9"
-title = "This project's roadmap, kept by this tool"
+title = "One item executed from its card and `AGENTS.md`"
 done_when = [
-  "this roadmap is at the repository's root, in the released format, and `check` passes on it in CI",
-  "one item is executed from its card alone, by an agent with no other context",
+  "`check` of the released tool, pinned by hash, passes on this roadmap in CI",
+  "one item is executed from its card and `AGENTS.md`, by an agent with no other context",
   "what that agent lacked is written down, and the format or the card changes for it",
 ]
 verified_by = "author"
