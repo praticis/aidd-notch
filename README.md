@@ -6,10 +6,9 @@ TOML files; the Markdown pages a person reads are generated from them; and one c
 It exists for work done across many sessions, by people and by AI agents: the order of the work, the state of each item
 and the next step have to be in the repository, where whoever arrives reads them and goes on.
 
-**Status: early.** The first two steps of the build order are done: the package runs, with one example and its tests,
-and every value is a short line that the page shows as written. There is no release yet, and the formats may still
-change. This project keeps its own roadmap with the tool, at the repository's root:
-[`pages/STANDING.md`](pages/STANDING.md) says where the work stands and what comes next.
+**Status: early.** There is no release yet, and the formats may still change. This project keeps its own roadmap with
+the tool, at the repository's root: [`pages/STANDING.md`](pages/STANDING.md) says what is done, where the work stands
+and what comes next.
 
 ## The pieces
 
@@ -44,7 +43,7 @@ written and not started). Its `pages/` folder holds what `render` generates. In 
 | `render` | writes the pages again from the data |
 | `watch` | writes the pages again whenever a TOML file is saved |
 | `step ID N --by WHO` | ticks a step in `state/<ID>.toml`, and writes the pages again; `--again` ticks again a step of an open item edited after its tick |
-| `close ID --by WHO --commit REPO@HASH` | closes an item; `close ID --again` records a correction made after closing |
+| `close ID --by WHO --commit REPO@HASH` | closes an item, once git has each commit given; `close ID --again` records a correction made after closing |
 | `marks` | the mark of each item and of each file a card tells to read |
 
 ## What `check` finds
@@ -52,11 +51,11 @@ written and not started). Its `pages/` folder holds what `render` generates. In 
 - **The shape of the data:** a key the format does not know, one that is missing, a value of another kind, and a text or
   a list out of its limits (below).
 - **The rules:** one way for an item to end; dependencies that exist and close no cycle; an open item's card up to date
-  with its item and with what it tells to read; steps in order; each ticked step with its proof, the file there and
-  holding what the step asks for.
+  with its item and with what it tells to read; steps in order; each ticked step of an open item with its proof, the
+  file there and holding what the step asks for.
 - **The state:** a tick that no longer fits its step (edited, or moved by a step put before it or taken out); a closed
-  item edited since it closed; a state file with no item or no card, a record of a step the card does not have, and a
-  file not in the one form the tool writes.
+  item edited since it closed; a state file with no item or no card, a record of a step the card does not have, a date
+  that is no day of the calendar (`2026-02-30`), and a file not in the one form the tool writes.
 - **The pages:** a page that is not what the data generates now, and a page that would not show what the data says. Each
   page is drawn by GitHub's renderer and must be the generator's text with each value in its place, and nothing else.
 
@@ -65,9 +64,20 @@ written and not started). Its `pages/` folder holds what `render` generates. In 
 - `state/<ID>.toml` holds a line for each ticked step (`on`, `by`, the `mark` of what the step says) and, once the item
   is closed, the closing (`on`, `by`, the `item_mark`, the `commits`). Only `step` and `close` write it: a tick adds one
   line, and the first also the `[done]` line above it.
-- A step edited after its tick is ticked again with `step ID N --again`, or, once the item is closed, with
-  `close ID --again`. A step put before a ticked one, or a ticked step taken out, moves the ticks after it out of place:
+- Every write holds a lock: `step`, `close`, `render` and `watch` create `.aidd-notch.lock` at the project's root and
+  hold it from the write's first read to its last page. Another write waits for it 5 s at most, then exits 2 naming the
+  file; `check`, `status` and `marks` never take it. A command killed mid-write leaves the file behind: when no write is
+  running, delete it. Put `.aidd-notch.lock` in the project's `.gitignore`: a lock committed by mistake holds every
+  clone.
+- A write is judged before it is made. `step` and `close` build the new state in memory, and write nothing, exiting 2
+  with one finding a line, when the item would be left with a finding: a tick without its proof, out of order, or on a
+  stale card. A first `close` is also refused when the open item has a finding already.
+- A step edited after its tick is ticked again with `step ID N --again`, one step at a time, since each answers only
+  for its own step; or, once the item is closed, with `close ID --again`, which ticks again each edited step and opens
+  its proof again. A step put before a ticked one, or a ticked step taken out, moves the ticks after it out of place:
   the card is put back, and `--again` is refused while a tick fits another step.
+- A tick past one missing step is mended by ticking that step. Past two, ticking either is refused: delete the tick's
+  line, then tick the steps in order.
 - Marks alone cannot tell some changes from an edit: a step moved and edited at once, and a ticked step taken out with
   no tick after it, whose place the next step takes. Read the step again before `--again`.
 - `close ID --again` settles a correction: it keeps when and by whom the item was done, and its commits unless new
@@ -75,6 +85,17 @@ written and not started). Its `pages/` folder holds what `render` generates. In 
 - No command removes a record: delete a tick's line, or the closing's lines from `[closed]` down with the blank line
   above them, or the file when no record is left, or bring the file back from git; `check` holds the rest to the
   tool's form.
+- A date is a day of the calendar, and `step` and `close` refuse one after today by the machine's clock; `check` does
+  not read the clock.
+- `close` asks git, last, whether each commit given exists, and passes only an object that is a commit. It asks the
+  git that holds the project's root, for a `REPO` the card names and a card of one repository. When git is missing or
+  takes over 10 s, the root is outside git, the clone is shallow and the commit may be older, or the card names more
+  than one repository, the commit's repository cannot be reached, and the closing is refused, never passed. `check`
+  never runs git.
+- A closed item's proof is not opened again: a closing with a proof missing is refused, and the files may move on
+  after it.
+- What is promised: the lock is checked on a local disk, and best effort on a network one; a date after today is best
+  effort; the calendar and git's answer are checked.
 
 ## What a value may hold
 

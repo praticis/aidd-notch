@@ -35,11 +35,11 @@ two clients differ on purpose, one written in English and one in another languag
 
 | Path | What it holds |
 |---|---|
-| `src/aidd_notch/` | the package: `model` (the shape of the data), `store` (reading TOML, writing the state), `marks`, `rules`, `state`, `pages` (the generator), `render` and `page_check` (the page against GitHub's renderer), `ops` (what can be asked), `cli` |
+| `src/aidd_notch/` | the package: `model` (the shape of the data), `store` (reading TOML, writing the state, the lock), `marks`, `rules`, `state`, `repos` (what is asked of git), `pages` (the generator), `render` and `page_check` (the page against GitHub's renderer), `ops` (what can be asked), `cli` |
 | `examples/shelf/` | a made-up project, with the pages `render` generates from it |
 | `roadmap/`, `cards/`, `state/`, `pages/` | this project's own roadmap, kept by the tool: its items, their cards, their state, and the pages generated from them |
 | `notch` | runs this checkout's tool with nothing installed, and fills in who ticked a step and which merge closed a card |
-| `tests/` | the example through the command line: as it is, with one mistake at a time, and through an ordinary change; this roadmap, which never names the private folder; the launcher |
+| `tests/` | the example through the command line: as it is, with one mistake at a time, and through an ordinary change; the guarded writes; this roadmap, which never names the private folder; the launcher |
 | `.github/workflows/ci.yml` | installs the package, runs the tests against the installed copy, checks the example and this roadmap |
 
 ## How to run and test
@@ -52,7 +52,7 @@ aidd-notch check
 ```
 
 The tests run against the installed package, which is what a client installs: after a change, install again. The
-launcher's tests need git.
+launcher's tests, and those of a closing's commits, need git.
 
 With nothing installed, from the root: `./notch status`; `./notch step ID N`, by `agent` (or `author` with `--author`),
 and with `--again` after the step is edited; `./notch close ID` on `main` after the merge, which it finds, and
@@ -68,10 +68,9 @@ What is known to be wrong or missing today:
 
 - GitHub draws `$…$` as math, which the pinned renderer shows as text: a value can hide its text through math, and
   `check` finds nothing;
-- no lock on a write, and `step` ticks a step out of order or on a stale card (`check` finds it afterwards);
-- a date that is no day of the calendar (`2026-02-30`) passes the form of a date;
 - a finding is still a sentence, not data, and the paths and the labels are fixed in the code;
-- a closing commit's existence is not asked of git, and the renderer keeps memory at every call.
+- a card that names two repositories cannot close through the tool yet;
+- the renderer keeps memory at every call.
 
 ## For contributors (people or agents)
 
