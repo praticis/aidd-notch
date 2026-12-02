@@ -4,7 +4,7 @@
 
 - **Done:** P2, N1, N2
 - **In progress:**
-  - [N3](cards/N3.md), 2 of 9 steps; next step: **3.** Add the mark of a step to `marks.py`: its `do`, `proof` and `proof_has`, as the item's mark is made.
+  - [N3](cards/N3.md), 3 of 9 steps; next step: **4.** Read the state in `store.py` and write it in one form; refuse a record out of its form, or a text that does not read back the same.
 - **Can start:** N6 (without a card)
 - **Waiting:** N4 ← N3; N5 ← N4; N7 ← N5; N8 ← N6, N7; N9 ← N8; A1 ← N9
 - **Sketches:** A2, A3, A4

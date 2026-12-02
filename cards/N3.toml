@@ -33,6 +33,7 @@ done = { on = "2026-12-01", by = "an agent", proof = ["src/aidd_notch/model.py"]
 do = "Add the mark of a step to `marks.py`: its `do`, `proof` and `proof_has`, as the item's mark is made."
 proof = ["src/aidd_notch/marks.py"]
 proof_has = ["proof_has"]
+done = { on = "2026-12-02", by = "an agent", proof = ["src/aidd_notch/marks.py"] }
 
 [[step]]
 do = "Read the state in `store.py` and write it in one form; refuse a record out of its form, or a text that does not read back the same."

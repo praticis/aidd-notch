@@ -12,5 +12,13 @@ def mark(value) -> str:
     return hashlib.sha256(json.dumps(value, sort_keys=True, ensure_ascii=False).encode()).hexdigest()[:8]
 
 
+# What a step says: a tick keeps its mark, so that an edit of any of these after the tick is seen.
+STEP_KEYS = ("do", "proof", "proof_has")
+
+
+def step_mark(step: dict) -> str:
+    return mark({key: step[key] for key in STEP_KEYS if key in step})
+
+
 def file_mark(path: Path) -> str:
     return hashlib.sha256(path.read_text(encoding="utf-8").encode()).hexdigest()[:8]
