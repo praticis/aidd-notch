@@ -79,7 +79,7 @@ done_when = [
   "`done_when` is always a list, even of one condition: a text there is a finding of shape, and the example's two texts become lists",
 ]
 verified_by = "anyone"
-depends_on = ["N4"]
+depends_on = ["N4", "P3"]
 not_to_do = "let a project choose the form of a page: there is one format, and only its labels change"
 
 [[item]]

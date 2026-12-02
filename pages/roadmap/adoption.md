@@ -33,3 +33,10 @@
   - **Verified by:** anyone
   - **Depends on:** A1
   - **State:** a sketch: it has no end yet
+- [ ] A5 The agent under the author's account, or with its own
+  - **Sketch:**
+    - missing what each way changes (who signs, who approves a merge, what `by` may claim) and where a project chooses it
+  - **First step:** give this repository's agent its own account and signing key, and run one item through it
+  - **Verified by:** the author (the accounts and the keys are the author's)
+  - **Depends on:** P3
+  - **State:** a sketch: it has no end yet

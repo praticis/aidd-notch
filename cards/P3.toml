@@ -1,0 +1,35 @@
+item = "P3"
+item_mark = "d4785c82"
+executes = "a strong model, alone; the author approves the plan before a branch"
+repos = ["aidd-notch"]
+ordered = true
+do_not = [
+  "Do not change `src/`, the format or the CI: the flow changes in `notch`, its tests and the docs.",
+  "Do not let `notch` fetch, push or commit: it reads `origin/main` as the last fetch left it.",
+  "Do not change a test's expected value but the refusal off `main`, which now says where the card was complete.",
+  "Do not close this item before the author has set the ruleset and said that the review is done.",
+]
+stop_if = [
+  "the ruleset blocks a pull request that holds to it",
+  "after a fetch, a branch already merged cannot be told from an open one by its base on `origin/main`",
+]
+
+[[step]]
+do = "Write the failing tests first: on the item's branch `close` cites `HEAD`; it refuses a card complete at the branch's base."
+proof = ["tests/test_notch.py"]
+proof_has = ["refs/remotes/origin/main"]
+
+[[step]]
+do = "In `notch`, off `main`, cite `HEAD` unless the card was complete at `merge-base(HEAD, origin/main)`; on `main`, keep the merge."
+proof = ["notch"]
+proof_has = ["merge-base"]
+
+[[step]]
+do = "Say in `AGENTS.md` who closes and when, what may follow a closing, the closing pull request, and the ruleset."
+proof = ["AGENTS.md"]
+proof_has = ["closing pull request", "git revert", "ruleset"]
+
+[[step]]
+do = "Say in `README.md`, for any project, what `commits` names, and that nothing verifies `by`."
+proof = ["README.md"]
+proof_has = ["whose tree"]

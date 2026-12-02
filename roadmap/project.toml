@@ -16,3 +16,20 @@ verified_why = "what of this roadmap goes public is the author's call"
 depends_on = ["N2"]
 output = "`roadmap/`, `cards/`, `pages/`, `notch` and two tests"
 not_to_do = "change the tool's code or the format: what this roadmap lacks becomes an item"
+
+[[item]]
+id = "P3"
+title = "The closing in the item's own pull request"
+done_when = [
+  "on the item's branch, `./notch close ID` cites `HEAD`, and refuses when the card was complete where the branch left `origin/main`",
+  "on `main`, `./notch close ID` still takes the merge that completed the card, for an item done only after its merge",
+  "`AGENTS.md` says who closes and when, what may follow a closing, and that a fix after it reverts it",
+  "the README says, for any project, what `commits` names and that nothing verifies `by`",
+  "`main` takes no direct push: a ruleset asks for a pull request, the check `tests`, signed commits and merge commits only",
+  "this item closes in its own pull request",
+]
+verified_by = "author"
+verified_why = "the ruleset is in the repository's settings, which are the author's"
+depends_on = ["P2", "N4"]
+output = "`notch`, its tests, `AGENTS.md` and the README"
+not_to_do = "change `src/`, the format or the CI: the flow changes in the launcher, its tests and the docs"
