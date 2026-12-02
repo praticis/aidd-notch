@@ -38,6 +38,7 @@ done = { on = "2026-12-01", by = "an agent", proof = ["roadmap/map.toml", "roadm
 do = "Make N3 wait for P2 and its last step move every card's ticks to state files; ask in N4 that today's files stop failing a closed proof; update both marks."
 proof = ["roadmap/build.toml", "cards/N3.toml", "cards/N4.toml"]
 proof_has = ["\"N2\", \"P2\"", "state/N2.toml", "closed card's proof"]
+done = { on = "2026-12-01", by = "an agent", proof = ["roadmap/build.toml", "cards/N3.toml", "cards/N4.toml"] }
 
 [[step]]
 do = "Run `aidd-notch check` on this roadmap in CI, with the installed package, as a client does."

@@ -16,4 +16,4 @@
   - **Depends on:** N2
   - **Output:** `roadmap/`, `cards/`, `pages/`, `notch` and two tests
   - **Not to do:** change the tool's code or the format: what this roadmap lacks becomes an item
-  - **State:** in progress, 3 of 9 steps ([card](../cards/P2.md))
+  - **State:** in progress, 4 of 9 steps ([card](../cards/P2.md))

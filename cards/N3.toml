@@ -1,5 +1,5 @@
 item = "N3"
-item_mark = "17fdb2f3"
+item_mark = "e4c0c875"
 executes = "a strong model, alone; the author approves the plan before a branch"
 repos = ["aidd-notch"]
 ordered = true
@@ -50,6 +50,6 @@ proof = ["examples/shelf/state/B1.toml"]
 proof_has = ["item_mark"]
 
 [[step]]
-do = "Convert this roadmap's own card of N1 to a state file, by hand, and run `check` on it."
-proof = ["state/N1.toml"]
+do = "Move every tick and closing of this roadmap's cards, this one's included, to state files by hand, and run `check`."
+proof = ["state/N1.toml", "state/N2.toml", "state/P2.toml", "state/N3.toml"]
 proof_has = ["done"]

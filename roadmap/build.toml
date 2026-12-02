@@ -50,7 +50,7 @@ done_when = [
   "`fmt` and the rule on a card's form are gone, and what the tool writes reads back the same",
 ]
 verified_by = "anyone"
-depends_on = ["N2"]
+depends_on = ["N2", "P2"]
 output = "`state/<ID>.toml` in the example, and the tests of the state"
 not_to_do = "keep a history in the state file: git is the history"
 
@@ -62,6 +62,7 @@ done_when = [
   "a write is refused when it would leave the item with any finding: no proof, a stale card, a step out of order",
   "a date in the future is refused",
   "`close` asks git whether each commit exists; a repository it cannot reach is a finding, never a pass",
+  "a change to a file no longer fails a closed card's proof: it is taken as it held when the card closed",
 ]
 verified_by = "anyone"
 depends_on = ["N3"]

@@ -1,5 +1,5 @@
 item = "N4"
-item_mark = "1d7dcb54"
+item_mark = "1606c6b4"
 executes = "a strong model, alone; the author approves the plan before a branch"
 repos = ["aidd-notch"]
 ordered = true
@@ -36,3 +36,8 @@ proof_has = ["future"]
 do = "Ask git whether each closing commit exists; a repository that is not there is a finding of its own."
 proof = ["tests/test_writes.py"]
 proof_has = ["commit"]
+
+[[step]]
+do = "Stop today's files from failing a closed card's proof, by its closing commit or by not opening it; then drop the Done lines of `AGENTS.md`."
+proof = ["tests/test_writes.py", "AGENTS.md"]
+proof_has = ["closed card"]

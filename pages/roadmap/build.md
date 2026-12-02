@@ -34,16 +34,17 @@
     5. a state file with no item is a finding, and `step` on a closed item is refused
     6. `fmt` and the rule on a card's form are gone, and what the tool writes reads back the same
   - **Verified by:** anyone
-  - **Depends on:** N2
+  - **Depends on:** N2, P2
   - **Output:** `state/<ID>.toml` in the example, and the tests of the state
   - **Not to do:** keep a history in the state file: git is the history
-  - **State:** can start ([card](../cards/N3.md))
+  - **State:** waits for P2 ([card](../cards/N3.md))
 - [ ] N4 Guarded writes: a lock, and no write that leaves a finding
   - **Done when:**
     1. of two writes at once, neither is lost: the second waits for the lock or is refused
     2. a write is refused when it would leave the item with any finding: no proof, a stale card, a step out of order
     3. a date in the future is refused
     4. `close` asks git whether each commit exists; a repository it cannot reach is a finding, never a pass
+    5. a change to a file no longer fails a closed card's proof: it is taken as it held when the card closed
   - **Verified by:** anyone
   - **Depends on:** N3
   - **State:** waits for N3 ([card](../cards/N4.md))
