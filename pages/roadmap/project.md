@@ -4,7 +4,7 @@
 >
 > Page generated from `roadmap/project.toml` and the cards. Do not edit it: change the TOML and run `render`.
 
-- [ ] P2 This project's roadmap in its repository
+- [x] P2 This project's roadmap in its repository
   - **Done when:**
     1. `roadmap/`, `cards/` and `pages/` are at the repository's root, every proof is written from it, and `aidd-notch check` there finds nothing
     2. CI runs that `check`, and a test fails when the roadmap, a card or a page names the private folder, or a proof leaves the root
@@ -16,4 +16,4 @@
   - **Depends on:** N2
   - **Output:** `roadmap/`, `cards/`, `pages/`, `notch` and two tests
   - **Not to do:** change the tool's code or the format: what this roadmap lacks becomes an item
-  - **State:** in progress, 9 of 9 steps ([card](../cards/P2.md))
+  - **State:** done on 2026-12-01 ([card](../cards/P2.md))

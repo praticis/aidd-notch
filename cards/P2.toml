@@ -69,3 +69,8 @@ do = "Add to `AGENTS.md` the rules of one commit per step and of a failing test,
 proof = ["AGENTS.md"]
 proof_has = ["One commit for each step of a card", "counts only for the reason you predicted", "never an item's id"]
 done = { on = "2026-12-01", by = "an agent", proof = ["AGENTS.md"] }
+
+[closed]
+on = "2026-12-01"
+by = "the author"
+commits = ["aidd-notch@dd48268b03863dfa386e8b61e64a1fd1b5d0084f"]
