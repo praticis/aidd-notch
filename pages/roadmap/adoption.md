@@ -2,7 +2,7 @@
 
 > What comes once a released version keeps this project's own roadmap.
 >
-> Page generated from `roadmap/adoption.toml` and the cards. Do not edit it: change the TOML and run `render`.
+> Page generated from `roadmap/adoption.toml`, the cards and the state. Do not edit it: change the TOML and run `render`.
 
 - [ ] A1 The first client adopts the tool
   - **Done when:**

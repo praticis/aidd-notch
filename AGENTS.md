@@ -19,8 +19,10 @@ two clients differ on purpose, one written in English and one in another languag
   release. That is what keeps the tool from becoming the union of its clients' formats.
 - **The machine reads data, never prose.** What a person wrote goes into a page as a value, and the page is checked as
   the generator's text with each value in its place.
-- **An item keeps no state.** It is done when its card is closed. Working on an item does not change its text.
-- **Only the tool writes the state** (`step`, `close`), in one form, so that a tick is a one-line diff.
+- **An item keeps no state, and neither does its card.** It is done when its state file closes it. Working on an item
+  does not change its text.
+- **Only the tool writes the state** (`step`, `close`, in `state/<ID>.toml`), in one form, so that a tick is a one-line
+  diff after the first, which also writes the file's `[done]`. Nothing writes a card but a person.
 - **The tool reads files and runs nothing a card says.**
 - **Who does what:** only `render` imports the renderer, only `ops` writes, only `cli` prints.
 - **Rigor follows the damage of an error.** A stop criterion is a measure over real data (the examples with their expected
@@ -31,9 +33,9 @@ two clients differ on purpose, one written in English and one in another languag
 
 | Path | What it holds |
 |---|---|
-| `src/aidd_notch/` | the package: `model` (the shape of the data), `store` (reading TOML, writing a card), `marks`, `rules`, `state`, `pages` (the generator), `render` and `page_check` (the page against GitHub's renderer), `ops` (what can be asked), `cli` |
+| `src/aidd_notch/` | the package: `model` (the shape of the data), `store` (reading TOML, writing the state), `marks`, `rules`, `state`, `pages` (the generator), `render` and `page_check` (the page against GitHub's renderer), `ops` (what can be asked), `cli` |
 | `examples/shelf/` | a made-up project, with the pages `render` generates from it |
-| `roadmap/`, `cards/`, `pages/` | this project's own roadmap, kept by the tool: its items, their cards, and the pages generated from them |
+| `roadmap/`, `cards/`, `state/`, `pages/` | this project's own roadmap, kept by the tool: its items, their cards, their state, and the pages generated from them |
 | `notch` | runs this checkout's tool with nothing installed, and fills in who ticked a step and which merge closed a card |
 | `tests/` | the example through the command line: as it is, with one mistake at a time, and through an ordinary change; this roadmap, which never names the private folder; the launcher |
 | `.github/workflows/ci.yml` | installs the package, runs the tests against the installed copy, checks the example and this roadmap |
@@ -50,9 +52,10 @@ aidd-notch check
 The tests run against the installed package, which is what a client installs: after a change, install again. The
 launcher's tests need git.
 
-With nothing installed, from the root: `./notch status`; `./notch step ID N` (by "an agent", or `--author`);
-`./notch close ID` on `main` after the merge, which it finds; `./notch check`, in a container when `cmarkgfm` is
-missing. It never commits or pushes.
+With nothing installed, from the root: `./notch status`; `./notch step ID N`, by `agent` (or `author` with `--author`),
+and with `--again` after the step is edited; `./notch close ID` on `main` after the merge, which it finds, and
+`./notch close ID --again` after a correction; `./notch check`, in a container when `cmarkgfm` is missing. It never
+commits or pushes.
 
 ## Where we are
 
@@ -66,12 +69,10 @@ project's own roadmap (`./notch status` says the same). Done before the roadmap 
 
 What is known to be wrong or missing today:
 
-- `step` and `close` write a `--by`, `--on` or `--commit` that the data's shape refuses (a DEL, a second line, over
-  160), and `render`, `status`, `step` and `close` then refuse the project until the card is fixed by hand;
 - GitHub draws `$…$` as math, which the pinned renderer shows as text: a value can hide its text through math, and
   `check` finds nothing;
 - no lock on a write, and `step` ticks a step out of order or on a stale card (`check` finds it afterwards);
-- a card stays compared with its item after closing, so correcting a closed item leaves a stale card;
+- a date that is no day of the calendar (`2026-02-30`) passes the form of a date;
 - a finding is still a sentence, not data, and the paths and the labels are fixed in the code;
 - a closing commit's existence is not asked of git, and the renderer keeps memory at every call.
 
@@ -81,7 +82,8 @@ What is known to be wrong or missing today:
 - **No real name** of a client, a company or a private project, in the examples too. An example is made up.
 - **Commits:** a one-line conventional subject that names the capability, never an item's id, with no body and no
   attribution trailer; signed. A pull request's title follows the same rule.
-- **One commit for each step of a card,** made when the step is ticked: that step's work and its tick, nothing else.
+- **One commit for each step of a card,** made when the step is ticked: that step's work and its tick in
+  `state/<ID>.toml`, nothing else.
   A step that writes its tests first may leave them failing in its commit; a pull request is merged with a merge
   commit, so `git bisect start --first-parent` on `main` passes over them. If signing fails, stop and ask; never turn
   it off.

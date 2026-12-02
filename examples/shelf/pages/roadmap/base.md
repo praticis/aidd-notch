@@ -2,7 +2,7 @@
 
 > What must exist for a book to leave with a reader and come back.
 >
-> Page generated from `roadmap/base.toml` and the cards. Do not edit it: change the TOML and run `render`.
+> Page generated from `roadmap/base.toml`, the cards and the state. Do not edit it: change the TOML and run `render`.
 
 - [x] B1 The repository with tests and continuous integration
   - **Done when:**

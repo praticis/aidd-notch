@@ -1,31 +1,57 @@
-"""Where each item stands. An item holds no state of its own: it is done when its card is closed, in progress when a
-step of its card is ticked, and otherwise a sketch, waiting for its dependencies, or ready to start."""
+"""Where each item stands. An item holds no state of its own: its state file says which steps of its card are ticked and
+whether it is closed. It is done when closed, in progress when a step is ticked, and otherwise a sketch, waiting for its
+dependencies, or ready to start."""
 from __future__ import annotations
 
+from aidd_notch.marks import step_mark
 from aidd_notch.store import Roadmap
 
 KINDS = ("done", "progress", "ready", "waiting", "sketch")
 
 
-def progress(card: dict) -> tuple[int, int]:
+def record(rm: Roadmap, name: str) -> dict:
+    return held(rm.states.get(name, {}))
+
+
+def held(own: dict) -> dict:
+    """An item's state as the tool reads it: always with `done`, and with `closed` once it is closed."""
+    return {"done": own.get("done", {})} | ({"closed": own["closed"]} if "closed" in own else {})
+
+
+def progress(card: dict, rec: dict) -> tuple[int, int]:
     steps = card.get("step", [])
-    return sum("done" in step for step in steps), len(steps)
+    return sum(str(n) in rec["done"] for n in range(1, len(steps) + 1)), len(steps)
 
 
-def closed(card: dict | None) -> bool:
-    return bool(card) and "closed" in card and progress(card)[0] == progress(card)[1]
+def closed(card: dict | None, rec: dict) -> bool:
+    return bool(card) and "closed" in rec and progress(card, rec)[0] == progress(card, rec)[1]
+
+
+def moved(card: dict, rec: dict, n: int) -> int | None:
+    """The step a tick of step n now fits, when it is another: a step was put before it or taken out, so its tick is no
+    edit to settle by ticking again. A tick past the last step has no step of its own to fit."""
+    now = [step_mark(step) for step in card["step"]]
+    kept = rec["done"].get(str(n), {}).get("mark")
+    here = now[n - 1] if n <= len(now) else None
+    return now.index(kept) + 1 if kept in now and kept != here else None
+
+
+def shifted(card: dict, rec: dict) -> tuple[int, int] | None:
+    """The first tick that fits another step now, and that step: while one does, ticking again would settle on the step
+    that took a ticked one's place."""
+    return next(((int(n), k) for n in sorted(rec["done"], key=int) if (k := moved(card, rec, int(n)))), None)
 
 
 def states(rm: Roadmap) -> dict[str, tuple[str, list[str]]]:
     """Each item's state and the dependencies it still waits for: done, progress, sketch, waiting or ready."""
-    done = {name for name in rm.items if closed(rm.cards.get(name))}
+    done = {name for name in rm.items if closed(rm.cards.get(name), record(rm, name))}
     out = {}
     for name, item in rm.items.items():
         waits = [dep for dep in item["depends_on"] if dep not in done]
         card = rm.cards.get(name)
         if name in done:
             out[name] = ("done", [])
-        elif card and progress(card)[0]:
+        elif card and progress(card, record(rm, name))[0]:
             out[name] = ("progress", waits)
         elif "sketch" in item:
             out[name] = ("sketch", waits)
@@ -43,8 +69,8 @@ def uncarded(rm: Roadmap, st: dict[str, tuple[str, list[str]]]) -> list[str]:
     return [name for name, (state, _) in st.items() if state in ("ready", "waiting") and name not in rm.cards]
 
 
-def next_step(card: dict) -> tuple[int, dict] | None:
-    return next(((n, step) for n, step in enumerate(card["step"], 1) if "done" not in step), None)
+def next_step(card: dict, rec: dict) -> tuple[int, dict] | None:
+    return next(((n, step) for n, step in enumerate(card["step"], 1) if str(n) not in rec["done"]), None)
 
 
 def standing(rm: Roadmap) -> list[str]:
@@ -53,9 +79,9 @@ def standing(rm: Roadmap) -> list[str]:
     names = by_kind(st)
     lines = [f"Done: {', '.join(names['done']) or 'none'}", "In progress:" + ("" if names["progress"] else " none")]
     for name in names["progress"]:
-        card = rm.cards[name]
-        done, total = progress(card)
-        following = next_step(card)
+        card, rec = rm.cards[name], record(rm, name)
+        done, total = progress(card, rec)
+        following = next_step(card, rec)
         what = f"next step: {following[0]}. {following[1]['do']}" if following else "every step done; the author has yet to close it"
         lines.append(f"  {name} ({done} of {total} steps); {what}")
     ready = [f"{name} ({'has a card' if name in rm.cards else 'no card: write the card first'})" for name in names["ready"]]

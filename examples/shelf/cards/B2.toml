@@ -20,13 +20,11 @@ mark = "155399d9"
 do = "Model the book: title, author, shelf number and whether it is on the shelf."
 proof = ["src/books/model.py"]
 proof_has = ["class Book"]
-done = { on = "2026-11-24", by = "agent, session 1", proof = ["src/books/model.py"] }
 
 [[step]]
 do = "Add and list books, refusing a repeated shelf number."
 proof = ["src/books/api.py"]
 proof_has = ["def add", "def list_books"]
-done = { on = "2026-11-25", by = "agent, session 2", proof = ["src/books/api.py"] }
 
 [[step]]
 do = "Withdraw a book without erasing its history."

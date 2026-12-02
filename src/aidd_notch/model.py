@@ -1,12 +1,14 @@
-"""The shape of the data: what a map, an item and an execution card may hold. A finding of this module is about a
-file's shape; while there is one, no page is generated."""
+"""The shape of the data: what a map, an item, an execution card and an item's state may hold. A finding of this
+module is about a file's shape; while there is one, no page is generated."""
 from __future__ import annotations
 
 import bisect
 import re
 
+# A date and a step number in ASCII digits only: `\d` would also take the digits of other scripts.
 FORMS ={"id": r"[A-Z]{1,2}[0-9]+(?:\.[0-9]+)*", "name": r"[\w.-]+", "path": r"[\w./-]+", "mark": r"[0-9a-f]{8}",
-         "date": r"\d{4}-\d{2}-\d{2}", "commit": r"[\w.-]+@[0-9a-f]{7,40}"}
+         "date": r"[0-9]{4}-[0-9]{2}-[0-9]{2}", "commit": r"[\w.-]+@[0-9a-f]{7,40}", "who": r"[a-z][a-z0-9-]{0,31}",
+         "number": r"[1-9][0-9]?"}
 # what the data calls who verifies an item, and the words a page shows for it
 VERIFIERS = {"anyone": "anyone", "author": "the author"}
 # key: (kind, required, form of its text)
@@ -20,14 +22,16 @@ ITEM = {"id": ("str", True, "id"), "title": ("str", True, None), "done_when": ("
         "not_to_do": ("str", False, None), "note": ("str", False, None)}
 CARD = {"item": ("str", True, "id"), "item_mark": ("str", True, "mark"), "executes": ("str", True, None),
         "repos": ("strs", True, "name"), "ordered": ("bool", True, None), "do_not": ("strs", False, None),
-        "stop_if": ("strs", False, None), "read": ("tables", False, None), "step": ("tables", True, None),
-        "closed": ("table", False, None)}
+        "stop_if": ("strs", False, None), "read": ("tables", False, None), "step": ("tables", True, None)}
 READ = {"path": ("str", True, "path"), "mark": ("str", True, "mark")}
-STEP = {"do": ("str", True, None), "proof": ("strs", True, "path"), "proof_has": ("strs", False, None),
-        "done": ("table", False, None)}
-DONE = {"on": ("str", True, "date"), "by": ("str", True, None), "proof": ("strs", True, "path"),
+STEP = {"do": ("str", True, None), "proof": ("strs", True, "path"), "proof_has": ("strs", False, None)}
+# The state of an item, in state/<ID>.toml, written only by the tool and holding no sentence: a tick for each step, keyed
+# by its number, and the closing. Who is one word, and git keeps the rest of who and when.
+STATE = {"done": ("table", False, None), "closed": ("table", False, None)}
+TICK = {"on": ("str", True, "date"), "by": ("str", True, "who"), "mark": ("str", True, "mark"),
         "found_ready": ("bool", False, None)}
-CLOSED = {"on": ("str", True, "date"), "by": ("str", True, None), "commits": ("strs", True, "commit")}
+CLOSING = {"on": ("str", True, "date"), "by": ("str", True, "who"), "item_mark": ("str", True, "mark"),
+           "commits": ("strs", True, "commit")}
 
 # A text is one line: a page reader sees a short value, and a value of two lines is how a page hid text before.
 BREAKS = "\n\r  "
@@ -41,8 +45,9 @@ STARTS = [start for start, _ in UNSEEN]
 TITLE, TEXT = 60, 160
 # how many entries a list may hold: a list past its ceiling has become prose
 CEILINGS = {"done_when": 6, "sketch": 6, "step": 12, "do_not": 5, "stop_if": 5}
-# the lists that may not be empty: an empty `proof` would let a step be ticked with nothing proved
-FLOORED = ("done_when", "sketch", "step", "proof")
+# the lists that may not be empty: an empty `proof` would let a step be ticked with nothing proved, and a closing with no
+# commit would close an item with nothing to show
+FLOORED = ("done_when", "sketch", "step", "proof", "commits")
 
 
 def unseen(char: str) -> bool:

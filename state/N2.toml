@@ -1,0 +1,15 @@
+[done]
+1 = { on = "2026-12-01", by = "agent", mark = "958fd7bd" }
+2 = { on = "2026-12-01", by = "agent", mark = "f98d2e51" }
+3 = { on = "2026-12-01", by = "agent", mark = "aa5e7e8f" }
+4 = { on = "2026-12-01", by = "agent", mark = "08e2e155" }
+5 = { on = "2026-12-01", by = "agent", mark = "1d30da64" }
+6 = { on = "2026-12-01", by = "agent", mark = "ef26983d" }
+7 = { on = "2026-12-01", by = "agent", mark = "da4e959f" }
+8 = { on = "2026-12-01", by = "agent", mark = "f96a9ac6" }
+
+[closed]
+on = "2026-12-01"
+by = "author"
+item_mark = "3b9f2c3b"
+commits = ["aidd-notch@6057b0e0d65ad27f0c41b243b3c3e14a2ec77e21"]

@@ -68,8 +68,8 @@ TWO_LINES = [
      "cards/B3.toml: `executes`: holds more than one line"),
     ("a proof term", "cards/B3.toml", 'proof_has = ["Accepted document"]', r'proof_has = ["Accepted\ndocument"]',
      "cards/B3.toml: step 1: `proof_has`, 1: holds more than one line"),
-    ("who ticked a step", "cards/B2.toml", 'by = "agent, session 1"', r'by = "agent,\nsession 1"',
-     "cards/B2.toml: step 1: done: `by`: holds more than one line"),
+    ("who ticked a step", "state/B2.toml", 'by = "agent", mark = "c7149ee2"', r'by = "a\ngent", mark = "c7149ee2"',
+     "state/B2.toml: done 1: `by`: holds more than one line"),
 ]
 
 
