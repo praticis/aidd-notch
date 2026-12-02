@@ -76,11 +76,12 @@ def today() -> str:
     return datetime.date.today().isoformat()
 
 
-def unshifted(name: str, card: dict, rec: dict) -> None:
-    """Ticking again settles an edit; it is refused while a tick fits another step, which a step put before it or taken
-    out does, so that it never settles on the step that took a ticked one's place."""
-    if shift := shifted(card, rec):
-        raise Refused(f"step {shift[0]} of {name} moved to step {shift[1]}: put the step back where it was ticked")
+def unshifted(name: str, card: dict | None, rec: dict) -> str | None:
+    """Why ticking again is refused: it settles an edit, and is refused while a tick fits another step, which a step put
+    before it or taken out does, so that it never settles on the step that took a ticked one's place."""
+    if card and (shift := shifted(card, rec)):
+        return f"step {shift[0]} of {name} moved to step {shift[1]}: put the step back where it was ticked"
+    return None
 
 
 def step(root: Path, name: str, n: int, by: str, on: str | None = None, found_ready: bool = False,
@@ -95,8 +96,8 @@ def step(root: Path, name: str, n: int, by: str, on: str | None = None, found_re
     if (str(n) in rec["done"]) != again:
         raise Refused(f"step {n} of {name} is ticked: tick it again with --again" if not again
                       else f"step {n} of {name} is not ticked: there is nothing to tick again")
-    if again:
-        unshifted(name, card, rec)
+    if again and (why := unshifted(name, card, rec)):
+        raise Refused(why)
     own = formed(rm.states.get(name, {}))
     tick = {"on": today() if on is None else on, "by": by, "mark": step_mark(card["step"][n - 1])}
     own.setdefault("done", {})[str(n)] = tick | ({"found_ready": True} if found_ready else {})
@@ -105,13 +106,15 @@ def step(root: Path, name: str, n: int, by: str, on: str | None = None, found_re
 
 
 def unclosable(name: str, card: dict | None, rec: dict, asked: tuple) -> str | None:
-    """Why an item cannot be closed as asked; none when it can. What the item's state allows comes first, then the
-    flags. A closing again keeps who closed and when. A flag given is never taken as left out, even empty: its value is
-    judged with the rest of the closing."""
+    """Why an item cannot be closed as asked; none when it can. What the item's state allows comes first, a step moved
+    before a step left open, then the flags. A closing again keeps who closed and when. A flag given is never taken as
+    left out, even empty: its value is judged with the rest of the closing."""
     by, on, commits, again = asked
     ticked = card is not None and progress(card, rec)[0] == progress(card, rec)[1]
+    moved = unshifted(name, card, rec) if again else None
     why = [(again and "closed" not in rec, f"{name} is not closed: close it without --again"),
            (not again and "closed" in rec, f"{name} is closed: settle a change with --again"),
+           (moved, moved),
            (not ticked, f"{name} has no card with every step ticked"),
            (again and (by is not None or on is not None), "`close --again` keeps who closed and when: give no --by or --on"),
            (not again and by is None, "`close` needs --by, unless it is --again"),
@@ -126,8 +129,6 @@ def close(root: Path, name: str, by: str | None, on: str | None, commits: list[s
     card, rec = rm.cards.get(name), record(rm, name)
     if why := unclosable(name, card, rec, (by, on, commits, again)):
         raise Refused(why)
-    if again:
-        unshifted(name, card, rec)
     own = formed(rm.states.get(name, {}))
     for n, tick in own.get("done", {}).items() if again else ():
         if int(n) <= len(card["step"]):

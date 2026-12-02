@@ -136,6 +136,12 @@ REFUSED = [
                                       + '\n[[step]]\ndo = "Write a second test."\nproof = ["src/test_example.py"]\n',
                                       encoding="utf-8", newline="\n"),
                                   ("close", "B1", "--again")], "every step ticked"),
+    ("again, with a step put before the ticked ones",
+     [lambda r: swap(r, "cards/B1.toml", B1_STEP_1, '[[step]]\ndo = "Read the rules first."\nproof = ["ci/pipeline.yml"]\n\n'
+                     + B1_STEP_1), ("close", "B1", "--again")], "step 1 of B1 moved to step 2"),
+    ("again, with who, after a ticked step was taken out",
+     [lambda r: swap(r, "cards/B1.toml", B1_STEP_1, ""), ("close", "B1", "--again", "--by", "author")],
+     "step 2 of B1 moved to step 1"),
     ("again, with an empty who", [("close", "B1", "--again", "--by", "")], "keeps who closed"),
     ("again, with an empty date", [("close", "B1", "--again", "--on", "")], "keeps who closed"),
     ("a closing with an empty who", [("step", "B2", "3", "--by", "agent"), ("step", "B2", "4", "--by", "agent"),

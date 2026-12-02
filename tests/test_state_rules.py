@@ -121,7 +121,8 @@ def test_a_ticked_step_taken_out_shifts_the_ticks_after_it_and_is_not_ticked_aga
     assert code == 2 and why in out, out
     assert written(project) == before
     out = ask(project, capsys, "check")[1]
-    assert "step 1: STEP CHANGED: it was edited after its tick, or it took the place of a ticked step taken out" in out
+    assert ("step 1: STEP CHANGED: it was edited after its tick, or it took the place of a ticked step taken out; first "
+            "put back the steps out of place") in out, out
 
 
 def test_a_closing_again_keeps_a_record_of_a_step_the_card_does_not_have(project, capsys):

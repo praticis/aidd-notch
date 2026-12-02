@@ -7,7 +7,7 @@ from __future__ import annotations
 
 from aidd_notch.marks import file_mark, mark, step_mark
 from aidd_notch.model import VERIFIERS
-from aidd_notch.state import closed, held, moved, progress, record
+from aidd_notch.state import closed, held, moved, progress, record, shifted
 from aidd_notch.store import CARDS, STATES, Roadmap, state_text
 
 
@@ -101,6 +101,9 @@ def ticks(name: str, card: dict, rec: dict, at: str) -> list[str]:
     """Each tick against what its step says now: an edit is ticked again, and a step that moved is put back."""
     found = []
     again = f"close {name} --again" if "closed" in rec else f"step {name} N --again"
+    # While a tick fits another step, the tool refuses `--again`: the finding names only what it accepts.
+    fix = (f"first put back the steps out of place: `{again}` is refused while a tick fits another step"
+           if shifted(card, rec) else f"tick it again with `{again}`, or put that step back")
     for n, step in enumerate(card["step"], 1):
         kept = rec["done"].get(str(n))
         if kept is None or kept["mark"] == step_mark(step):
@@ -108,7 +111,7 @@ def ticks(name: str, card: dict, rec: dict, at: str) -> list[str]:
         k = moved(card, rec, n)
         found.append(f"{at}: step {n}: STEP MOVED: its tick fits step {k} now; a ticked step keeps its place" if k else
                      f"{at}: step {n}: STEP CHANGED: it was edited after its tick, or it took the place of a ticked step "
-                     f"taken out; tick it again with `{again}`, or put that step back")
+                     f"taken out; {fix}")
     return found
 
 
