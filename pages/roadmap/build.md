@@ -38,7 +38,7 @@
   - **Output:** `state/<ID>.toml` in the example, and the tests of the state
   - **Not to do:** keep a history in the state file: git is the history
   - **State:** done on 2026-12-02 ([card](../cards/N3.md))
-- [ ] N4 Guarded writes: a lock, and no write that leaves a finding
+- [x] N4 Guarded writes: a lock, and no write that leaves a finding
   - **Done when:**
     1. of two writes at once, neither is lost: the second waits for the lock or is refused
     2. a write is refused when it would leave the item with any finding: no proof, a stale card, a step out of order
@@ -47,7 +47,7 @@
     5. a change to a file no longer fails a closed card's proof: it is taken as it held when the card closed
   - **Verified by:** anyone
   - **Depends on:** N3
-  - **State:** in progress, 7 of 7 steps ([card](../cards/N4.md))
+  - **State:** done on 2026-12-02 ([card](../cards/N4.md))
 - [ ] N5 A finding as data, and the project's `notch.toml`
   - **Done when:**
     1. a finding is a stable code, the file, the place and its parameters; its sentence is made at the edge
@@ -59,7 +59,7 @@
   - **Verified by:** anyone
   - **Depends on:** N4
   - **Not to do:** let a project choose the form of a page: there is one format, and only its labels change
-  - **State:** waits for N4 (no card)
+  - **State:** can start (no card)
 - [ ] N6 The renderer frees the memory it is given
   - **Done when:**
     1. drawing a page 2,000 times in one process keeps its memory within a bound the test names
