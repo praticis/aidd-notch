@@ -25,7 +25,7 @@
   - **Depends on:** N1
   - **Not to do:** add a field that takes prose, or a limit that a project may raise
   - **State:** done on 2026-12-01 ([card](../cards/N2.md))
-- [ ] N3 The state of the steps in a file of its own
+- [x] N3 The state of the steps in a file of its own
   - **Done when:**
     1. `step` and `close` write `state/<ID>.toml`, and nothing rewrites a card
     2. the state holds no free text: a date, who, the step's mark; at closing, the item's mark and the commits
@@ -37,7 +37,7 @@
   - **Depends on:** N2, P2
   - **Output:** `state/<ID>.toml` in the example, and the tests of the state
   - **Not to do:** keep a history in the state file: git is the history
-  - **State:** in progress, 9 of 9 steps ([card](../cards/N3.md))
+  - **State:** done on 2026-12-02 ([card](../cards/N3.md))
 - [ ] N4 Guarded writes: a lock, and no write that leaves a finding
   - **Done when:**
     1. of two writes at once, neither is lost: the second waits for the lock or is refused
@@ -47,7 +47,7 @@
     5. a change to a file no longer fails a closed card's proof: it is taken as it held when the card closed
   - **Verified by:** anyone
   - **Depends on:** N3
-  - **State:** waits for N3 ([card](../cards/N4.md))
+  - **State:** can start ([card](../cards/N4.md))
 - [ ] N5 A finding as data, and the project's `notch.toml`
   - **Done when:**
     1. a finding is a stable code, the file, the place and its parameters; its sentence is made at the edge
