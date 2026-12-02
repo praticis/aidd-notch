@@ -50,6 +50,7 @@ done = { on = "2026-12-01", by = "an agent", proof = [".github/workflows/ci.yml"
 do = "Write the failing tests of `notch`: the defaults of `step` and `close`, and each refusal of `close`."
 proof = ["tests/test_notch.py"]
 proof_has = ["def test_close_refuses"]
+done = { on = "2026-12-01", by = "an agent", proof = ["tests/test_notch.py"] }
 
 [[step]]
 do = "Write `notch`: this checkout's tool with no install, `check` in a container when needed, and `close` from the merge that completed the card."
