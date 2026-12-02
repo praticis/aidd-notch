@@ -10,21 +10,12 @@ KINDS = ("done", "progress", "ready", "waiting", "sketch")
 
 
 def record(rm: Roadmap, name: str) -> dict:
+    return held(rm.states.get(name, {}))
+
+
+def held(own: dict) -> dict:
     """An item's state as the tool reads it: always with `done`, and with `closed` once it is closed."""
-    return joined(rm.cards.get(name), rm.states.get(name, {}))
-
-
-def joined(card: dict | None, own: dict) -> dict:
-    """The state file, with a tick or a closing still written in the card while the cards are being moved to state
-    files: a tick of the card takes the mark of its step now, a closing the card's mark of its item, and the file
-    wins."""
-    steps = (card or {}).get("step", [])
-    done = {str(n): {"on": s["done"]["on"], "by": s["done"]["by"], "mark": step_mark(s)} for n, s in enumerate(steps, 1)
-            if "done" in s}
-    out = {"done": done | own.get("done", {})}
-    if card and "closed" in card:
-        out["closed"] = card["closed"] | {"item_mark": card["item_mark"]}
-    return out | ({"closed": own["closed"]} if "closed" in own else {})
+    return {"done": own.get("done", {})} | ({"closed": own["closed"]} if "closed" in own else {})
 
 
 def progress(card: dict, rec: dict) -> tuple[int, int]:

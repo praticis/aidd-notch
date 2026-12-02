@@ -31,7 +31,7 @@ def complete(ref: str, name: str) -> bool:
     card = shown(ref, f"cards/{name}.toml")
     if card is None:
         return False
-    done, steps = state.progress(card, state.joined(card, shown(ref, f"state/{name}.toml") or {}))
+    done, steps = state.progress(card, state.held(shown(ref, f"state/{name}.toml") or {}))
     return done == steps
 
 

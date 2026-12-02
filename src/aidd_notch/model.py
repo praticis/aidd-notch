@@ -22,14 +22,9 @@ ITEM = {"id": ("str", True, "id"), "title": ("str", True, None), "done_when": ("
         "not_to_do": ("str", False, None), "note": ("str", False, None)}
 CARD = {"item": ("str", True, "id"), "item_mark": ("str", True, "mark"), "executes": ("str", True, None),
         "repos": ("strs", True, "name"), "ordered": ("bool", True, None), "do_not": ("strs", False, None),
-        "stop_if": ("strs", False, None), "read": ("tables", False, None), "step": ("tables", True, None),
-        "closed": ("table", False, None)}
+        "stop_if": ("strs", False, None), "read": ("tables", False, None), "step": ("tables", True, None)}
 READ = {"path": ("str", True, "path"), "mark": ("str", True, "mark")}
-STEP = {"do": ("str", True, None), "proof": ("strs", True, "path"), "proof_has": ("strs", False, None),
-        "done": ("table", False, None)}
-DONE = {"on": ("str", True, "date"), "by": ("str", True, None), "proof": ("strs", True, "path"),
-        "found_ready": ("bool", False, None)}
-CLOSED = {"on": ("str", True, "date"), "by": ("str", True, None), "commits": ("strs", True, "commit")}
+STEP = {"do": ("str", True, None), "proof": ("strs", True, "path"), "proof_has": ("strs", False, None)}
 # The state of an item, in state/<ID>.toml, written only by the tool and holding no sentence: a tick for each step, keyed
 # by its number, and the closing. Who is one word, and git keeps the rest of who and when.
 STATE = {"done": ("table", False, None), "closed": ("table", False, None)}

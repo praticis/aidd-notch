@@ -8,8 +8,7 @@ import re
 import tomllib
 from pathlib import Path
 
-from aidd_notch.model import (CARD, CLOSED, CLOSING, DONE, FAMILY, FORMS, ITEM, LEFT, MAP, READ, STATE, STEP, TICK,
-                               fits, shape)
+from aidd_notch.model import CARD, CLOSING, FAMILY, FORMS, ITEM, LEFT, MAP, READ, STATE, STEP, TICK, fits, shape
 
 MAP_FILE, ITEMS, CARDS, STATES = "roadmap/map.toml", "roadmap", "cards", "state"
 
@@ -71,10 +70,6 @@ class Roadmap:
             self.found += shape(read, READ, f"{rel}: read")
         for n, step in enumerate(self.tables(card, "step"), 1):
             self.found += shape(step, STEP, f"{rel}: step {n}")
-            if isinstance(step.get("done"), dict):
-                self.found += shape(step["done"], DONE, f"{rel}: step {n}: done")
-        if isinstance(card.get("closed"), dict):
-            self.found += shape(card["closed"], CLOSED, f"{rel}: closed")
         if card.get("item") != path.stem:
             self.found.append(f"{rel}: the file is named {path.stem} and the card says it is for item {card.get('item', '?')}")
         self.cards[path.stem] = card

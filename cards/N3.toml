@@ -21,25 +21,21 @@ stop_if = [
 do = "Write the failing tests first: the state's shape, a step edited or moved after its tick, `--again`, an item edited after closing, a state with no item."
 proof = ["tests/test_state.py"]
 proof_has = ["def test_"]
-done = { on = "2026-12-01", by = "an agent", proof = ["tests/test_state.py"] }
 
 [[step]]
 do = "Add the state's spec to `model.py`: `done.N` with `on`, `by`, `mark`; `closed` with `on`, `by`, `item_mark`, `commits`; `by` is one word."
 proof = ["src/aidd_notch/model.py"]
 proof_has = ["STATE", "\"who\""]
-done = { on = "2026-12-01", by = "an agent", proof = ["src/aidd_notch/model.py"] }
 
 [[step]]
 do = "Add the mark of a step to `marks.py`: its `do`, `proof` and `proof_has`, as the item's mark is made."
 proof = ["src/aidd_notch/marks.py"]
 proof_has = ["proof_has"]
-done = { on = "2026-12-02", by = "an agent", proof = ["src/aidd_notch/marks.py"] }
 
 [[step]]
 do = "Read the state in `store.py` and write it in one form; refuse a record out of its form, or a text that does not read back the same."
 proof = ["src/aidd_notch/store.py"]
 proof_has = ["def state_text"]
-done = { on = "2026-12-02", by = "an agent", proof = ["src/aidd_notch/store.py"] }
 
 [[step]]
 do = "Move `step` and `close` to the state file in `ops.py`, with `--again` for both in `cli.py`; `notch` reads the state and ticks by `agent`."
