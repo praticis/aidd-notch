@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """This checkout's aidd-notch, with no install, on the roadmap of its folder: `./notch status`, `check`, `render`,
-`marks`; `./notch step ID N [--author]`, by `agent` or `author`; `./notch close ID`, by `author`, with the merge on
-`main` that completed the card; `./notch close ID --again`, as given. A `--by` or a `--commit` given wins. It never
-commits or pushes."""
+`marks`; `./notch step ID N [--author]`, by `agent` or `author`; `./notch close ID`, by `author`, with the last commit
+of the item's branch, or on `main` with the merge that completed the card; `./notch close ID --again`, as given. A
+`--by` or a `--commit` given wins. It never fetches, commits or pushes."""
 import importlib.util
 import subprocess
 import sys
@@ -35,14 +35,33 @@ def complete(ref: str, name: str) -> bool:
     return done == steps
 
 
-def merge(name: str) -> str:
-    """The merge after which the card is complete, by the first parents of `main`, so a later merge does not move it."""
-    if git("branch", "--show-current") != "main":
-        raise Refused("`close` takes its merge from `main`: switch to it and pull, or give --commit")
+def known(ref: str) -> bool:
+    return subprocess.run(["git", "-C", str(ROOT), "rev-parse", "--verify", "--quiet", ref],
+                          capture_output=True).returncode == 0
+
+
+def closing(name: str) -> str:
+    """The commit a closing names: on the item's branch, its last commit, unless the card was already complete where
+    the branch left `origin/main`, as the last fetch knows it; on `main`, the merge that completed the card."""
     if git("status", "--porcelain"):
         raise Refused("the tree has changes: commit or drop them first")
     if not complete("HEAD", name):
         raise Refused(f"{name}'s card at HEAD has a step not ticked")
+    here = git("branch", "--show-current")
+    if here == "main":
+        return merge(name)
+    if not here:
+        raise Refused("HEAD is detached: switch to the item's branch first")
+    if not known("refs/remotes/origin/main"):
+        raise Refused("there is no origin/main: fetch first")
+    if complete(git("merge-base", "HEAD", "refs/remotes/origin/main"), name):
+        raise Refused(f"{name}'s card was complete where this branch left origin/main: close it on `main`, "
+                      "or give --commit")
+    return git("rev-parse", "HEAD")
+
+
+def merge(name: str) -> str:
+    """The merge after which the card is complete, by the first parents of `main`, so a later merge does not move it."""
     # The root commit has no parent to read, so the walk always stops.
     commit = next(c for c in git("rev-list", "--first-parent", "HEAD").split() if not complete(f"{c}^1", name))
     if len(git("rev-list", "--parents", "-n", "1", commit).split()) != 3:
@@ -54,7 +73,7 @@ def close(rest: list[str]) -> list[str]:
     if "--again" in rest:
         return ["close", *rest]
     if rest and not given(rest, "--commit"):
-        commit = merge(rest[0])
+        commit = closing(rest[0])
         repos = tomllib.loads((ROOT / "cards" / f"{rest[0]}.toml").read_text(encoding="utf-8")).get("repos", [])
         if len(repos) != 1:
             raise Refused(f"{rest[0]}'s card names {len(repos)} repositories: give --commit")
