@@ -5,8 +5,10 @@
     aidd-notch render                writes the pages again from the data
     aidd-notch watch                 writes the pages again whenever a file of the data is saved
     aidd-notch marks                 the mark of each item and of each file a card tells to read
-    aidd-notch step ID N --by WHO    ticks step N of ID's card, and writes the pages again
+    aidd-notch step ID N --by WHO    ticks step N of ID's card in state/ID.toml, and writes the pages again
+    aidd-notch step ID N --again --by WHO      ticks again a step edited after its tick
     aidd-notch close ID --by WHO --commit REPO@HASH [--commit ...]
+    aidd-notch close ID --again [--commit ...]  records an item edited after closing; keeps when and by whom
     aidd-notch fmt                   writes each card in the form the tool writes one
 
 Exit 0 with nothing to say, 1 with a finding, 2 when what was asked could not be done.
@@ -20,7 +22,7 @@ import time
 from pathlib import Path
 
 from aidd_notch import ops
-from aidd_notch.store import CARDS, ITEMS
+from aidd_notch.store import CARDS, ITEMS, STATES
 
 
 def check(root: Path) -> int:
@@ -34,13 +36,15 @@ def check(root: Path) -> int:
 
 
 def watch(root: Path, rounds: int | None) -> int:
-    """The pages follow the data as it is saved: whenever a TOML file of the roadmap or of the cards changes, is added
-    or is removed, the pages are written again and `check` says what it finds. It looks twice a second."""
+    """The pages follow the data as it is saved: whenever a TOML file of the roadmap, of the cards or of the state
+    changes, is added or is removed, the pages are written again and `check` says what it finds. It looks twice a
+    second."""
     def stamp() -> dict[str, int]:
-        return {str(p): p.stat().st_mtime_ns for folder in (ITEMS, CARDS) for p in sorted((root / folder).glob("*.toml"))}
+        return {str(p): p.stat().st_mtime_ns for folder in (ITEMS, CARDS, STATES)
+                for p in sorted((root / folder).glob("*.toml"))}
 
     seen: dict[str, int] | None = None
-    print(f"watching {ITEMS}/*.toml and {CARDS}/*.toml; Ctrl+C to stop", flush=True)
+    print(f"watching {ITEMS}/*.toml, {CARDS}/*.toml and {STATES}/*.toml; Ctrl+C to stop", flush=True)
     try:
         while rounds is None or rounds > 0:
             now = stamp()
@@ -75,11 +79,11 @@ def run(args) -> int:
     elif args.command == "fmt":
         print(f"{ops.fmt(root)} cards written")
     elif args.command == "step":
-        proof = ops.step(root, args.id, args.n, args.by, args.on, args.found_ready)
+        proof = ops.step(root, args.id, args.n, args.by, args.on, args.found_ready, args.again)
         print(f"{args.id}: step {args.n} ticked, with the proof {', '.join(proof)}")
     elif args.command == "close":
-        ops.close(root, args.id, args.by, args.on, args.commit)
-        print(f"{args.id}: card closed by {args.by}")
+        ops.close(root, args.id, args.by, args.on, args.commit or [], args.again)
+        print(f"{args.id}: the closing is written in state/{args.id}.toml")
     return 0
 
 
@@ -94,12 +98,14 @@ def main(argv: list[str] | None = None) -> int:
     one.add_argument("id")
     one.add_argument("n", type=int)
     one.add_argument("--found-ready", action="store_true")
+    one.add_argument("--by", required=True)
     shut = sub.add_parser("close")
     shut.add_argument("id")
-    shut.add_argument("--commit", action="append", required=True)
+    shut.add_argument("--commit", action="append")
+    shut.add_argument("--by", help="who closes; not with --again, which keeps who closed")
     for parser in (one, shut):
-        parser.add_argument("--by", required=True)
-        parser.add_argument("--on", default=datetime.date.today().isoformat())
+        parser.add_argument("--on", help="the date, today by default")
+        parser.add_argument("--again", action="store_true", help="write the record again, after an edit")
     args = ap.parse_args(argv)
     try:
         return run(args)

@@ -2,7 +2,7 @@
 
 > Each item ends in something that runs. The order is the one decided on 2026-11-30.
 >
-> Page generated from `roadmap/build.toml` and the cards. Do not edit it: change the TOML and run `render`.
+> Page generated from `roadmap/build.toml`, the cards and the state. Do not edit it: change the TOML and run `render`.
 
 - [x] N1 The prototype ported to a package, with tests
   - **Done when:**
@@ -37,7 +37,7 @@
   - **Depends on:** N2, P2
   - **Output:** `state/<ID>.toml` in the example, and the tests of the state
   - **Not to do:** keep a history in the state file: git is the history
-  - **State:** in progress, 4 of 9 steps ([card](../cards/N3.md))
+  - **State:** in progress, 5 of 9 steps ([card](../cards/N3.md))
 - [ ] N4 Guarded writes: a lock, and no write that leaves a finding
   - **Done when:**
     1. of two writes at once, neither is lost: the second waits for the lock or is refused

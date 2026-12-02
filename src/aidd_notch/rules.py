@@ -5,7 +5,7 @@ from __future__ import annotations
 
 from aidd_notch.marks import file_mark, mark
 from aidd_notch.model import VERIFIERS
-from aidd_notch.state import closed, progress
+from aidd_notch.state import closed, progress, record
 from aidd_notch.store import CARDS, Roadmap, card_text
 
 
@@ -69,10 +69,12 @@ def cards(rm: Roadmap) -> list[str]:
         if card["item_mark"] != mark(item):
             found.append(f"{at}: STALE CARD: item {name} changed since the card was written (mark {card['item_mark']}, now "
                          f"{mark(item)}); reread the card against the item and update the mark")
-        found += context(rm, card, at) + steps(rm, card, at)
-        if progress(card)[0]:
-            found += [f"{at}: started before {dep} closed" for dep in item["depends_on"] if not closed(rm.cards.get(dep))]
-        if "closed" in card and progress(card)[0] != progress(card)[1]:
+        rec = record(rm, name)
+        found += context(rm, card, at) + steps(rm, card, rec, at)
+        if progress(card, rec)[0]:
+            found += [f"{at}: started before {dep} closed" for dep in item["depends_on"]
+                      if not closed(rm.cards.get(dep), record(rm, dep))]
+        if "closed" in rec and progress(card, rec)[0] != progress(card, rec)[1]:
             found.append(f"{at}: closed with an open step")
         if card_text(card) != (rm.root / at).read_text(encoding="utf-8"):
             found.append(f"{at}: is not in the form the tool writes a card in: run `fmt`")
@@ -91,17 +93,15 @@ def context(rm: Roadmap, card: dict, at: str) -> list[str]:
     return found
 
 
-def steps(rm: Roadmap, card: dict, at: str) -> list[str]:
+def steps(rm: Roadmap, card: dict, rec: dict, at: str) -> list[str]:
     found = []
-    ticked = ["done" in step for step in card["step"]]
+    ticked = [str(n) in rec["done"] for n in range(1, len(card["step"]) + 1)]
     if card["ordered"]:
         found += [f"{at}: step {n} ticked before step {ticked.index(False) + 1}"
                   for n, done in enumerate(ticked, 1) if done and not all(ticked[:n])]
     for n, step in enumerate(card["step"], 1):
-        if "done" not in step:
+        if not ticked[n - 1]:
             continue
-        if sorted(step["done"]["proof"]) != sorted(step["proof"]):
-            found.append(f"{at}: step {n}: the proof ticked is not the one the step asks for ({', '.join(step['proof'])})")
         files = [rm.root / path for path in step["proof"]]
         found += [f"{at}: step {n}: the proof {path} does not exist" for path, file in zip(step["proof"], files)
                   if not file.is_file()]

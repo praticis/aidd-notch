@@ -1,6 +1,6 @@
 # Where the work stands
 
-> Page generated from the TOML of the roadmap and of the cards. Do not edit it: change the TOML and run `render`. It is what the command `status` prints.
+> Page generated from the TOML of the roadmap, the cards and the state. Do not edit it: change the TOML and run `render`. It is what the command `status` prints.
 
 - **Done:** B1
 - **In progress:**

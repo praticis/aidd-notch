@@ -2,7 +2,7 @@
 
 > What makes the project exist in public: the repository and its own roadmap.
 >
-> Page generated from `roadmap/project.toml` and the cards. Do not edit it: change the TOML and run `render`.
+> Page generated from `roadmap/project.toml`, the cards and the state. Do not edit it: change the TOML and run `render`.
 
 - [x] P2 This project's roadmap in its repository
   - **Done when:**

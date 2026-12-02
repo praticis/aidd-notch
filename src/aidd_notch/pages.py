@@ -4,8 +4,8 @@ apart is what lets a page be checked: it is the generator's skeleton with each v
 from __future__ import annotations
 
 from aidd_notch.model import VERIFIERS
-from aidd_notch.state import by_kind, closed, next_step, progress, states, uncarded
-from aidd_notch.store import CARDS, ITEMS, MAP_FILE, Roadmap
+from aidd_notch.state import by_kind, closed, next_step, progress, record, states, uncarded
+from aidd_notch.store import CARDS, ITEMS, MAP_FILE, STATES, Roadmap
 
 FOLDER = "pages"
 NOTE = "Page generated from {source}. Do not edit it: change the TOML and run `render`."
@@ -38,9 +38,9 @@ def family_of(rm: Roadmap, name: str) -> str:
 def standing(name: str, rm: Roadmap, st: dict, link: str) -> str:
     """An item's state in words, with the link to its card."""
     state, waits = st[name]
-    card = rm.cards.get(name)
-    words = {"done": lambda: f"done on {card['closed']['on']}",
-             "progress": lambda: "in progress, {} of {} steps".format(*progress(card)),
+    card, rec = rm.cards.get(name), record(rm, name)
+    words = {"done": lambda: f"done on {rec['closed']['on']}",
+             "progress": lambda: "in progress, {} of {} steps".format(*progress(card, rec)),
              "ready": lambda: "can start", "waiting": lambda: f"waits for {', '.join(waits)}",
              "sketch": lambda: "a sketch: it has no end yet"}[state]()
     if state == "sketch":
@@ -86,29 +86,28 @@ def item_rest(rm: Roadmap, item: dict, st: dict, at: str) -> list:
 def family_page(rm: Roadmap, meta: dict, items: list[dict], st: dict) -> list:
     at = f"{MAP_FILE}: family {meta['file']}"
     parts = ["# ", V(meta["title"], f"{at}: title"), "\n\n> ", V(meta["about"], f"{at}: about"), "\n>\n> ",
-             NOTE.format(source=f"`{ITEMS}/{meta['file']}.toml` and the cards"), "\n\n"]
+             NOTE.format(source=f"`{ITEMS}/{meta['file']}.toml`, the cards and the state"), "\n\n"]
     for item in items:
         parts += item_parts(rm, item, st)
     return parts
 
 
-def step_parts(n: int, step: dict, at: str) -> list:
-    parts = [f"- [{'x' if 'done' in step else ' '}] **{n}.** ", V(step["do"], f"{at}: step {n}: do"),
+def step_parts(n: int, step: dict, tick: dict | None, at: str, kept: str) -> list:
+    parts = [f"- [{'x' if tick else ' '}] **{n}.** ", V(step["do"], f"{at}: step {n}: do"),
              f" **Proof:** {code(step['proof'])}"]
     for k, term in enumerate(step.get("proof_has", []), 1):
         parts += [", holding " if k == 1 else ", ", V(term, f"{at}: step {n}: proof_has, {k}", code=True)]
     parts.append(".\n")
-    if "done" in step:
-        done = step["done"]
-        parts += [f"  - done on {done['on']} by ", V(done["by"], f"{at}: step {n}: done.by"),
-                  ", found ready" if done.get("found_ready") else "", f"; proof: {code(done['proof'])}\n"]
+    if tick:
+        parts += [f"  - done on {tick['on']} by ", V(tick["by"], f"{kept}: done {n}: by"),
+                  ", found ready\n" if tick.get("found_ready") else "\n"]
     return parts
 
 
 def card_page(rm: Roadmap, name: str, card: dict, st: dict) -> list:
-    item, at = rm.items[name], f"{CARDS}/{name}.toml"
+    item, at, kept, rec = rm.items[name], f"{CARDS}/{name}.toml", f"{STATES}/{name}.toml", record(rm, name)
     parts = [f"# Execution card: {name} · ", V(item["title"], f"{rm.where[name]}: {name}: title"), "\n\n> ",
-             NOTE.format(source=f"`{at}`"), " Whoever executes ticks a step with the command `step`.\n\n",
+             NOTE.format(source=f"`{at}` and `{kept}`"), " Whoever executes ticks a step with the command `step`.\n\n",
              f"- **Item:** `{rm.where[name]}`, {name} @ `{card['item_mark']}` ([its family](../roadmap/{family_of(rm, name)}.md))\n",
              "- **Executed by:** ", V(card["executes"], f"{at}: executes"), "\n",
              f"- **Depends on:** {', '.join(item['depends_on']) or 'nothing'}\n",
@@ -120,16 +119,17 @@ def card_page(rm: Roadmap, name: str, card: dict, st: dict) -> list:
         parts += [f"- `{read['path']}` @ `{read['mark']}`\n" for read in card["read"]]
     parts.append("\n## Steps\n\n")
     for n, step in enumerate(card["step"], 1):
-        parts += step_parts(n, step, at)
+        parts += step_parts(n, step, rec["done"].get(str(n)), at, kept)
     for key, title in (("do_not", "Do not"), ("stop_if", "Stop and tell the author if")):
         if card.get(key):
             parts.append(f"\n## {title}\n\n")
             for k, line in enumerate(card[key], 1):
                 parts += ["- ", V(line, f"{at}: {key}, {k}"), "\n"]
     parts.append("\n## Closing\n\n")
-    if closed(card):
-        shut = card["closed"]
-        parts += ["- [x] Closed by ", V(shut["by"], f"{at}: closed.by"), f" on {shut['on']} (commits: {code(shut['commits'])})\n"]
+    if closed(card, rec):
+        shut = rec["closed"]
+        parts += ["- [x] Closed by ", V(shut["by"], f"{kept}: closed: by"),
+                  f" on {shut['on']} (commits: {code(shut['commits'])})\n"]
     else:
         parts.append("- [ ] Open. Closing is the author's, with one commit per repository touched.\n")
     return parts
@@ -154,14 +154,14 @@ def map_page(rm: Roadmap, st: dict) -> list:
 
 def standing_page(rm: Roadmap, st: dict) -> list:
     names = by_kind(st)
-    parts = ["# Where the work stands\n\n> Page generated from the TOML of the roadmap and of the cards. Do not edit it: "
-             "change the TOML and run `render`. It is what the command `status` prints.\n\n",
+    parts = ["# Where the work stands\n\n> Page generated from the TOML of the roadmap, the cards and the state. Do not "
+             "edit it: change the TOML and run `render`. It is what the command `status` prints.\n\n",
              f"- **Done:** {', '.join(names['done']) or 'none'}\n",
              "- **In progress:**" + ("\n" if names["progress"] else " none\n")]
     for name in names["progress"]:
-        card = rm.cards[name]
-        following = next_step(card)
-        parts.append("  - [{}](cards/{}.md), {} of {} steps; ".format(name, name, *progress(card)))
+        card, rec = rm.cards[name], record(rm, name)
+        following = next_step(card, rec)
+        parts.append("  - [{}](cards/{}.md), {} of {} steps; ".format(name, name, *progress(card, rec)))
         parts += [f"next step: **{following[0]}.** ", V(following[1]["do"], f"{CARDS}/{name}.toml: step {following[0]}: do"), "\n"] \
             if following else ["every step done: the author has yet to close it\n"]
     ready = [f"{name} ({'with' if name in rm.cards else 'without'} a card)" for name in names["ready"]]

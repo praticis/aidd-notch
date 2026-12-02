@@ -2,7 +2,7 @@
 
 > How Shelf reaches a library's desk.
 >
-> Page generated from `roadmap/delivery.toml` and the cards. Do not edit it: change the TOML and run `render`.
+> Page generated from `roadmap/delivery.toml`, the cards and the state. Do not edit it: change the TOML and run `render`.
 
 - [ ] E1 Install Shelf with one command
   - **Done when:** on a clean machine, `./install.sh` leaves Shelf answering at `localhost:8080`, and running the command again erases no data
