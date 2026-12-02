@@ -65,12 +65,24 @@ def marks(root: Path) -> list[str]:
     return lines
 
 
-def save(root: Path, name: str, state: dict) -> None:
-    """Writes an item's state, refused before the disk when it would not be in shape or would not read back the same."""
-    rel = f"{STATES}/{name}.toml"
-    if why := unwritten(state, rel):
+def judged(rm: Roadmap, name: str, own: dict, only: int | None = None) -> None:
+    """The change, made in memory, judged before the disk: refused when the state would not be in shape or would not
+    read back the same, and when the item would be left with a finding."""
+    if why := unwritten(own, f"{STATES}/{name}.toml"):
         raise Refused(f"the state of {name} would not be written: {why}")
-    write(root / rel, state_text(state))
+    rm.states[name] = own
+    refuse(name, rules.item_findings(rm, name, only))
+
+
+def refuse(name: str, found: list[str]) -> None:
+    if found:
+        lines = "\n".join(f"- {line}" for line in found)
+        raise Refused(f"{name} would be left with a finding, so nothing is written:\n{lines}")
+
+
+def save(root: Path, name: str, state: dict) -> None:
+    """Writes an item's state, judged already, and the pages."""
+    write(root / f"{STATES}/{name}.toml", state_text(state))
     write_pages(root)
 
 
@@ -104,6 +116,7 @@ def step(root: Path, name: str, n: int, by: str, on: str | None = None, found_re
         own = formed(rm.states.get(name, {}))
         tick = {"on": today() if on is None else on, "by": by, "mark": step_mark(card["step"][n - 1])}
         own.setdefault("done", {})[str(n)] = tick | ({"found_ready": True} if found_ready else {})
+        judged(rm, name, own, n if again else None)
         save(root, name, own)
         return card["step"][n - 1]["proof"]
 
@@ -127,12 +140,17 @@ def unclosable(name: str, card: dict | None, rec: dict, asked: tuple) -> str | N
 
 def close(root: Path, name: str, by: str | None, on: str | None, commits: list[str], again: bool = False) -> None:
     """Closes an item whose card has every step ticked. Closing again records the item and its steps as they are now,
-    and keeps when and by whom it was closed, and its commits unless new ones are given."""
+    and keeps when and by whom it was closed, and its commits unless new ones are given. A first closing judges the item
+    as it stands, open; a closing again judges only the record it leaves, so that it can settle an edit."""
     with locked(root):
         rm = sound(root)
         card, rec = rm.cards.get(name), record(rm, name)
         if why := unclosable(name, card, rec, (by, on, commits, again)):
             raise Refused(why)
+        if not again:
+            refuse(name, rules.item_findings(rm, name))
+        elif name not in rm.items:
+            raise Refused(f"{name} is no item: a closing records its item's mark")
         own = formed(rm.states.get(name, {}))
         for n, tick in own.get("done", {}).items() if again else ():
             if int(n) <= len(card["step"]):
@@ -140,4 +158,5 @@ def close(root: Path, name: str, by: str | None, on: str | None, commits: list[s
         kept = rec["closed"] if again else {"on": today() if on is None else on, "by": by}
         own["closed"] = {"on": kept["on"], "by": kept["by"], "item_mark": mark(rm.items[name]),
                          "commits": commits or kept["commits"]}
+        judged(rm, name, own)
         save(root, name, own)

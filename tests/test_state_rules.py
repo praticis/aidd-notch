@@ -149,11 +149,12 @@ def test_a_ticked_step_taken_out_shifts_the_ticks_after_it_and_is_not_ticked_aga
             "put back the steps out of place") in out, out
 
 
-def test_a_closing_again_keeps_a_record_of_a_step_the_card_does_not_have(project, capsys):
-    put(project, "state/B1.toml", B1_STATE.replace('\n\n[closed]',
-                                                   '\n3 = { on = "2026-11-17", by = "agent", mark = "00000000" }\n\n[closed]'))
-    assert ask(project, capsys, "close", "B1", "--again")[0] == 0
-    assert state(project, "B1")["done"]["3"]["mark"] == "00000000"
+def test_a_closing_again_over_a_record_of_a_step_the_card_does_not_have_is_refused(project, capsys):
+    kept = B1_STATE.replace('\n\n[closed]', '\n3 = { on = "2026-11-17", by = "agent", mark = "00000000" }\n\n[closed]')
+    put(project, "state/B1.toml", kept)
+    code, out = ask(project, capsys, "close", "B1", "--again")
+    assert code == 2 and "state/B1.toml: done 3: the card has no step 3" in out, out
+    assert (project / "state" / "B1.toml").read_text(encoding="utf-8") == kept
     assert "state/B1.toml: done 3: the card has no step 3" in ask(project, capsys, "check")[1]
 
 
