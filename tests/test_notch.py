@@ -47,6 +47,11 @@ def merged(root: Path, *ticks: str) -> str:
     return git(root, "rev-parse", "HEAD").strip()
 
 
+def fetched(root: Path) -> None:
+    """`origin/main` where `main` is now, as a fetch would leave it: the copy has no remote."""
+    git(root, "update-ref", "refs/remotes/origin/main", "main")
+
+
 def test_a_command_goes_to_the_tool_on_the_launcher_root(repo):
     done = notch(repo, "status")
     assert done.returncode == 0 and "Done: B1" in done.stdout, done.stdout + done.stderr
@@ -94,6 +99,33 @@ def test_close_on_a_card_ticked_out_of_order(repo):
     assert state(repo, "B3")["closed"]["commits"] == [f"shelf@{merge}"]
 
 
+def test_close_on_the_item_branch_takes_its_head_and_commits_nothing(repo):
+    fetched(repo)
+    branch(repo, "work", "B2:3", "B2:4")
+    git(repo, "switch", "-q", "work")
+    head = git(repo, "rev-parse", "HEAD").strip()
+    done = notch(repo, "close", "B2")
+    assert done.returncode == 0, done.stderr
+    assert state(repo, "B2")["closed"]["commits"] == [f"shelf@{head}"]
+    assert state(repo, "B2")["closed"]["by"] == "author"
+    assert git(repo, "rev-parse", "HEAD").strip() == head
+
+
+def test_close_on_a_branch_updated_from_main_takes_its_head(repo):
+    branch(repo, "work", "B2:3", "B2:4")
+    # `main` moves outside `pages/`, so that the update merges with no conflict.
+    (repo / "notes.txt").write_text("main moved on\n", encoding="utf-8")
+    git(repo, "add", "-A")
+    git(repo, "commit", "-q", "-m", "main moves")
+    fetched(repo)
+    git(repo, "switch", "-q", "work")
+    git(repo, "merge", "-q", "--no-ff", "-m", "merge main", "main")
+    head = git(repo, "rev-parse", "HEAD").strip()
+    done = notch(repo, "close", "B2")
+    assert done.returncode == 0, done.stderr
+    assert state(repo, "B2")["closed"]["commits"] == [f"shelf@{head}"]
+
+
 def test_close_keeps_a_commit_it_is_given(repo):
     start = git(repo, "rev-parse", "HEAD").strip()
     branch(repo, "work", "B2:3", "B2:4")
@@ -111,8 +143,21 @@ def test_close_again_keeps_the_closing_and_needs_no_merge(repo):
 
 
 def off_main(root):
+    """A branch cut from `main` after the merge that completed the card."""
     merged(root, "B2:3", "B2:4")
+    fetched(root)
     git(root, "switch", "-q", "-c", "elsewhere")
+
+
+def unfetched(root):
+    branch(root, "work", "B2:3", "B2:4")
+    git(root, "switch", "-q", "work")
+
+
+def detached(root):
+    fetched(root)
+    branch(root, "work", "B2:3", "B2:4")
+    git(root, "switch", "-q", "--detach", "work")
 
 
 def dirty(root):
@@ -144,9 +189,10 @@ def at_start(root):
 
 
 @pytest.mark.parametrize(("setup", "why"), [
-    (off_main, "`main`"), (dirty, "changes"), (squashed, "not a merge"), (fast_forward, "not a merge"),
-    (incomplete, "not ticked"), (at_start, "not a merge"),
-], ids=["off main", "a dirty tree", "a squash", "a fast-forward", "a step not ticked", "the first commit"])
+    (off_main, "complete where"), (unfetched, "fetch first"), (detached, "detached"), (dirty, "changes"),
+    (squashed, "not a merge"), (fast_forward, "not a merge"), (incomplete, "not ticked"), (at_start, "not a merge"),
+], ids=["off main", "no origin/main", "a detached HEAD", "a dirty tree", "a squash", "a fast-forward",
+        "a step not ticked", "the first commit"])
 def test_close_refuses(repo, setup, why):
     setup(repo)
     done = notch(repo, "close", "B2")

@@ -29,4 +29,4 @@
   - **Depends on:** P2, N4
   - **Output:** `notch`, its tests, `AGENTS.md` and the README
   - **Not to do:** change `src/`, the format or the CI: the flow changes in the launcher, its tests and the docs
-  - **State:** can start ([card](../cards/P3.md))
+  - **State:** in progress, 1 of 4 steps ([card](../cards/P3.md))
