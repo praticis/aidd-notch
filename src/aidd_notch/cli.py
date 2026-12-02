@@ -9,7 +9,7 @@
     aidd-notch step ID N --by WHO    ticks step N of ID's card in state/ID.toml, and writes the pages again
     aidd-notch step ID N --again --by WHO      ticks again a step of an open item edited after its tick
     aidd-notch close ID --by WHO --commit REPO@HASH [--commit ...]
-    aidd-notch close ID --again [--commit ...]  records an item edited after closing; keeps when and by whom
+    aidd-notch close ID --again [--commit ...]  records an item or a step edited after closing; keeps when and by whom
 
 Exit 0 with nothing to say, 1 with a finding, 2 when what was asked could not be done.
 """

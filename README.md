@@ -72,8 +72,9 @@ written and not started). Its `pages/` folder holds what `render` generates. In 
   no tick after it, whose place the next step takes. Read the step again before `--again`.
 - `close ID --again` settles a correction: it keeps when and by whom the item was done, and its commits unless new
   ones are given; git records who settled it. Work done after closing is a new item.
-- No command removes a record: delete its line (a closing goes with the blank line above it), or the file when no
-  record is left, or bring the file back from git; `check` holds the rest to the tool's form.
+- No command removes a record: delete a tick's line, or the closing's lines from `[closed]` down with the blank line
+  above them, or the file when no record is left, or bring the file back from git; `check` holds the rest to the
+  tool's form.
 
 ## What a value may hold
 
