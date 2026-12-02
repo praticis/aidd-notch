@@ -107,7 +107,7 @@ def tick_line(n: str, tick: dict) -> str:
 
 def state_text(state: dict) -> str:
     """A state in the one form the tool writes it: a tick is one line, in the order of the steps, so that ticking a step
-    adds one line and touches no other."""
+    adds one line and touches no other, but for the `[done]` line the first tick writes above it."""
     done = state.get("done", {})
     out = ["[done]", *(tick_line(n, done[n]) for n in sorted(done, key=int))] if done else []
     if "closed" in state:

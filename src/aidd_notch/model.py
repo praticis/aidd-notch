@@ -1,5 +1,5 @@
-"""The shape of the data: what a map, an item and an execution card may hold. A finding of this module is about a
-file's shape; while there is one, no page is generated."""
+"""The shape of the data: what a map, an item, an execution card and an item's state may hold. A finding of this
+module is about a file's shape; while there is one, no page is generated."""
 from __future__ import annotations
 
 import bisect

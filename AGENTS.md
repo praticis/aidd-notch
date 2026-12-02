@@ -22,7 +22,7 @@ two clients differ on purpose, one written in English and one in another languag
 - **An item keeps no state, and neither does its card.** It is done when its state file closes it. Working on an item
   does not change its text.
 - **Only the tool writes the state** (`step`, `close`, in `state/<ID>.toml`), in one form, so that a tick is a one-line
-  diff. Nothing writes a card but a person.
+  diff after the first, which also writes the file's `[done]`. Nothing writes a card but a person.
 - **The tool reads files and runs nothing a card says.**
 - **Who does what:** only `render` imports the renderer, only `ops` writes, only `cli` prints.
 - **Rigor follows the damage of an error.** A stop criterion is a measure over real data (the examples with their expected

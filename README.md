@@ -43,7 +43,7 @@ written and not started). Its `pages/` folder holds what `render` generates. In 
 | `status` | where the work stands: done, in progress with its next step, what can start, what waits |
 | `render` | writes the pages again from the data |
 | `watch` | writes the pages again whenever a TOML file is saved |
-| `step ID N --by WHO` | ticks a step in `state/<ID>.toml`, and writes the pages again; `--again` ticks again a step edited after its tick |
+| `step ID N --by WHO` | ticks a step in `state/<ID>.toml`, and writes the pages again; `--again` ticks again a step of an open item edited after its tick |
 | `close ID --by WHO --commit REPO@HASH` | closes an item; `close ID --again` records a correction made after closing |
 | `marks` | the mark of each item and of each file a card tells to read |
 
@@ -54,22 +54,26 @@ written and not started). Its `pages/` folder holds what `render` generates. In 
 - **The rules:** one way for an item to end; dependencies that exist and close no cycle; an open item's card up to date
   with its item and with what it tells to read; steps in order; each ticked step with its proof, the file there and
   holding what the step asks for.
-- **The state:** a tick that no longer fits its step (edited, or moved by a step put before it); a closed item edited
-  since it closed; a state file with no item or no card, a record of a step the card does not have, and a file not in
-  the one form the tool writes.
+- **The state:** a tick that no longer fits its step (edited, or moved by a step put before it or taken out); a closed
+  item edited since it closed; a state file with no item or no card, a record of a step the card does not have, and a
+  file not in the one form the tool writes.
 - **The pages:** a page that is not what the data generates now, and a page that would not show what the data says. Each
   page is drawn by GitHub's renderer and must be the generator's text with each value in its place, and nothing else.
 
 ## The state
 
 - `state/<ID>.toml` holds a line for each ticked step (`on`, `by`, the `mark` of what the step says) and, once the item
-  is closed, the closing (`on`, `by`, the `item_mark`, the `commits`). Only `step` and `close` write it.
-- A step edited after its tick is ticked again with `step ID N --again`. A step put before a ticked one moves the tick
-  out of place: the step is put back, and `--again` is refused. A step moved and edited at once reads as an edit.
+  is closed, the closing (`on`, `by`, the `item_mark`, the `commits`). Only `step` and `close` write it: a tick adds one
+  line, and the first also the `[done]` line above it.
+- A step edited after its tick is ticked again with `step ID N --again`, or, once the item is closed, with
+  `close ID --again`. A step put before a ticked one, or a ticked step taken out, moves the ticks after it out of place:
+  the card is put back, and `--again` is refused while a tick fits another step.
+- Marks alone cannot tell some changes from an edit: a step moved and edited at once, and a ticked step taken out with
+  no tick after it, whose place the next step takes. Read the step again before `--again`.
 - `close ID --again` settles a correction: it keeps when and by whom the item was done, and its commits unless new
   ones are given; git records who settled it. Work done after closing is a new item.
-- No command removes a record: delete its line, or bring the file back from git, and `check` holds the rest to the
-  tool's form.
+- No command removes a record: delete its line (a closing goes with the blank line above it), or the file when no
+  record is left, or bring the file back from git; `check` holds the rest to the tool's form.
 
 ## What a value may hold
 

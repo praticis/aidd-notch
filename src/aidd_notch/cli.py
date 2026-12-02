@@ -7,7 +7,7 @@
     aidd-notch watch                 writes the pages again whenever a file of the data is saved
     aidd-notch marks                 the mark of each item and of each file a card tells to read
     aidd-notch step ID N --by WHO    ticks step N of ID's card in state/ID.toml, and writes the pages again
-    aidd-notch step ID N --again --by WHO      ticks again a step edited after its tick
+    aidd-notch step ID N --again --by WHO      ticks again a step of an open item edited after its tick
     aidd-notch close ID --by WHO --commit REPO@HASH [--commit ...]
     aidd-notch close ID --again [--commit ...]  records an item edited after closing; keeps when and by whom
 
