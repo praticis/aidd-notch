@@ -56,6 +56,7 @@ done = { on = "2026-12-01", by = "an agent", proof = ["tests/test_notch.py"] }
 do = "Write `notch`: this checkout's tool with no install, `check` in a container when needed, and `close` from the merge that completed the card."
 proof = ["notch"]
 proof_has = ["--first-parent", "cmarkgfm"]
+done = { on = "2026-12-01", by = "an agent", proof = ["notch"] }
 
 [[step]]
 do = "Point `AGENTS.md` and the README at the pages for where the work stands, keeping the two Done lines; list the roadmap, `notch` and the new tests."
