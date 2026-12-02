@@ -21,6 +21,7 @@ stop_if = [
 do = "Write the failing tests first: the state's shape, a step edited or moved after its tick, `--again`, an item edited after closing, a state with no item."
 proof = ["tests/test_state.py"]
 proof_has = ["def test_"]
+done = { on = "2026-12-01", by = "an agent", proof = ["tests/test_state.py"] }
 
 [[step]]
 do = "Add the state's spec to `model.py`: `done.N` with `on`, `by`, `mark`; `closed` with `on`, `by`, `item_mark`, `commits`; `by` is one word."

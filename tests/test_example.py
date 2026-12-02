@@ -32,8 +32,9 @@ MISTAKES = [
      lambda r: swap(r, "roadmap/base.toml", "withdrawing a book takes it off the list",
                     "withdrawing a book asks for the reason, and takes it off the list")),
     ("a step ticked without its proof", True, "cards/B2.toml: step 3: no proof holds `def withdraw`",
-     lambda r: swap(r, "cards/B2.toml", 'proof_has = ["def withdraw"]\n',
-                    'proof_has = ["def withdraw"]\ndone = { on = "2026-11-28", by = "agent, session 3", proof = ["src/books/api.py"] }\n')),
+     lambda r: swap(r, "state/B2.toml", '2 = { on = "2026-11-25", by = "agent", mark = "f8017ece" }\n',
+                    '2 = { on = "2026-11-25", by = "agent", mark = "f8017ece" }\n'
+                    '3 = { on = "2026-11-28", by = "agent", mark = "3bc8d475" }\n')),
     ("a value that hides text on the page", True,
      "pages/roadmap/base.md: roadmap/base.toml: B4: title: holds raw HTML or a comment, which the page hides",
      lambda r: swap(r, "roadmap/base.toml", 'title = "Loan and return: a book leaves with a reader and comes back"',
@@ -54,16 +55,18 @@ def test_a_step_is_ticked_by_the_tool_and_the_pages_follow(project, capsys):
     api = project / "src" / "books" / "api.py"
     api.write_text(api.read_text(encoding="utf-8") + "\n\ndef withdraw(number):\n    BOOKS[number].on_shelf = False\n",
                    encoding="utf-8", newline="\n")
-    code, out = run(project, capsys, "step", "B2", "3", "--by", "agent, session 3", "--on", "2026-11-28")
+    card = (project / "cards" / "B2.toml").read_bytes()
+    code, out = run(project, capsys, "step", "B2", "3", "--by", "agent", "--on", "2026-11-28")
     assert code == 0 and "B2: step 3 ticked" in out
-    card = (project / "cards" / "B2.toml").read_text(encoding="utf-8")
-    assert 'done = { on = "2026-11-28", by = "agent, session 3", proof = ["src/books/api.py"] }' in card
+    ticks = (project / "state" / "B2.toml").read_text(encoding="utf-8")
+    assert '3 = { on = "2026-11-28", by = "agent", mark = "3bc8d475" }' in ticks
+    assert (project / "cards" / "B2.toml").read_bytes() == card
     assert "3 of 4 steps; next step: **4.**" in (project / "pages" / "STANDING.md").read_text(encoding="utf-8")
     assert run(project, capsys, "check")[0] == 0
 
 
 def test_what_cannot_be_done_ends_in_2(project, capsys):
     assert run(project, capsys, "step", "B4", "1", "--by", "someone")[0] == 2
-    assert run(project, capsys, "close", "B2", "--by", "the author", "--commit", "shelf@1234567")[0] == 2
+    assert run(project, capsys, "close", "B2", "--by", "author", "--commit", "shelf@1234567")[0] == 2
     swap(project, "roadmap/base.toml", 'id = "B5"', 'id = "b5"')
     assert run(project, capsys, "render")[0] == 2 and run(project, capsys, "status")[0] == 2
