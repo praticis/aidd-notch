@@ -23,6 +23,8 @@ two clients differ on purpose, one written in English and one in another languag
   does not change its text.
 - **Only the tool writes the state** (`step`, `close`, in `state/<ID>.toml`), in one form, so that a tick is a one-line
   diff after the first, which also writes the file's `[done]`. Nothing writes a card but a person.
+- **A closed card's proof is not opened again.** Its closing attests it, since a closing with a proof missing is
+  refused, and today's files may move on.
 - **The tool reads files and runs nothing a card says.**
 - **Who does what:** only `render` imports the renderer, only `ops` writes, only `cli` prints.
 - **Rigor follows the damage of an error.** A stop criterion is a measure over real data (the examples with their expected
@@ -60,12 +62,7 @@ commits or pushes.
 ## Where we are
 
 Where the work stands, and what comes next, is in [`pages/STANDING.md`](pages/STANDING.md), generated from this
-project's own roadmap (`./notch status` says the same). Done before the roadmap came here:
-
-1. **Done:** the package, with the example in English, its CI and the tests of seven mistakes.
-2. **Done:** short values: every text is one line of at most 160 characters, and a title of at most 60, with a ceiling
-   on how many lines a list holds and no control or invisible character; one optional `note` per item, and no prose. A
-   value the page would hide or draw as something else is a finding.
+project's own roadmap (`./notch status` says the same).
 
 What is known to be wrong or missing today:
 

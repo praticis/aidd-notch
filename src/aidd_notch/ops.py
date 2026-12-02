@@ -65,7 +65,8 @@ def marks(root: Path) -> list[str]:
     return lines
 
 
-def judged(rm: Roadmap, name: str, own: dict, only: int | None = None, on: str | None = None) -> None:
+def judged(rm: Roadmap, name: str, own: dict, only: int | None = None, on: str | None = None,
+           opened: frozenset[int] = frozenset()) -> None:
     """The change, made in memory, judged before the disk: refused when the state would not be in shape or would not
     read back the same, when the date given is after today, and when the item would be left with a finding. The date is
     judged only here, by the machine's clock: `check` answers the same in every time zone."""
@@ -74,7 +75,7 @@ def judged(rm: Roadmap, name: str, own: dict, only: int | None = None, on: str |
     if on is not None and on > today():
         raise Refused(f"the date {on} is in the future: today is {today()}")
     rm.states[name] = own
-    refuse(name, rules.item_findings(rm, name, only))
+    refuse(name, rules.item_findings(rm, name, only, opened))
 
 
 def refuse(name: str, found: list[str]) -> None:
@@ -151,6 +152,16 @@ def unclosable(name: str, card: dict | None, rec: dict, asked: tuple) -> str | N
     return next((text for fails, text in why if fails), None)
 
 
+def remarked(card: dict, own: dict) -> frozenset[int]:
+    """Gives each tick the mark of what its step says now; the steps whose mark changed, whose proof is opened again."""
+    renewed = set()
+    for n, tick in own.get("done", {}).items():
+        if int(n) <= len(card["step"]) and tick["mark"] != (now := step_mark(card["step"][int(n) - 1])):
+            tick["mark"] = now
+            renewed.add(int(n))
+    return frozenset(renewed)
+
+
 def close(root: Path, name: str, by: str | None, on: str | None, commits: list[str], again: bool = False) -> None:
     """Closes an item whose card has every step ticked. Closing again records the item and its steps as they are now,
     and keeps when and by whom it was closed, and its commits unless new ones are given. A first closing judges the item
@@ -165,12 +176,10 @@ def close(root: Path, name: str, by: str | None, on: str | None, commits: list[s
         elif name not in rm.items:
             raise Refused(f"{name} is no item: a closing records its item's mark")
         own = formed(rm.states.get(name, {}))
-        for n, tick in own.get("done", {}).items() if again else ():
-            if int(n) <= len(card["step"]):
-                tick["mark"] = step_mark(card["step"][int(n) - 1])
+        renewed = remarked(card, own) if again else frozenset()
         kept = rec["closed"] if again else {"on": today() if on is None else on, "by": by}
         own["closed"] = {"on": kept["on"], "by": kept["by"], "item_mark": mark(rm.items[name]),
                          "commits": commits or kept["commits"]}
-        judged(rm, name, own, on=on)
+        judged(rm, name, own, on=on, opened=renewed)
         asked(root, name, card, commits)
         save(root, name, own)

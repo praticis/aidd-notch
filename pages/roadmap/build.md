@@ -47,7 +47,7 @@
     5. a change to a file no longer fails a closed card's proof: it is taken as it held when the card closed
   - **Verified by:** anyone
   - **Depends on:** N3
-  - **State:** in progress, 5 of 7 steps ([card](../cards/N4.md))
+  - **State:** in progress, 6 of 7 steps ([card](../cards/N4.md))
 - [ ] N5 A finding as data, and the project's `notch.toml`
   - **Done when:**
     1. a finding is a stable code, the file, the place and its parameters; its sentence is made at the edge

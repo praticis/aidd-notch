@@ -15,13 +15,14 @@ def check(rm: Roadmap) -> list[str]:
     return items(rm) + cards(rm) + state_files(rm)
 
 
-def item_findings(rm: Roadmap, name: str, only: int | None = None) -> list[str]:
+def item_findings(rm: Roadmap, name: str, only: int | None = None, opened: frozenset[int] = frozenset()) -> list[str]:
     """What `check` finds for one item: its own rules, a cycle through it, its card's and its state's. The comparison of
     the state with its text on disk is left out: a write in progress has not written that text yet. With `only`, a tick
-    ticked again answers for its own step's edit and not for another's, so two edited steps do not block each other."""
+    ticked again answers for its own step's edit and not for another's, so two edited steps do not block each other.
+    `opened` are the steps of a closed card whose proof is opened all the same: those a closing again marks anew."""
     found = item_rules(rm, name) + cycles(dependencies(rm), name) if name in rm.items else []
     card = rm.cards.get(name)
-    return found + (card_rules(rm, name, card, only) if card else []) + records(rm, name)
+    return found + (card_rules(rm, name, card, only, opened) if card else []) + records(rm, name)
 
 
 def items(rm: Roadmap) -> list[str]:
@@ -77,7 +78,8 @@ def cards(rm: Roadmap) -> list[str]:
     return [line for name, card in rm.cards.items() for line in card_rules(rm, name, card)]
 
 
-def card_rules(rm: Roadmap, name: str, card: dict, only: int | None = None) -> list[str]:
+def card_rules(rm: Roadmap, name: str, card: dict, only: int | None = None,
+               opened: frozenset[int] = frozenset()) -> list[str]:
     at = f"{CARDS}/{name}.toml"
     item = rm.items.get(name)
     if item is None:
@@ -85,7 +87,7 @@ def card_rules(rm: Roadmap, name: str, card: dict, only: int | None = None) -> l
     found = [f"{at}: the item is a sketch: a card comes only after it has `done_when`"] if "sketch" in item else []
     rec = record(rm, name)
     found += closing(rm, name, card, rec, at) if "closed" in rec else current(rm, item, card, at)
-    found += steps(rm, card, rec, at) + ticks(name, card, rec, at, only)
+    found += steps(rm, card, rec, at, opened) + ticks(name, card, rec, at, only)
     if progress(card, rec)[0]:
         found += [f"{at}: started before {dep} closed" for dep in item["depends_on"]
                   if not closed(rm.cards.get(dep), record(rm, dep))]
@@ -167,14 +169,16 @@ def context(rm: Roadmap, card: dict, at: str) -> list[str]:
     return found
 
 
-def steps(rm: Roadmap, card: dict, rec: dict, at: str) -> list[str]:
+def steps(rm: Roadmap, card: dict, rec: dict, at: str, opened: frozenset[int] = frozenset()) -> list[str]:
+    """The order of the ticks, and the proof of each ticked step of an open card. A closed card's proof is not opened
+    again: its closing attests it, as a closing with a proof missing is refused, and today's files may move on."""
     found = []
     ticked = [str(n) in rec["done"] for n in range(1, len(card["step"]) + 1)]
     if card["ordered"]:
         found += [f"{at}: step {n} ticked before step {ticked.index(False) + 1}"
                   for n, done in enumerate(ticked, 1) if done and not all(ticked[:n])]
     for n, step in enumerate(card["step"], 1):
-        if not ticked[n - 1]:
+        if not ticked[n - 1] or ("closed" in rec and n not in opened):
             continue
         files = [rm.root / path for path in step["proof"]]
         found += [f"{at}: step {n}: the proof {path} does not exist" for path, file in zip(step["proof"], files)
