@@ -3,7 +3,6 @@ The command line calls only this module, and only this module writes. A tick and
 no command writes a card."""
 from __future__ import annotations
 
-import copy
 import datetime
 import shutil
 from pathlib import Path
@@ -12,7 +11,7 @@ from aidd_notch import page_check, render as renderer, rules
 from aidd_notch.marks import file_mark, mark, step_mark
 from aidd_notch.pages import FOLDER, build, markdown, stale
 from aidd_notch.state import closed, progress, record, shifted, standing
-from aidd_notch.store import STATES, Roadmap, state_text, unwritten, write
+from aidd_notch.store import STATES, Roadmap, formed, state_text, unwritten, write
 
 
 class Refused(Exception):
@@ -98,7 +97,7 @@ def step(root: Path, name: str, n: int, by: str, on: str | None = None, found_re
                       else f"step {n} of {name} is not ticked: there is nothing to tick again")
     if again:
         unshifted(name, card, rec)
-    own = copy.deepcopy(rm.states.get(name, {}))
+    own = formed(rm.states.get(name, {}))
     tick = {"on": today() if on is None else on, "by": by, "mark": step_mark(card["step"][n - 1])}
     own.setdefault("done", {})[str(n)] = tick | ({"found_ready": True} if found_ready else {})
     save(root, name, own)
@@ -128,7 +127,7 @@ def close(root: Path, name: str, by: str | None, on: str | None, commits: list[s
         raise Refused(why)
     if again:
         unshifted(name, card, rec)
-    own = copy.deepcopy(rm.states.get(name, {}))
+    own = formed(rm.states.get(name, {}))
     for n, tick in own.get("done", {}).items() if again else ():
         if int(n) <= len(card["step"]):
             tick["mark"] = step_mark(card["step"][int(n) - 1])

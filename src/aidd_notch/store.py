@@ -2,6 +2,7 @@
 the state written back in one form. TOML is the only source, and nothing here reads Markdown."""
 from __future__ import annotations
 
+import copy
 import json
 import os
 import re
@@ -115,6 +116,15 @@ def state_text(state: dict) -> str:
         out += ["[closed]", f"on = {text(shut['on'])}", f"by = {text(shut['by'])}",
                 f"item_mark = {text(shut['item_mark'])}", f"commits = {texts(shut['commits'])}"]
     return "\n".join(out) + "\n"
+
+
+def formed(state: dict) -> dict:
+    """A copy of a state, to be written again: a `found_ready` that is false goes, as the tool writes only a true one."""
+    own = copy.deepcopy(state)
+    for tick in own.get("done", {}).values():
+        if tick.get("found_ready") is False:
+            del tick["found_ready"]
+    return own
 
 
 def unwritten(state: dict, rel: str) -> str | None:

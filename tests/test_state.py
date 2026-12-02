@@ -276,6 +276,23 @@ def test_a_record_of_a_step_the_card_does_not_have_is_a_finding(project, capsys)
     assert code == 1 and "state/B3.toml: done 9: the card has no step 9" in out, out
 
 
+UNREADY = [
+    ("a tick", "B2", B2_STATE, ("step", "B2", "3", "--by", "agent", "--on", "2026-11-28"),
+     B2_STATE + '3 = { on = "2026-11-28", by = "agent", mark = "3bc8d475" }\n'),
+    ("a closing again", "B1", B1_STATE, ("close", "B1", "--again"), B1_STATE),
+]
+
+
+@pytest.mark.parametrize("name, kept, args, after", [case[1:] for case in UNREADY], ids=[case[0] for case in UNREADY])
+def test_a_found_ready_that_is_false_is_out_of_form_and_written_again_without_it(project, capsys, name, kept, args,
+                                                                                 after):
+    put(project, f"state/{name}.toml", kept.replace('mark = "', 'found_ready = false, mark = "', 1))
+    assert f"state/{name}.toml: is not in the form the tool writes it in" in ask(project, capsys, "check")[1]
+    code, out = ask(project, capsys, *args)
+    assert code == 0, out
+    assert (project / "state" / f"{name}.toml").read_text(encoding="utf-8") == after
+
+
 def test_a_state_not_in_the_tool_form_is_a_finding(project, capsys):
     assert ask(project, capsys, "step", "B3", "1", "--by", "agent")[0] == 0
     put(project, "state/B3.toml", '[done]\n"1" = {on="' + state(project, "B3")["done"]["1"]["on"]
