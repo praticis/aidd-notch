@@ -36,3 +36,12 @@ sketch = ["missing the list of tools and how `step` says who ticked; `close` sta
 first_step = "the read tools over `ops` (the status, an item, a card), tried by an agent on this roadmap"
 verified_by = "anyone"
 depends_on = ["A1"]
+
+[[item]]
+id = "A5"
+title = "The agent under the author's account, or with its own"
+sketch = ["missing what each way changes (who signs, who approves a merge, what `by` may claim) and where a project chooses it"]
+first_step = "give this repository's agent its own account and signing key, and run one item through it"
+verified_by = "author"
+verified_why = "the accounts and the keys are the author's"
+depends_on = ["P3"]

@@ -57,9 +57,9 @@
     5. the `about` of the map and of a family is optional, and a page without one draws no line for it
     6. `done_when` is always a list, even of one condition: a text there is a finding of shape, and the example's two texts become lists
   - **Verified by:** anyone
-  - **Depends on:** N4
+  - **Depends on:** N4, P3
   - **Not to do:** let a project choose the form of a page: there is one format, and only its labels change
-  - **State:** can start (no card)
+  - **State:** waits for P3 (no card)
 - [ ] N6 The renderer frees the memory it is given
   - **Done when:**
     1. drawing a page 2,000 times in one process keeps its memory within a bound the test names

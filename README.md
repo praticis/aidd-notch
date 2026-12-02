@@ -92,10 +92,15 @@ written and not started). Its `pages/` folder holds what `render` generates. In 
   takes over 10 s, the root is outside git, the clone is shallow and the commit may be older, or the card names more
   than one repository, the commit's repository cannot be reached, and the closing is refused, never passed. `check`
   never runs git.
+- `commits` names the commit whose tree holds the work the closing attests. When an item closes in its own pull
+  request, that is the branch's last commit, which a merge commit keeps in the history; when it closes after the merge,
+  that is the merge. A pull request squashed or rebased makes new commits, so its item closes after the merge.
+- `by` is what whoever runs `step` or `close` declares, and nothing verifies it: a signature on the commit names a key,
+  not who ran the command.
 - A closed item's proof is not opened again: a closing with a proof missing is refused, and the files may move on
   after it.
 - What is promised: the lock is checked on a local disk, and best effort on a network one; a date after today is best
-  effort; the calendar and git's answer are checked.
+  effort; the calendar and git's answer are checked; that a commit given holds the tree that was judged is not.
 
 ## What a value may hold
 
