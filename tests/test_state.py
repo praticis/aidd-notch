@@ -5,9 +5,15 @@ import re
 import tomllib
 
 import pytest
-from conftest import B1_STATE, B1_STEP_1, B2_STATE, ask, cards, put, state, swap, written
+from conftest import B1_STATE, B1_STEP_1, B2_STATE, ask, cards, proven, put, state, swap, written
 
 from aidd_notch import cli, marks, model, store
+
+
+@pytest.fixture
+def project(project):
+    """The example's copy, with the steps these tests tick proven first."""
+    return proven(project)
 
 def test_the_state_holds_its_keys_and_no_other():
     assert set(model.STATE) == {"done", "closed"}

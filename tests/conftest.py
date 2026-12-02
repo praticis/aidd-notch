@@ -1,6 +1,8 @@
 """What the tests share: a copy of the example project for each case, so the example itself is never touched, and the
 command line run on it."""
+import os
 import shutil
+import subprocess
 import tomllib
 from pathlib import Path
 
@@ -9,6 +11,11 @@ import pytest
 from aidd_notch import cli
 
 EXAMPLE = Path(__file__).resolve().parents[1] / "examples" / "shelf"
+# Git with no global or system configuration and a fixed author, so a test passes on a machine with no identity and
+# never asks to sign a commit.
+WHO = {"NAME": "A tester", "EMAIL": "tester@example.com"}
+ENV = {**os.environ, "GIT_CONFIG_GLOBAL": os.devnull, "GIT_CONFIG_NOSYSTEM": "1",
+       **{f"GIT_{role}_{key}": value for role in ("AUTHOR", "COMMITTER") for key, value in WHO.items()}}
 
 
 @pytest.fixture
@@ -77,3 +84,28 @@ def written(root):
     half written included."""
     return {p.relative_to(root).as_posix(): p.read_bytes() for folder in ("cards", "state")
             for p in sorted((root / folder).glob("*"))}
+
+
+def git(root, *args):
+    return subprocess.run(["git", "-C", str(root), *args], env=ENV, check=True, capture_output=True, text=True).stdout
+
+
+def prove(root, name, *steps):
+    """Writes in the copy what each given step of a card asks of its proof, as its work would: each file, and each term
+    added to the first one. The example leaves these steps undone, and a tick without its proof is refused."""
+    card = tomllib.loads((root / "cards" / f"{name}.toml").read_text(encoding="utf-8"))
+    for n in steps:
+        step = card["step"][n - 1]
+        for i, rel in enumerate(step["proof"]):
+            path = root / rel
+            path.parent.mkdir(parents=True, exist_ok=True)
+            text = path.read_text(encoding="utf-8") if path.is_file() else ""
+            terms = "" if i else "".join(f"{term}\n" for term in step.get("proof_has", []))
+            path.write_text(text + terms, encoding="utf-8", newline="\n")
+    return root
+
+
+def proven(root):
+    """The copy with every step it leaves undone proven: the steps the tests tick."""
+    prove(root, "B2", 3, 4)
+    return prove(root, "B3", 1, 2, 3)

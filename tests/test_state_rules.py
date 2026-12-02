@@ -1,9 +1,15 @@
 """The rules that compare the state with the card and the item: a tick against what its step says now, a step moved or
 taken out, a closing against the item, and a state file against its item, its card and the one form the tool writes."""
 import pytest
-from conftest import B1_STATE, B1_STEP_1, B2_STATE, B2_STEP_1, ask, put, state, swap, written
+from conftest import B1_STATE, B1_STEP_1, B2_STATE, B2_STEP_1, ask, proven, put, state, swap, written
 
 B3_FIRST = '[[step]]\ndo = "Ask the author which document identifies a reader'
+
+
+@pytest.fixture
+def project(project):
+    """The example's copy, with the steps these tests tick proven first."""
+    return proven(project)
 
 
 
@@ -51,7 +57,7 @@ def test_a_closed_item_is_not_compared_with_what_its_card_tells_to_read(project,
 
 
 def test_a_step_ticked_out_of_order_is_a_finding(project, capsys):
-    assert ask(project, capsys, "step", "B2", "4", "--by", "agent")[0] == 0
+    put(project, "state/B2.toml", B2_STATE + '4 = { on = "2026-11-28", by = "agent", mark = "9ef714f0" }\n')
     assert "cards/B2.toml: step 4 ticked before step 3" in ask(project, capsys, "check")[1]
 
 
