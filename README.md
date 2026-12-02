@@ -17,10 +17,11 @@ change. This project keeps its own roadmap with the tool, at the repository's ro
 |---|---|---|
 | **The item:** what to do, and when it is done | `roadmap/<family>.toml` | whoever plans |
 | **The execution card:** how to do it, step by step, each step with the proof it leaves | `cards/<ID>.toml` | written before the item starts |
-| **The state:** the steps ticked, and the closing | inside the card | the tool, through `step` and `close` |
+| **The state:** the steps ticked, and the closing | `state/<ID>.toml` | the tool alone, through `step` and `close` |
 | **The pages** | `pages/` | nobody: they are generated |
 
-An item keeps no state. It is done when its card is closed, and in progress when a step of its card is ticked.
+An item keeps no state, and neither does its card: the state file says which steps are ticked and whether the item is
+closed. People write the items and the cards; only the tool writes the state.
 
 ## Try it
 
@@ -42,20 +43,33 @@ written and not started). Its `pages/` folder holds what `render` generates. In 
 | `status` | where the work stands: done, in progress with its next step, what can start, what waits |
 | `render` | writes the pages again from the data |
 | `watch` | writes the pages again whenever a TOML file is saved |
-| `step ID N --by WHO` | ticks a step of a card, and writes the pages again |
-| `close ID --by WHO --commit REPO@HASH` | closes a card |
+| `step ID N --by WHO` | ticks a step in `state/<ID>.toml`, and writes the pages again; `--again` ticks again a step edited after its tick |
+| `close ID --by WHO --commit REPO@HASH` | closes an item; `close ID --again` records a correction made after closing |
 | `marks` | the mark of each item and of each file a card tells to read |
-| `fmt` | writes each card in the form the tool writes one |
 
 ## What `check` finds
 
 - **The shape of the data:** a key the format does not know, one that is missing, a value of another kind, and a text or
   a list out of its limits (below).
-- **The rules:** one way for an item to end; dependencies that exist and close no cycle; a card up to date with its item
-  and with what it tells to read; steps in order; each ticked step with its proof, the file there and holding what the
-  step asks for.
+- **The rules:** one way for an item to end; dependencies that exist and close no cycle; an open item's card up to date
+  with its item and with what it tells to read; steps in order; each ticked step with its proof, the file there and
+  holding what the step asks for.
+- **The state:** a tick that no longer fits its step (edited, or moved by a step put before it); a closed item edited
+  since it closed; a state file with no item or no card, a record of a step the card does not have, and a file not in
+  the one form the tool writes.
 - **The pages:** a page that is not what the data generates now, and a page that would not show what the data says. Each
   page is drawn by GitHub's renderer and must be the generator's text with each value in its place, and nothing else.
+
+## The state
+
+- `state/<ID>.toml` holds a line for each ticked step (`on`, `by`, the `mark` of what the step says) and, once the item
+  is closed, the closing (`on`, `by`, the `item_mark`, the `commits`). Only `step` and `close` write it.
+- A step edited after its tick is ticked again with `step ID N --again`. A step put before a ticked one moves the tick
+  out of place: the step is put back, and `--again` is refused. A step moved and edited at once reads as an edit.
+- `close ID --again` settles a correction: it keeps when and by whom the item was done, and its commits unless new
+  ones are given; git records who settled it. Work done after closing is a new item.
+- No command removes a record: delete its line, or bring the file back from git, and `check` holds the rest to the
+  tool's form.
 
 ## What a value may hold
 
@@ -70,7 +84,10 @@ written and not started). Its `pages/` folder holds what `render` generates. In 
 - On the page, a value is inline text that shows what it says: no HTML or comment, no struck text, no image, no link
   title or link with no text, no footnote, no link definition, and no control or invisible character, even one written
   as a reference such as `&#8203;`. A `proof_has` term is drawn as code that holds exactly the term.
-- A `note` is part of its item: editing it makes the item's card stale, as any other edit does.
+- A `note` is part of its item: editing it makes an open item's card stale, and a closed item's closing, as any other
+  edit does.
+- In a state file, who (`by`) is one lowercase word, such as `agent` or `author`; a date is written `YYYY-MM-DD` in
+  ASCII digits; a step is its number as the card counts it (`1`, never `01`); a mark is 8 hex digits.
 - What is promised: the pages are checked against cmark-gfm 2025.10.22 with GitHub's extensions and footnotes. How wide
   a line looks on a screen is best effort. GitHub's math, which cmark-gfm does not know, is not checked.
 

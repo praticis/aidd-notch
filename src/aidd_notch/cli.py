@@ -1,4 +1,5 @@
-"""The command line. The data are the TOML files of roadmap/ and cards/; the pages of pages/ are generated.
+"""The command line. The data are the TOML files of roadmap/ and cards/, and the state of state/, which only `step` and
+`close` write; the pages of pages/ are generated.
 
     aidd-notch check                 the data, the cards and the pages; exit 1 with a finding
     aidd-notch status                where the work stands

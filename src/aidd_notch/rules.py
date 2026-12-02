@@ -1,6 +1,8 @@
-"""What the roadmap and its cards must hold, once each file has its shape: the rules of the items (one way to end,
-who verifies, dependencies that exist and close no cycle) and of the cards (up to date with their item and with what they
-tell to read, steps in order, each ticked step with its proof, nothing started before its dependencies closed)."""
+"""What the roadmap, its cards and its state must hold, once each file has its shape: the rules of the items (one way
+to end, who verifies, dependencies that exist and close no cycle), of the cards (an open item's card up to date with its
+item and with what it tells to read, steps in order, each ticked step with its proof, nothing started before its
+dependencies closed) and of the state (each tick fitting its step, a closed item as it was when it closed, no state
+without its item and card, and the one form the tool writes)."""
 from __future__ import annotations
 
 from aidd_notch.marks import file_mark, mark, step_mark

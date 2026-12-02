@@ -1,5 +1,5 @@
 # The "base" family. An item says what to do and when it is done; it keeps no state.
-# An item's state lives in its card, in cards/<ID>.toml.
+# An item's state lives in state/<ID>.toml, written only by the tool; its card holds none.
 # Every text is one line: a title of at most 60 characters, any other text of at most 160.
 #
 # The keys of an item:

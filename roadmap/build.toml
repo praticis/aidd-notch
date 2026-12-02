@@ -1,5 +1,5 @@
 # The "build" family. An item says what to do and when it is done; it keeps no state.
-# An item's state lives in its card, in cards/<ID>.toml (and, from N3 on, in state/<ID>.toml).
+# An item's state lives in state/<ID>.toml, written only by the tool; its card holds none.
 #
 # The keys of an item:
 #   id, title      always
