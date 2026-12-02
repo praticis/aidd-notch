@@ -50,6 +50,12 @@ def cards(root):
     return {p.name: p.read_bytes() for p in sorted((root / "cards").glob("*.toml"))}
 
 
+def written(root):
+    """Every card and every state file, as bytes: what a refused command must leave as it found."""
+    return {p.relative_to(root).as_posix(): p.read_bytes() for folder in ("cards", "state")
+            for p in sorted((root / folder).glob("*.toml"))}
+
+
 # The shape: green from step 2 of the card.
 
 def test_the_state_holds_its_keys_and_no_other():
@@ -135,10 +141,10 @@ def test_the_tool_never_writes_a_card(project, capsys):
 @pytest.mark.parametrize("by", ["agent\x7f", "agent\nx", "\udc80", "an agent"], ids=["a DEL", "two lines", "a surrogate",
                                                                                        "two words"])
 def test_a_value_out_of_its_form_is_refused_and_nothing_is_written(project, capsys, by):
-    before = cards(project)
+    before = written(project)
     code, out = ask(project, capsys, "step", "B3", "1", "--by", by)
     assert code == 2 and "would not be written" in out, out
-    assert cards(project) == before and not (project / "state").exists()
+    assert written(project) == before and not (project / "state" / "B3.toml").exists()
 
 
 REFUSED = [

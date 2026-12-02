@@ -9,7 +9,6 @@
     aidd-notch step ID N --again --by WHO      ticks again a step edited after its tick
     aidd-notch close ID --by WHO --commit REPO@HASH [--commit ...]
     aidd-notch close ID --again [--commit ...]  records an item edited after closing; keeps when and by whom
-    aidd-notch fmt                   writes each card in the form the tool writes one
 
 Exit 0 with nothing to say, 1 with a finding, 2 when what was asked could not be done.
 """
@@ -76,8 +75,6 @@ def run(args) -> int:
         print("\n".join(ops.marks(root)))
     elif args.command == "render":
         print(f"{ops.render(root)} pages written")
-    elif args.command == "fmt":
-        print(f"{ops.fmt(root)} cards written")
     elif args.command == "step":
         proof = ops.step(root, args.id, args.n, args.by, args.on, args.found_ready, args.again)
         print(f"{args.id}: step {args.n} ticked, with the proof {', '.join(proof)}")
@@ -91,7 +88,7 @@ def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(prog="aidd-notch", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--root", type=Path, default=Path.cwd(), help="the project's folder (default: the current one)")
     sub = ap.add_subparsers(dest="command", required=True)
-    for name in ("check", "status", "render", "marks", "fmt"):
+    for name in ("check", "status", "render", "marks"):
         sub.add_parser(name)
     sub.add_parser("watch").add_argument("--rounds", type=int, help="stop after this many looks at the files")
     one = sub.add_parser("step")

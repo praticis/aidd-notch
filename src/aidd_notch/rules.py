@@ -6,7 +6,7 @@ from __future__ import annotations
 from aidd_notch.marks import file_mark, mark, step_mark
 from aidd_notch.model import VERIFIERS
 from aidd_notch.state import closed, moved, progress, record
-from aidd_notch.store import CARDS, STATES, Roadmap, card_text, state_text
+from aidd_notch.store import CARDS, STATES, Roadmap, state_text
 
 
 def check(rm: Roadmap) -> list[str]:
@@ -72,8 +72,6 @@ def cards(rm: Roadmap) -> list[str]:
         if progress(card, rec)[0]:
             found += [f"{at}: started before {dep} closed" for dep in item["depends_on"]
                       if not closed(rm.cards.get(dep), record(rm, dep))]
-        if card_text(card) != (rm.root / at).read_text(encoding="utf-8"):
-            found.append(f"{at}: is not in the form the tool writes a card in: run `fmt`")
     return found
 
 

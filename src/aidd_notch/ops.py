@@ -12,7 +12,7 @@ from aidd_notch import page_check, render as renderer, rules
 from aidd_notch.marks import file_mark, mark, step_mark
 from aidd_notch.pages import FOLDER, build, markdown, stale
 from aidd_notch.state import closed, moved, progress, record, standing
-from aidd_notch.store import CARDS, STATES, Roadmap, card_text, state_text, unwritten, write
+from aidd_notch.store import STATES, Roadmap, state_text, unwritten, write
 
 
 class Refused(Exception):
@@ -128,11 +128,3 @@ def close(root: Path, name: str, by: str | None, on: str | None, commits: list[s
     own["closed"] = {"on": kept["on"], "by": kept["by"], "item_mark": mark(rm.items[name]),
                      "commits": commits or kept["commits"]}
     save(root, name, own)
-
-
-def fmt(root: Path) -> int:
-    """Writes each card in the form the tool writes one; how many."""
-    rm = sound(root)
-    for name, card in rm.cards.items():
-        write(root / CARDS / f"{name}.toml", card_text(card))
-    return len(rm.cards)

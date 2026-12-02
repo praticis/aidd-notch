@@ -103,32 +103,6 @@ def texts(values: list[str]) -> str:
     return "[" + ", ".join(text(value) for value in values) + "]"
 
 
-def done_line(done: dict) -> str:
-    parts = [f"on = {text(done['on'])}", f"by = {text(done['by'])}", f"proof = {texts(done['proof'])}"]
-    parts += ["found_ready = true"] if done.get("found_ready") else []
-    return "done = { " + ", ".join(parts) + " }"
-
-
-def card_text(card: dict) -> str:
-    """A card in the one form the tool writes it: the state of the work lives in the cards, and one way of writing them
-    keeps a tick a one-line diff."""
-    out = [f"item = {text(card['item'])}", f"item_mark = {text(card['item_mark'])}", f"executes = {text(card['executes'])}",
-           f"repos = {texts(card['repos'])}", f"ordered = {'true' if card['ordered'] else 'false'}"]
-    for key in ("do_not", "stop_if"):
-        if key in card:
-            out += [f"{key} = [", *(f"  {text(value)}," for value in card[key]), "]"]
-    for read in card.get("read", []):
-        out += ["", "[[read]]", f"path = {text(read['path'])}", f"mark = {text(read['mark'])}"]
-    for step in card["step"]:
-        out += ["", "[[step]]", f"do = {text(step['do'])}", f"proof = {texts(step['proof'])}"]
-        out += [f"proof_has = {texts(step['proof_has'])}"] if "proof_has" in step else []
-        out += [done_line(step["done"])] if "done" in step else []
-    if "closed" in card:
-        closed = card["closed"]
-        out += ["", "[closed]", f"on = {text(closed['on'])}", f"by = {text(closed['by'])}", f"commits = {texts(closed['commits'])}"]
-    return "\n".join(out) + "\n"
-
-
 def tick_line(n: str, tick: dict) -> str:
     parts = [f"on = {text(tick['on'])}", f"by = {text(tick['by'])}", f"mark = {text(tick['mark'])}"]
     parts += ["found_ready = true"] if tick.get("found_ready") else []
