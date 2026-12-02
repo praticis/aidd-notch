@@ -92,8 +92,7 @@ def closing(rm: Roadmap, name: str, card: dict, rec: dict, at: str) -> list[str]
     found = [f"{at}: closed with an open step"] if progress(card, rec)[0] != progress(card, rec)[1] else []
     then, now = rec["closed"]["item_mark"], mark(rm.items[name])
     if then != now:
-        where = f"{STATES}/{name}.toml" if "closed" in rm.states.get(name, {}) else at
-        found.append(f"{where}: {name}: ITEM CHANGED AFTER CLOSING (mark {then}, now {now}); reread the closing against "
+        found.append(f"{STATES}/{name}.toml: {name}: ITEM CHANGED AFTER CLOSING (mark {then}, now {now}); reread the closing against "
                      f"the item and record it with `close {name} --again`")
     return found
 

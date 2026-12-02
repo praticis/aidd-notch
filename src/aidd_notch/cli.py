@@ -35,19 +35,21 @@ def check(root: Path) -> int:
     return 1 if found else 0
 
 
+def stamp(root: Path) -> dict[str, int]:
+    """When each TOML file of the roadmap, of the cards and of the state was last written: what `watch` compares."""
+    return {str(p): p.stat().st_mtime_ns for folder in (ITEMS, CARDS, STATES)
+            for p in sorted((root / folder).glob("*.toml"))}
+
+
 def watch(root: Path, rounds: int | None) -> int:
     """The pages follow the data as it is saved: whenever a TOML file of the roadmap, of the cards or of the state
     changes, is added or is removed, the pages are written again and `check` says what it finds. It looks twice a
     second."""
-    def stamp() -> dict[str, int]:
-        return {str(p): p.stat().st_mtime_ns for folder in (ITEMS, CARDS, STATES)
-                for p in sorted((root / folder).glob("*.toml"))}
-
     seen: dict[str, int] | None = None
     print(f"watching {ITEMS}/*.toml, {CARDS}/*.toml and {STATES}/*.toml; Ctrl+C to stop", flush=True)
     try:
         while rounds is None or rounds > 0:
-            now = stamp()
+            now = stamp(root)
             if now != seen:
                 seen = now
                 print(f"\n[{datetime.datetime.now():%H:%M:%S}] the data changed")

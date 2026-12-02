@@ -145,10 +145,18 @@ def incomplete(root):
     merged(root, "B2:3")
 
 
+def at_start(root):
+    """The first commit completes the card: the walk stops at a commit with no parent to read."""
+    for n in ("3", "4"):
+        assert notch(root, "step", "B2", n).returncode == 0
+    git(root, "add", "-A")
+    git(root, "commit", "-q", "--amend", "--no-edit")
+
+
 @pytest.mark.parametrize(("setup", "why"), [
     (off_main, "`main`"), (dirty, "changes"), (squashed, "not a merge"), (fast_forward, "not a merge"),
-    (incomplete, "not ticked"),
-], ids=["off main", "a dirty tree", "a squash", "a fast-forward", "a step not ticked"])
+    (incomplete, "not ticked"), (at_start, "not a merge"),
+], ids=["off main", "a dirty tree", "a squash", "a fast-forward", "a step not ticked", "the first commit"])
 def test_close_refuses(repo, setup, why):
     setup(repo)
     done = notch(repo, "close", "B2")

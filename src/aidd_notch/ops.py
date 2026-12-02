@@ -10,7 +10,7 @@ from pathlib import Path
 from aidd_notch import page_check, render as renderer, rules
 from aidd_notch.marks import file_mark, mark, step_mark
 from aidd_notch.pages import FOLDER, build, markdown, stale
-from aidd_notch.state import closed, progress, record, shifted, standing
+from aidd_notch.state import progress, record, shifted, standing
 from aidd_notch.store import STATES, Roadmap, formed, state_text, unwritten, write
 
 
