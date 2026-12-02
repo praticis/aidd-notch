@@ -3,6 +3,7 @@ module is about a file's shape; while there is one, no page is generated."""
 from __future__ import annotations
 
 import bisect
+import datetime
 import re
 
 # A date and a step number in ASCII digits only: `\d` would also take the digits of other scripts.
@@ -96,6 +97,15 @@ def counted(key: str, value, where: str) -> list[str]:
     return [f"{where}: `{key}`: holds {len(value)} entries, over {top}"] if len(value) > top else []
 
 
+def day(text: str) -> bool:
+    """Whether a text of the form of a date is a day of the calendar: `2026-02-30` has the form and is no day."""
+    try:
+        datetime.date.fromisoformat(text)
+    except ValueError:
+        return False
+    return True
+
+
 def written(key: str, value, form: str | None, where: str) -> list[str]:
     """Each text of a key: not empty, in its form when it goes into a page as it is (an id, a path, a date), and a value
     a page can show. An entry of a list is named by its number."""
@@ -105,4 +115,6 @@ def written(key: str, value, form: str | None, where: str) -> list[str]:
     found = [f"{where}: `{key}` is empty" for _, text in texts if not text.strip()]
     found += [f"{where}: `{key}` does not have the form of {form}: {text!r}" for _, text in texts
               if form and text.strip() and not re.fullmatch(FORMS[form], text)]
+    found += [f"{where}: `{key}` is no day of the calendar: {text!r}" for _, text in texts
+              if form == "date" and re.fullmatch(FORMS[form], text) and not day(text)]
     return found + [f"{where}: {label}: {why}" for label, text in texts if (why := said(key, text))]

@@ -65,11 +65,14 @@ def marks(root: Path) -> list[str]:
     return lines
 
 
-def judged(rm: Roadmap, name: str, own: dict, only: int | None = None) -> None:
+def judged(rm: Roadmap, name: str, own: dict, only: int | None = None, on: str | None = None) -> None:
     """The change, made in memory, judged before the disk: refused when the state would not be in shape or would not
-    read back the same, and when the item would be left with a finding."""
+    read back the same, when the date given is after today, and when the item would be left with a finding. The date is
+    judged only here, by the machine's clock: `check` answers the same in every time zone."""
     if why := unwritten(own, f"{STATES}/{name}.toml"):
         raise Refused(f"the state of {name} would not be written: {why}")
+    if on is not None and on > today():
+        raise Refused(f"the date {on} is in the future: today is {today()}")
     rm.states[name] = own
     refuse(name, rules.item_findings(rm, name, only))
 
@@ -116,7 +119,7 @@ def step(root: Path, name: str, n: int, by: str, on: str | None = None, found_re
         own = formed(rm.states.get(name, {}))
         tick = {"on": today() if on is None else on, "by": by, "mark": step_mark(card["step"][n - 1])}
         own.setdefault("done", {})[str(n)] = tick | ({"found_ready": True} if found_ready else {})
-        judged(rm, name, own, n if again else None)
+        judged(rm, name, own, n if again else None, on)
         save(root, name, own)
         return card["step"][n - 1]["proof"]
 
@@ -158,5 +161,5 @@ def close(root: Path, name: str, by: str | None, on: str | None, commits: list[s
         kept = rec["closed"] if again else {"on": today() if on is None else on, "by": by}
         own["closed"] = {"on": kept["on"], "by": kept["by"], "item_mark": mark(rm.items[name]),
                          "commits": commits or kept["commits"]}
-        judged(rm, name, own)
+        judged(rm, name, own, on=on)
         save(root, name, own)
