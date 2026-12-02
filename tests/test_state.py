@@ -147,6 +147,13 @@ def test_a_value_out_of_its_form_is_refused_and_nothing_is_written(project, caps
     assert written(project) == before and not (project / "state" / "B3.toml").exists()
 
 
+def test_an_empty_date_is_refused_and_not_taken_for_today(project, capsys):
+    before = written(project)
+    code, out = ask(project, capsys, "step", "B3", "1", "--by", "agent", "--on", "")
+    assert code == 2 and "would not be written" in out, out
+    assert written(project) == before and not (project / "state" / "B3.toml").exists()
+
+
 REFUSED = [
     ("a ticked step, ticked again", [("step", "B2", "1", "--by", "agent")], "--again"),
     ("again, on a step not ticked", [("step", "B3", "1", "--again", "--by", "agent")], "not ticked"),
@@ -158,6 +165,14 @@ REFUSED = [
     ("a closing with no commit", [("step", "B2", "3", "--by", "agent"), ("step", "B2", "4", "--by", "agent"),
                                   ("close", "B2", "--by", "author")], "needs a --commit"),
     ("again, with who or when", [("close", "B1", "--again", "--by", "author")], "keeps who closed"),
+    ("again, with a date", [("close", "B1", "--again", "--on", "2026-12-02")], "keeps who closed"),
+    ("again, with an empty who", [("close", "B1", "--again", "--by", "")], "keeps who closed"),
+    ("again, with an empty date", [("close", "B1", "--again", "--on", "")], "keeps who closed"),
+    ("a closing with an empty who", [("step", "B2", "3", "--by", "agent"), ("step", "B2", "4", "--by", "agent"),
+                                     ("close", "B2", "--by", "", "--commit", "shelf@1234567")], "would not be written"),
+    ("a closing with an empty date", [("step", "B2", "3", "--by", "agent"), ("step", "B2", "4", "--by", "agent"),
+                                      ("close", "B2", "--by", "author", "--on", "", "--commit", "shelf@1234567")],
+     "would not be written"),
 ]
 
 

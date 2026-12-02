@@ -99,18 +99,19 @@ def step(root: Path, name: str, n: int, by: str, on: str | None = None, found_re
     if again:
         unshifted(name, card, rec)
     own = copy.deepcopy(rm.states.get(name, {}))
-    tick = {"on": on or today(), "by": by, "mark": step_mark(card["step"][n - 1])}
+    tick = {"on": today() if on is None else on, "by": by, "mark": step_mark(card["step"][n - 1])}
     own.setdefault("done", {})[str(n)] = tick | ({"found_ready": True} if found_ready else {})
     save(root, name, own)
     return card["step"][n - 1]["proof"]
 
 
 def unclosable(name: str, card: dict | None, rec: dict, asked: tuple) -> str | None:
-    """Why an item cannot be closed as asked; none when it can. A closing again keeps who closed and when."""
+    """Why an item cannot be closed as asked; none when it can. A closing again keeps who closed and when. A flag given
+    is never taken as left out, even empty: its value is judged with the rest of the closing."""
     by, on, commits, again = asked
     ticked = card is not None and progress(card, rec)[0] == progress(card, rec)[1]
-    why = [(again and (by or on), "`close --again` keeps who closed and when: give no --by or --on"),
-           (not again and not by, "`close` needs --by, unless it is --again"),
+    why = [(again and (by is not None or on is not None), "`close --again` keeps who closed and when: give no --by or --on"),
+           (not again and by is None, "`close` needs --by, unless it is --again"),
            (again and "closed" not in rec, f"{name} is not closed: close it without --again"),
            (not again and "closed" in rec, f"{name} is closed: settle a change with --again"),
            (not ticked, f"{name} has no card with every step ticked"),
@@ -131,7 +132,7 @@ def close(root: Path, name: str, by: str | None, on: str | None, commits: list[s
     for n, tick in own.get("done", {}).items() if again else ():
         if int(n) <= len(card["step"]):
             tick["mark"] = step_mark(card["step"][int(n) - 1])
-    kept = rec["closed"] if again else {"on": on or today(), "by": by}
+    kept = rec["closed"] if again else {"on": today() if on is None else on, "by": by}
     own["closed"] = {"on": kept["on"], "by": kept["by"], "item_mark": mark(rm.items[name]),
                      "commits": commits or kept["commits"]}
     save(root, name, own)
