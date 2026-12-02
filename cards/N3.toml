@@ -4,25 +4,28 @@ executes = "a strong model, alone; the author approves the plan before a branch"
 repos = ["aidd-notch"]
 ordered = true
 do_not = [
-  "Do not rewrite a card from the tool, for any reason.",
+  "From step 5 on, do not let `step` or `close` write a card, for any reason.",
   "Do not add to the state a key that takes a sentence.",
   "Do not keep in the state what git already keeps: an earlier date, an earlier tick.",
   "Do not change the expected value of a test to make it pass.",
+  "Do not write a state file but through `step` and `close`, the conversion of the cards included.",
 ]
 stop_if = [
   "the mark of a step cannot tell an edit of its text from a step inserted before it",
   "a case appears in which an item must close with nothing to show in git",
+  "a change of this item breaks a closed card's proof",
+  "this checkout's tool cannot tick a step of this card",
 ]
 
 [[step]]
-do = "Write the failing tests first: the state's shape, a step edited after its tick, a state with no item."
+do = "Write the failing tests first: the state's shape, a step edited or moved after its tick, `--again`, an item edited after closing, a state with no item."
 proof = ["tests/test_state.py"]
 proof_has = ["def test_"]
 
 [[step]]
-do = "Add the state's spec to `model.py`: `done.N` with `on`, `by`, `mark`; `closed` with `item_mark`, `commits`."
+do = "Add the state's spec to `model.py`: `done.N` with `on`, `by`, `mark`; `closed` with `on`, `by`, `item_mark`, `commits`; `by` is one word."
 proof = ["src/aidd_notch/model.py"]
-proof_has = ["STATE"]
+proof_has = ["STATE", "\"who\""]
 
 [[step]]
 do = "Add the mark of a step to `marks.py`: its `do`, `proof` and `proof_has`, as the item's mark is made."
@@ -30,26 +33,31 @@ proof = ["src/aidd_notch/marks.py"]
 proof_has = ["proof_has"]
 
 [[step]]
-do = "Read and write the state in `store.py`; refuse to write a text that does not read back the same."
+do = "Read the state in `store.py` and write it in one form; refuse a record out of its form, or a text that does not read back the same."
 proof = ["src/aidd_notch/store.py"]
-proof_has = ["state"]
+proof_has = ["def state_text"]
 
 [[step]]
-do = "Move `step` and `close` to the state file in `ops.py`, with `--again` for both in `cli.py`."
-proof = ["src/aidd_notch/ops.py", "src/aidd_notch/cli.py"]
-proof_has = ["--again"]
+do = "Move `step` and `close` to the state file in `ops.py`, with `--again` for both in `cli.py`; `notch` reads the state and ticks by `agent`."
+proof = ["src/aidd_notch/ops.py", "src/aidd_notch/cli.py", "notch"]
+proof_has = ["--again", "state/"]
 
 [[step]]
-do = "Add the rules: a step's mark that no longer fits, an item edited after closing, a state with no item."
+do = "Add the rules: a step edited or moved after its tick, an item edited after closing, a state with no item or card, a state not in the tool's form."
 proof = ["src/aidd_notch/rules.py"]
-proof_has = ["item_mark"]
+proof_has = ["item_mark", "--again"]
 
 [[step]]
-do = "Drop `fmt` and the rule on a card's form; move the example's `done` and `closed` into `state/`."
+do = "Drop `fmt` and the rule on a card's form; move the example's `done` and `closed` into `state/` with `step` and `close`."
 proof = ["examples/shelf/state/B1.toml"]
 proof_has = ["item_mark"]
 
 [[step]]
-do = "Move every tick and closing of this roadmap's cards, this one's included, to state files by hand, and run `check`."
+do = "Move every tick and closing of this roadmap's cards, this one's included, to state files with `step` and `close` at their dates; then refuse a card's `done`."
 proof = ["state/N1.toml", "state/N2.toml", "state/P2.toml", "state/N3.toml"]
-proof_has = ["done"]
+proof_has = ["[done]", "item_mark"]
+
+[[step]]
+do = "Say in `README.md` and `AGENTS.md` where the state lives, its forms and `--again`, and drop the known defects it closes."
+proof = ["README.md", "AGENTS.md"]
+proof_has = ["state/<ID>.toml", "--again"]
