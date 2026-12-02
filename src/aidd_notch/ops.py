@@ -7,15 +7,11 @@ import datetime
 import shutil
 from pathlib import Path
 
-from aidd_notch import page_check, render as renderer, rules
+from aidd_notch import page_check, render as renderer, repos, rules
 from aidd_notch.marks import file_mark, mark, step_mark
 from aidd_notch.pages import FOLDER, build, markdown, stale
 from aidd_notch.state import progress, record, shifted, standing
-from aidd_notch.store import STATES, Roadmap, formed, state_text, unwritten, write
-
-
-class Refused(Exception):
-    """What was asked cannot be done on the project as it is."""
+from aidd_notch.store import STATES, Refused, Roadmap, formed, locked, state_text, unwritten, write
 
 
 def sound(root: Path) -> Roadmap:
@@ -46,7 +42,13 @@ def status(root: Path) -> list[str]:
 
 
 def render(root: Path) -> int:
-    """Writes every page again from the data; how many."""
+    """Writes every page again from the data, under the lock; how many."""
+    with locked(root):
+        return write_pages(root)
+
+
+def write_pages(root: Path) -> int:
+    """The pages written again, by a write that already holds the lock."""
     rm = sound(root)
     pages = build(rm)
     shutil.rmtree(root / FOLDER, ignore_errors=True)
@@ -63,13 +65,39 @@ def marks(root: Path) -> list[str]:
     return lines
 
 
-def save(root: Path, name: str, state: dict) -> None:
-    """Writes an item's state, refused before the disk when it would not be in shape or would not read back the same."""
-    rel = f"{STATES}/{name}.toml"
-    if why := unwritten(state, rel):
+def judged(rm: Roadmap, name: str, own: dict, only: int | None = None, on: str | None = None,
+           opened: frozenset[int] = frozenset()) -> None:
+    """The change, made in memory, judged before the disk: refused when the state would not be in shape or would not
+    read back the same, when the date given is after today, and when the item would be left with a finding. The date is
+    judged only here, by the machine's clock: `check` answers the same in every time zone."""
+    if why := unwritten(own, f"{STATES}/{name}.toml"):
         raise Refused(f"the state of {name} would not be written: {why}")
-    write(root / rel, state_text(state))
-    render(root)
+    if on is not None and on > today():
+        raise Refused(f"the date {on} is in the future: today is {today()}")
+    rm.states[name] = own
+    refuse(name, rules.item_findings(rm, name, only, opened))
+
+
+def refuse(name: str, found: list[str]) -> None:
+    if found:
+        lines = "\n".join(f"- {line}" for line in found)
+        raise Refused(f"{name} would be left with a finding, so nothing is written:\n{lines}")
+
+
+def asked(root: Path, name: str, card: dict, commits: list[str]) -> None:
+    """The commits given to a closing, last: each of the card's repository, and found by its git. A data error comes
+    before an error of the machine."""
+    why = [f"{commit}: not this card's repository ({', '.join(card['repos'])})" for commit in commits
+           if commit.split("@", 1)[0] not in card["repos"]] or repos.unfound(root, card["repos"], commits)
+    if why:
+        lines = "\n".join(f"- {line}" for line in why)
+        raise Refused(f"the closing of {name} is not written:\n{lines}")
+
+
+def save(root: Path, name: str, state: dict) -> None:
+    """Writes an item's state, judged already, and the pages."""
+    write(root / f"{STATES}/{name}.toml", state_text(state))
+    write_pages(root)
 
 
 def today() -> str:
@@ -87,22 +115,24 @@ def unshifted(name: str, card: dict | None, rec: dict) -> str | None:
 def step(root: Path, name: str, n: int, by: str, on: str | None = None, found_ready: bool = False,
          again: bool = False) -> list[str]:
     """Ticks step n of an item's card, with the mark of what the step says now, and writes the pages again."""
-    rm = sound(root)
-    card, rec = rm.cards.get(name), record(rm, name)
-    if card is None or not 1 <= n <= len(card["step"]):
-        raise Refused(f"there is no step {n} in a card of {name}")
-    if "closed" in rec:
-        raise Refused(f"{name} is closed: a step of a closed item is not ticked")
-    if (str(n) in rec["done"]) != again:
-        raise Refused(f"step {n} of {name} is ticked: tick it again with --again" if not again
-                      else f"step {n} of {name} is not ticked: there is nothing to tick again")
-    if again and (why := unshifted(name, card, rec)):
-        raise Refused(why)
-    own = formed(rm.states.get(name, {}))
-    tick = {"on": today() if on is None else on, "by": by, "mark": step_mark(card["step"][n - 1])}
-    own.setdefault("done", {})[str(n)] = tick | ({"found_ready": True} if found_ready else {})
-    save(root, name, own)
-    return card["step"][n - 1]["proof"]
+    with locked(root):
+        rm = sound(root)
+        card, rec = rm.cards.get(name), record(rm, name)
+        if card is None or not 1 <= n <= len(card["step"]):
+            raise Refused(f"there is no step {n} in a card of {name}")
+        if "closed" in rec:
+            raise Refused(f"{name} is closed: a step of a closed item is not ticked")
+        if (str(n) in rec["done"]) != again:
+            raise Refused(f"step {n} of {name} is ticked: tick it again with --again" if not again
+                          else f"step {n} of {name} is not ticked: there is nothing to tick again")
+        if again and (why := unshifted(name, card, rec)):
+            raise Refused(why)
+        own = formed(rm.states.get(name, {}))
+        tick = {"on": today() if on is None else on, "by": by, "mark": step_mark(card["step"][n - 1])}
+        own.setdefault("done", {})[str(n)] = tick | ({"found_ready": True} if found_ready else {})
+        judged(rm, name, own, n if again else None, on)
+        save(root, name, own)
+        return card["step"][n - 1]["proof"]
 
 
 def unclosable(name: str, card: dict | None, rec: dict, asked: tuple) -> str | None:
@@ -122,18 +152,34 @@ def unclosable(name: str, card: dict | None, rec: dict, asked: tuple) -> str | N
     return next((text for fails, text in why if fails), None)
 
 
+def remarked(card: dict, own: dict) -> frozenset[int]:
+    """Gives each tick the mark of what its step says now; the steps whose mark changed, whose proof is opened again."""
+    renewed = set()
+    for n, tick in own.get("done", {}).items():
+        if int(n) <= len(card["step"]) and tick["mark"] != (now := step_mark(card["step"][int(n) - 1])):
+            tick["mark"] = now
+            renewed.add(int(n))
+    return frozenset(renewed)
+
+
 def close(root: Path, name: str, by: str | None, on: str | None, commits: list[str], again: bool = False) -> None:
     """Closes an item whose card has every step ticked. Closing again records the item and its steps as they are now,
-    and keeps when and by whom it was closed, and its commits unless new ones are given."""
-    rm = sound(root)
-    card, rec = rm.cards.get(name), record(rm, name)
-    if why := unclosable(name, card, rec, (by, on, commits, again)):
-        raise Refused(why)
-    own = formed(rm.states.get(name, {}))
-    for n, tick in own.get("done", {}).items() if again else ():
-        if int(n) <= len(card["step"]):
-            tick["mark"] = step_mark(card["step"][int(n) - 1])
-    kept = rec["closed"] if again else {"on": today() if on is None else on, "by": by}
-    own["closed"] = {"on": kept["on"], "by": kept["by"], "item_mark": mark(rm.items[name]),
-                     "commits": commits or kept["commits"]}
-    save(root, name, own)
+    and keeps when and by whom it was closed, and its commits unless new ones are given. A first closing judges the item
+    as it stands, open; a closing again judges only the record it leaves, so that it can settle an edit."""
+    with locked(root):
+        rm = sound(root)
+        card, rec = rm.cards.get(name), record(rm, name)
+        if why := unclosable(name, card, rec, (by, on, commits, again)):
+            raise Refused(why)
+        if not again:
+            refuse(name, rules.item_findings(rm, name))
+        elif name not in rm.items:
+            raise Refused(f"{name} is no item: a closing records its item's mark")
+        own = formed(rm.states.get(name, {}))
+        renewed = remarked(card, own) if again else frozenset()
+        kept = rec["closed"] if again else {"on": today() if on is None else on, "by": by}
+        own["closed"] = {"on": kept["on"], "by": kept["by"], "item_mark": mark(rm.items[name]),
+                         "commits": commits or kept["commits"]}
+        judged(rm, name, own, on=on, opened=renewed)
+        asked(root, name, card, commits)
+        save(root, name, own)

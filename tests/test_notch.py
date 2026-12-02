@@ -1,8 +1,5 @@
 """The launcher `notch`, on a copy of the example in a git repository of its own: what it fills in, and what it refuses.
-
-Git runs with no global or system configuration and a fixed author, so the tests pass on a machine with no identity and
-never ask to sign a commit."""
-import os
+The copy's undone steps are proven before its first commit, as the work would have them."""
 import shutil
 import subprocess
 import sys
@@ -10,16 +7,9 @@ import tomllib
 from pathlib import Path
 
 import pytest
+from conftest import ENV, EXAMPLE, git, proven
 
 ROOT = Path(__file__).resolve().parents[1]
-EXAMPLE = ROOT / "examples" / "shelf"
-WHO = {"NAME": "A tester", "EMAIL": "tester@example.com"}
-ENV = {**os.environ, "GIT_CONFIG_GLOBAL": os.devnull, "GIT_CONFIG_NOSYSTEM": "1",
-       **{f"GIT_{role}_{key}": value for role in ("AUTHOR", "COMMITTER") for key, value in WHO.items()}}
-
-
-def git(root: Path, *args: str) -> str:
-    return subprocess.run(["git", "-C", str(root), *args], env=ENV, check=True, capture_output=True, text=True).stdout
 
 
 def notch(root: Path, *args: str) -> subprocess.CompletedProcess:
@@ -33,7 +23,7 @@ def state(root: Path, name: str) -> dict:
 
 @pytest.fixture
 def repo(tmp_path):
-    root = shutil.copytree(EXAMPLE, tmp_path / "shelf")
+    root = proven(shutil.copytree(EXAMPLE, tmp_path / "shelf"))
     shutil.copy(ROOT / "notch", root / "notch")
     git(root, "init", "-q", "-b", "main")
     git(root, "add", "-A")

@@ -4,40 +4,49 @@ executes = "a strong model, alone; the author approves the plan before a branch"
 repos = ["aidd-notch"]
 ordered = true
 do_not = [
-  "Do not write outside `ops.py` and `store.py`: every write goes through them.",
+  "Do not write to disk outside `ops.py` and `store.py`: every write, the lock's file included, goes through them.",
   "Do not report a commit as found when its repository could not be reached.",
-  "Do not change the expected value of a test to make it pass.",
+  "Do not change a test's expected value to make it pass; the one this item changes is a closing again over a record past the last step.",
+  "Do not let `check` take the lock or ask git: it runs on a read-only tree, in a container with no git, and on CI's shallow clone.",
+  "Do not break a lock that is held: wait for it, then refuse with its path; only a person deletes one that a killed command left.",
 ]
 stop_if = [
   "the lock cannot be taken on the file system the author works on",
   "refusing on any finding of the item blocks a write that is needed to fix that very finding",
+  "this checkout's tool cannot tick a step of this card once its guard is in place",
 ]
 
 [[step]]
-do = "Write the failing tests first: two writes at once, a step out of order, a stale card, a date in the future, a `--by` of two lines."
-proof = ["tests/test_writes.py"]
-proof_has = ["def test_"]
+do = "Write the failing tests first: two writes at once, a held lock, no proof, a step out of order, a stale card, a future or impossible date, an unknown commit."
+proof = ["tests/test_writes.py", "tests/conftest.py"]
+proof_has = ["def test_", "def prove"]
 
 [[step]]
-do = "Take a lock file with `O_EXCL` around every write in `store.py`, and release it on any way out."
-proof = ["src/aidd_notch/store.py"]
-proof_has = ["O_EXCL"]
+do = "In `store.py`, take a lock file with `O_EXCL` from a write's first read to its last page; wait 5 s at most, and release it unless killed."
+proof = ["src/aidd_notch/store.py", "src/aidd_notch/ops.py"]
+proof_has = ["O_EXCL", "with locked("]
 
 [[step]]
-do = "In `ops.py`, make the change in memory, run the shape and the item's rules, and write only when they find nothing."
-proof = ["src/aidd_notch/ops.py"]
+do = "In `ops.py`, judge the change in memory with the item's rules and write only when they find nothing; a first `close` judges the open item."
+proof = ["src/aidd_notch/ops.py", "src/aidd_notch/rules.py"]
+proof_has = ["def item_findings"]
 
 [[step]]
-do = "Refuse a date in the future in `step` and `close`."
-proof = ["src/aidd_notch/ops.py"]
-proof_has = ["future"]
+do = "Refuse in `step` and `close` a date after today by the machine's clock, and in `model.py` a date that is no day of the calendar."
+proof = ["src/aidd_notch/ops.py", "src/aidd_notch/model.py"]
+proof_has = ["is in the future", "no day of the calendar"]
 
 [[step]]
-do = "Ask git whether each closing commit exists; a repository that is not there is a finding of its own."
-proof = ["tests/test_writes.py"]
-proof_has = ["commit"]
+do = "In `close`, last, ask the root's git whether each commit given exists; a repository it cannot reach refuses the closing, never passes."
+proof = ["src/aidd_notch/repos.py", "tests/test_writes.py"]
+proof_has = ["--batch-check", "cannot be reached"]
 
 [[step]]
-do = "Stop today's files from failing a closed card's proof, by its closing commit or by not opening it; then drop the Done lines of `AGENTS.md`."
-proof = ["tests/test_writes.py", "AGENTS.md"]
+do = "Stop today's files from failing a closed card's proof, by not opening it; then drop the Done lines of `AGENTS.md`."
+proof = ["src/aidd_notch/rules.py", "AGENTS.md"]
 proof_has = ["closed card"]
+
+[[step]]
+do = "Say in `README.md` the lock, the guarded write, the dates and the commits; drop from `AGENTS.md` the known defects this item closes."
+proof = ["README.md", "AGENTS.md"]
+proof_has = [".aidd-notch.lock", "cannot be reached"]

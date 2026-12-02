@@ -7,3 +7,4 @@ dist/
 *.partial
 .local/
 .DS_Store
+.aidd-notch.lock

@@ -1,9 +1,15 @@
 """The rules that compare the state with the card and the item: a tick against what its step says now, a step moved or
 taken out, a closing against the item, and a state file against its item, its card and the one form the tool writes."""
 import pytest
-from conftest import B1_STATE, B1_STEP_1, B2_STATE, B2_STEP_1, ask, put, state, swap, written
+from conftest import B1_STATE, B1_STEP_1, B2_STATE, B2_STEP_1, ask, proven, put, state, swap, written
 
 B3_FIRST = '[[step]]\ndo = "Ask the author which document identifies a reader'
+
+
+@pytest.fixture
+def project(project):
+    """The example's copy, with the steps these tests tick proven first."""
+    return proven(project)
 
 
 
@@ -51,7 +57,7 @@ def test_a_closed_item_is_not_compared_with_what_its_card_tells_to_read(project,
 
 
 def test_a_step_ticked_out_of_order_is_a_finding(project, capsys):
-    assert ask(project, capsys, "step", "B2", "4", "--by", "agent")[0] == 0
+    put(project, "state/B2.toml", B2_STATE + '4 = { on = "2026-11-28", by = "agent", mark = "9ef714f0" }\n')
     assert "cards/B2.toml: step 4 ticked before step 3" in ask(project, capsys, "check")[1]
 
 
@@ -143,11 +149,12 @@ def test_a_ticked_step_taken_out_shifts_the_ticks_after_it_and_is_not_ticked_aga
             "put back the steps out of place") in out, out
 
 
-def test_a_closing_again_keeps_a_record_of_a_step_the_card_does_not_have(project, capsys):
-    put(project, "state/B1.toml", B1_STATE.replace('\n\n[closed]',
-                                                   '\n3 = { on = "2026-11-17", by = "agent", mark = "00000000" }\n\n[closed]'))
-    assert ask(project, capsys, "close", "B1", "--again")[0] == 0
-    assert state(project, "B1")["done"]["3"]["mark"] == "00000000"
+def test_a_closing_again_over_a_record_of_a_step_the_card_does_not_have_is_refused(project, capsys):
+    kept = B1_STATE.replace('\n\n[closed]', '\n3 = { on = "2026-11-17", by = "agent", mark = "00000000" }\n\n[closed]')
+    put(project, "state/B1.toml", kept)
+    code, out = ask(project, capsys, "close", "B1", "--again")
+    assert code == 2 and "state/B1.toml: done 3: the card has no step 3" in out, out
+    assert (project / "state" / "B1.toml").read_text(encoding="utf-8") == kept
     assert "state/B1.toml: done 3: the card has no step 3" in ask(project, capsys, "check")[1]
 
 
