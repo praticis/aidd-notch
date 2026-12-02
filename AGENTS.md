@@ -38,7 +38,7 @@ two clients differ on purpose, one written in English and one in another languag
 | `src/aidd_notch/` | the package: `model` (the shape of the data), `store` (reading TOML, writing the state, the lock), `marks`, `rules`, `state`, `repos` (what is asked of git), `pages` (the generator), `render` and `page_check` (the page against GitHub's renderer), `ops` (what can be asked), `cli` |
 | `examples/shelf/` | a made-up project, with the pages `render` generates from it |
 | `roadmap/`, `cards/`, `state/`, `pages/` | this project's own roadmap, kept by the tool: its items, their cards, their state, and the pages generated from them |
-| `notch` | runs this checkout's tool with nothing installed, and fills in who ticked a step and which merge closed a card |
+| `notch` | runs this checkout's tool with nothing installed, and fills in who ticked a step and which commit a closing names |
 | `tests/` | the example through the command line: as it is, with one mistake at a time, and through an ordinary change; the guarded writes; this roadmap, which never names the private folder; the launcher |
 | `.github/workflows/ci.yml` | installs the package, runs the tests against the installed copy, checks the example and this roadmap |
 
@@ -55,9 +55,32 @@ The tests run against the installed package, which is what a client installs: af
 launcher's tests, and those of a closing's commits, need git.
 
 With nothing installed, from the root: `./notch status`; `./notch step ID N`, by `agent` (or `author` with `--author`),
-and with `--again` after the step is edited; `./notch close ID` on `main` after the merge, which it finds, and
+and with `--again` after the step is edited; `./notch close ID`, on the item's branch or on `main` (below), and
 `./notch close ID --again` after a correction; `./notch check`, in a container when `cmarkgfm` is missing. It never
-commits or pushes.
+fetches, commits or pushes.
+
+## How an item closes
+
+- **The agent closes an item when the author says the review is done,** in the item's own pull request, with `by` set
+  to `author`: the author's merge ratifies it. First `git fetch`; then, on the item's branch, `./notch close ID` names
+  the branch's last commit, and refuses when the card was already complete where the branch left `origin/main`.
+- **The closing is a commit of its own,** `chore: close <the capability>`, with only `state/<ID>.toml` and `pages/`,
+  signed and pushed.
+- **After the closing,** the branch takes only merges of `main` and commits that change only `pages/`: anything else
+  would come after the tree the closing attests. It is updated only by a merge, never by a rebase, "Update with
+  rebase", an amend or a force-push, which would drop the commit the closing names. On a conflict in `pages/`, merge
+  `main` locally, run `./notch render`, and commit the merge.
+- **A fix after the closing** is a `git revert` of the closing commit, then the fix, then a first `close` again. Never
+  `close --again` on a branch not yet merged: it judges only the record it leaves, not the branch's tree.
+- **An item done only after its merge** (a tag or a release, for example) closes in a closing pull request of its own:
+  on an up-to-date local `main`, `./notch close ID` finds the merge that completed the card; then
+  `git switch -c close/<slug>`, the commit, and the pull request. `--commit` names any other commit.
+- **`main` takes no direct push.** Its ruleset asks for a pull request, the check `tests`, signed commits and merge
+  commits only, and no one bypasses it; in an emergency the author turns it off, and the repository's log keeps that.
+  Squash and rebase merges are off in the repository's settings: each makes new commits, and loses the one a closing
+  names.
+- **The signature does not tell the author from the agent,** who works under the author's account: that `by` says who
+  closed is a guarantee of this process, not of git.
 
 ## Where we are
 
@@ -83,7 +106,8 @@ What is known to be wrong or missing today:
   A step that writes its tests first may leave them failing in its commit; a pull request is merged with a merge
   commit, so `git bisect start --first-parent` on `main` passes over them. If signing fails, stop and ask; never turn
   it off.
-- **An agent pushes only when the suite passes and the author says so.**
+- **An agent pushes its branch and opens the pull request when the suite passes;** it never merges, and never pushes
+  to `main`.
 - **A failing test counts only for the reason you predicted.** Before the first run, write down which tests fail and
   why; then read each failure's message against that list.
 - **A plan comes before a branch,** with a section "Contracts, boundaries and proof", and the author approves it.
