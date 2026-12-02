@@ -4,7 +4,7 @@
 
 - **Done:** N1, N2
 - **In progress:**
-  - [P2](cards/P2.md), 4 of 9 steps; next step: **5.** Run `aidd-notch check` on this roadmap in CI, with the installed package, as a client does.
+  - [P2](cards/P2.md), 5 of 9 steps; next step: **6.** Write the failing tests of `notch`: the defaults of `step` and `close`, and each refusal of `close`.
 - **Can start:** N6 (without a card)
 - **Waiting:** N3 ← P2; N4 ← N3; N5 ← N4; N7 ← N5; N8 ← N6, N7; N9 ← N8; A1 ← N9
 - **Sketches:** A2, A3, A4

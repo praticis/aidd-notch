@@ -44,6 +44,7 @@ done = { on = "2026-12-01", by = "an agent", proof = ["roadmap/build.toml", "car
 do = "Run `aidd-notch check` on this roadmap in CI, with the installed package, as a client does."
 proof = [".github/workflows/ci.yml"]
 proof_has = ["run: aidd-notch check"]
+done = { on = "2026-12-01", by = "an agent", proof = [".github/workflows/ci.yml"] }
 
 [[step]]
 do = "Write the failing tests of `notch`: the defaults of `step` and `close`, and each refusal of `close`."

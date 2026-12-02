@@ -1,5 +1,5 @@
 # The package is installed, so the tests run against what a client installs and not against the checkout's folder; then
-# the example is checked through the installed command.
+# the example and this project's own roadmap are checked through the installed command, as a client checks its own.
 name: ci
 
 on:
@@ -21,3 +21,5 @@ jobs:
         run: pytest
       - name: The example project has no finding
         run: aidd-notch --root examples/shelf check
+      - name: This project's own roadmap has no finding
+        run: aidd-notch check
