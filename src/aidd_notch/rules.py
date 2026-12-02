@@ -7,7 +7,7 @@ from __future__ import annotations
 
 from aidd_notch.marks import file_mark, mark, step_mark
 from aidd_notch.model import VERIFIERS
-from aidd_notch.state import closed, moved, progress, record
+from aidd_notch.state import closed, held, moved, progress, record
 from aidd_notch.store import CARDS, STATES, Roadmap, state_text
 
 
@@ -108,7 +108,8 @@ def ticks(name: str, card: dict, rec: dict, at: str) -> list[str]:
             continue
         k = moved(card, rec, n)
         found.append(f"{at}: step {n}: STEP MOVED: its tick fits step {k} now; a ticked step keeps its place" if k else
-                     f"{at}: step {n}: STEP CHANGED: it was edited after its tick; tick it again with `{again}`")
+                     f"{at}: step {n}: STEP CHANGED: it was edited after its tick, or it took the place of a ticked step "
+                     f"taken out; tick it again with `{again}`, or put that step back")
     return found
 
 
@@ -120,8 +121,9 @@ def state_files(rm: Roadmap) -> list[str]:
         if name not in rm.items or name not in rm.cards:
             found.append(f"{rel}: is the state of an item " + ("with no card" if name in rm.items else "that does not exist"))
             continue
-        steps = len(rm.cards[name]["step"])
-        found += [f"{rel}: done {n}: the card has no step {n}" for n in own.get("done", {}) if int(n) > steps]
+        card, rec = rm.cards[name], held(own)
+        found += [f"{rel}: done {n}: the card has no step {n}" + (f"; its tick fits step {k} now" if k else "")
+                  for n in rec["done"] if int(n) > len(card["step"]) for k in [moved(card, rec, int(n))]]
         if state_text(own) != (rm.root / rel).read_text(encoding="utf-8"):
             found.append(f"{rel}: is not in the form the tool writes it in")
     return found

@@ -11,7 +11,7 @@ from pathlib import Path
 from aidd_notch import page_check, render as renderer, rules
 from aidd_notch.marks import file_mark, mark, step_mark
 from aidd_notch.pages import FOLDER, build, markdown, stale
-from aidd_notch.state import closed, moved, progress, record, standing
+from aidd_notch.state import closed, progress, record, shifted, standing
 from aidd_notch.store import STATES, Roadmap, state_text, unwritten, write
 
 
@@ -77,6 +77,13 @@ def today() -> str:
     return datetime.date.today().isoformat()
 
 
+def unshifted(name: str, card: dict, rec: dict) -> None:
+    """Ticking again settles an edit; it is refused while a tick fits another step, which a step put before it or taken
+    out does, so that it never settles on the step that took a ticked one's place."""
+    if shift := shifted(card, rec):
+        raise Refused(f"step {shift[0]} of {name} moved to step {shift[1]}: put the step back where it was ticked")
+
+
 def step(root: Path, name: str, n: int, by: str, on: str | None = None, found_ready: bool = False,
          again: bool = False) -> list[str]:
     """Ticks step n of an item's card, with the mark of what the step says now, and writes the pages again."""
@@ -89,8 +96,8 @@ def step(root: Path, name: str, n: int, by: str, on: str | None = None, found_re
     if (str(n) in rec["done"]) != again:
         raise Refused(f"step {n} of {name} is ticked: tick it again with --again" if not again
                       else f"step {n} of {name} is not ticked: there is nothing to tick again")
-    if again and (k := moved(card, rec, n)):
-        raise Refused(f"step {n} of {name} moved to step {k}: put the step back where it was ticked")
+    if again:
+        unshifted(name, card, rec)
     own = copy.deepcopy(rm.states.get(name, {}))
     tick = {"on": on or today(), "by": by, "mark": step_mark(card["step"][n - 1])}
     own.setdefault("done", {})[str(n)] = tick | ({"found_ready": True} if found_ready else {})
@@ -118,8 +125,8 @@ def close(root: Path, name: str, by: str | None, on: str | None, commits: list[s
     card, rec = rm.cards.get(name), record(rm, name)
     if why := unclosable(name, card, rec, (by, on, commits, again)):
         raise Refused(why)
-    if again and (k := next((n for n in range(1, len(card["step"]) + 1) if moved(card, rec, n)), None)):
-        raise Refused(f"step {k} of {name} moved: put the step back where it was ticked")
+    if again:
+        unshifted(name, card, rec)
     own = copy.deepcopy(rm.states.get(name, {}))
     for n, tick in own.get("done", {}).items() if again else ():
         if int(n) <= len(card["step"]):

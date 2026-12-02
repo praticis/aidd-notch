@@ -29,10 +29,17 @@ def closed(card: dict | None, rec: dict) -> bool:
 
 def moved(card: dict, rec: dict, n: int) -> int | None:
     """The step a tick of step n now fits, when it is another: a step was put before it or taken out, so its tick is no
-    edit to settle by ticking again."""
+    edit to settle by ticking again. A tick past the last step has no step of its own to fit."""
     now = [step_mark(step) for step in card["step"]]
     kept = rec["done"].get(str(n), {}).get("mark")
-    return now.index(kept) + 1 if kept in now and kept != now[n - 1] else None
+    here = now[n - 1] if n <= len(now) else None
+    return now.index(kept) + 1 if kept in now and kept != here else None
+
+
+def shifted(card: dict, rec: dict) -> tuple[int, int] | None:
+    """The first tick that fits another step now, and that step: while one does, ticking again would settle on the step
+    that took a ticked one's place."""
+    return next(((int(n), k) for n in sorted(rec["done"], key=int) if (k := moved(card, rec, int(n)))), None)
 
 
 def states(rm: Roadmap) -> dict[str, tuple[str, list[str]]]:

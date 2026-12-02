@@ -169,6 +169,44 @@ def test_what_the_state_does_not_allow_is_refused(project, capsys, commands, why
     assert code == 2 and why in out, out
 
 
+B1_STEP_1 = ('[[step]]\ndo = "Create the `src/` folder and the pipeline that runs the tests on every push."\n'
+             'proof = ["ci/pipeline.yml"]\nproof_has = ["pytest"]\n\n')
+B2_STEP_1 = ('[[step]]\ndo = "Model the book: title, author, shelf number and whether it is on the shelf."\n'
+             'proof = ["src/books/model.py"]\nproof_has = ["class Book"]\n\n')
+SHIFTED = [
+    ("a step again, after a ticked step before it was taken out", "cards/B2.toml", B2_STEP_1,
+     ("step", "B2", "1", "--again", "--by", "agent"), "step 2 of B2 moved to step 1"),
+    ("a closing again, after a ticked step was taken out", "cards/B1.toml", B1_STEP_1,
+     ("close", "B1", "--again"), "step 2 of B1 moved to step 1"),
+]
+
+
+@pytest.mark.parametrize("rel, gone, args, why", [case[1:] for case in SHIFTED], ids=[case[0] for case in SHIFTED])
+def test_a_ticked_step_taken_out_shifts_the_ticks_after_it_and_is_not_ticked_again(project, capsys, rel, gone, args,
+                                                                                   why):
+    swap(project, rel, gone, "")
+    before = written(project)
+    code, out = ask(project, capsys, *args)
+    assert code == 2 and why in out, out
+    assert written(project) == before
+    out = ask(project, capsys, "check")[1]
+    assert "step 1: STEP CHANGED: it was edited after its tick, or it took the place of a ticked step taken out" in out
+
+
+def test_a_closing_again_keeps_a_record_of_a_step_the_card_does_not_have(project, capsys):
+    put(project, "state/B1.toml", B1_STATE.replace('\n\n[closed]',
+                                                   '\n3 = { on = "2026-11-17", by = "agent", mark = "00000000" }\n\n[closed]'))
+    assert ask(project, capsys, "close", "B1", "--again")[0] == 0
+    assert state(project, "B1")["done"]["3"]["mark"] == "00000000"
+    assert "state/B1.toml: done 3: the card has no step 3" in ask(project, capsys, "check")[1]
+
+
+def test_a_record_past_the_last_step_that_fits_another_step_says_where(project, capsys):
+    swap(project, "cards/B1.toml", B1_STEP_1, "")
+    out = ask(project, capsys, "check")[1]
+    assert "state/B1.toml: done 2: the card has no step 2; its tick fits step 1 now" in out, out
+
+
 def test_a_closing_on_open_steps_is_a_finding(project, capsys):
     put(project, "state/B3.toml", '[done]\n1 = { on = "2026-12-01", by = "agent", mark = "d91954a3" }\n\n[closed]\n'
                                   'on = "2026-12-01"\nby = "author"\nitem_mark = "6b14745d"\ncommits = ["shelf@1234567"]\n')
