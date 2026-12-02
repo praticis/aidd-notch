@@ -27,6 +27,7 @@ done = { on = "2026-12-01", by = "an agent", proof = ["tests/test_state.py"] }
 do = "Add the state's spec to `model.py`: `done.N` with `on`, `by`, `mark`; `closed` with `on`, `by`, `item_mark`, `commits`; `by` is one word."
 proof = ["src/aidd_notch/model.py"]
 proof_has = ["STATE", "\"who\""]
+done = { on = "2026-12-01", by = "an agent", proof = ["src/aidd_notch/model.py"] }
 
 [[step]]
 do = "Add the mark of a step to `marks.py`: its `do`, `proof` and `proof_has`, as the item's mark is made."

@@ -4,7 +4,7 @@
 
 - **Done:** P2, N1, N2
 - **In progress:**
-  - [N3](cards/N3.md), 1 of 9 steps; next step: **2.** Add the state's spec to `model.py`: `done.N` with `on`, `by`, `mark`; `closed` with `on`, `by`, `item_mark`, `commits`; `by` is one word.
+  - [N3](cards/N3.md), 2 of 9 steps; next step: **3.** Add the mark of a step to `marks.py`: its `do`, `proof` and `proof_has`, as the item's mark is made.
 - **Can start:** N6 (without a card)
 - **Waiting:** N4 ← N3; N5 ← N4; N7 ← N5; N8 ← N6, N7; N9 ← N8; A1 ← N9
 - **Sketches:** A2, A3, A4
