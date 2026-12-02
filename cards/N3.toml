@@ -39,6 +39,7 @@ done = { on = "2026-12-02", by = "an agent", proof = ["src/aidd_notch/marks.py"]
 do = "Read the state in `store.py` and write it in one form; refuse a record out of its form, or a text that does not read back the same."
 proof = ["src/aidd_notch/store.py"]
 proof_has = ["def state_text"]
+done = { on = "2026-12-02", by = "an agent", proof = ["src/aidd_notch/store.py"] }
 
 [[step]]
 do = "Move `step` and `close` to the state file in `ops.py`, with `--again` for both in `cli.py`; `notch` reads the state and ticks by `agent`."
