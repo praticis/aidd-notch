@@ -79,7 +79,15 @@ What is known to be wrong or missing today:
 
 - **Everything is in English:** code, commits, pull requests and docs.
 - **No real name** of a client, a company or a private project, in the examples too. An example is made up.
-- **Commits:** a one-line conventional subject that names the capability, with no body and no attribution trailer; signed.
+- **Commits:** a one-line conventional subject that names the capability, never an item's id, with no body and no
+  attribution trailer; signed. A pull request's title follows the same rule.
+- **One commit for each step of a card,** made when the step is ticked: that step's work and its tick, nothing else.
+  A step that writes its tests first may leave them failing in its commit; a pull request is merged with a merge
+  commit, so `git bisect start --first-parent` on `main` passes over them. If signing fails, stop and ask; never turn
+  it off.
+- **An agent pushes only when the suite passes and the author says so.**
+- **A failing test counts only for the reason you predicted.** Before the first run, write down which tests fail and
+  why; then read each failure's message against that list.
 - **A plan comes before a branch,** with a section "Contracts, boundaries and proof", and the author approves it.
 - **Code shape:** complexity at most 9 per function, and at most 370 lines in each file of code.
 - **Comments say only why.** No reference to a plan, a decision or a step.
