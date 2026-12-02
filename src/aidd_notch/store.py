@@ -1,17 +1,29 @@
 """The data on disk: the map, each family's items, the execution cards and the state of each item, read from TOML, and
-the state written back in one form. TOML is the only source, and nothing here reads Markdown."""
+the state written back in one form, under the project's lock. TOML is the only source, and nothing here reads
+Markdown."""
 from __future__ import annotations
 
+import contextlib
 import copy
 import json
 import os
 import re
+import socket
+import time
 import tomllib
+from collections.abc import Iterator
 from pathlib import Path
 
 from aidd_notch.model import CARD, CLOSING, FAMILY, FORMS, ITEM, LEFT, MAP, READ, STATE, STEP, TICK, fits, shape
 
 MAP_FILE, ITEMS, CARDS, STATES = "roadmap/map.toml", "roadmap", "cards", "state"
+# The lock a write holds from its first read to its last page: at the project's root, out of the folders `render`
+# deletes, and kept out of git. `WAIT` is read when a write starts.
+LOCK, WAIT = ".aidd-notch.lock", 5.0
+
+
+class Refused(Exception):
+    """What was asked cannot be done on the project as it is."""
 
 
 class Roadmap:
@@ -146,3 +158,46 @@ def write(path: Path, content: str) -> None:
     partial = path.with_name(path.name + ".partial")
     partial.write_text(content, encoding="utf-8", newline="\n")
     os.replace(partial, path)
+
+
+@contextlib.contextmanager
+def locked(root: Path) -> Iterator[None]:
+    """Holds the project's lock while a write runs, and releases it on any way out but a killed process. Two writes at
+    once would each read the state before the other wrote it, and one tick would be lost."""
+    path = root / LOCK
+    mine = f"pid {os.getpid()} on {socket.gethostname()}, {time.strftime('%Y-%m-%d %H:%M:%S')}, {time.monotonic_ns()}\n"
+    take(path, mine)
+    try:
+        yield
+    finally:
+        with contextlib.suppress(OSError):
+            if path.read_text(encoding="utf-8") == mine:
+                path.unlink()
+
+
+def take(path: Path, mine: str) -> None:
+    """Creates the lock with `O_EXCL`, or waits for the write that holds it, then refuses. It never breaks a lock: only a
+    person can tell a slow write from a killed one."""
+    end = time.monotonic() + WAIT
+    while True:
+        try:
+            handle = os.open(path, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o644)
+        except FileExistsError:
+            if time.monotonic() >= end:
+                raise Refused(held(path)) from None
+            time.sleep(0.05)
+            continue
+        except OSError as why:
+            raise Refused(f"the lock {LOCK} cannot be taken: {why.strerror}") from None
+        with os.fdopen(handle, "w", encoding="utf-8") as out:
+            out.write(mine)
+        return
+
+
+def held(path: Path) -> str:
+    try:
+        age, who = time.time() - path.stat().st_mtime, path.read_text(encoding="utf-8").strip()
+    except OSError:
+        age, who = 0.0, "gone since"
+    return (f"another write holds {LOCK} ({who}; {age:.0f} s old): wait for it, or, if no write is running, a killed "
+            f"command left it: delete it")

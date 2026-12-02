@@ -11,11 +11,7 @@ from aidd_notch import page_check, render as renderer, rules
 from aidd_notch.marks import file_mark, mark, step_mark
 from aidd_notch.pages import FOLDER, build, markdown, stale
 from aidd_notch.state import progress, record, shifted, standing
-from aidd_notch.store import STATES, Roadmap, formed, state_text, unwritten, write
-
-
-class Refused(Exception):
-    """What was asked cannot be done on the project as it is."""
+from aidd_notch.store import STATES, Refused, Roadmap, formed, locked, state_text, unwritten, write
 
 
 def sound(root: Path) -> Roadmap:
@@ -46,7 +42,13 @@ def status(root: Path) -> list[str]:
 
 
 def render(root: Path) -> int:
-    """Writes every page again from the data; how many."""
+    """Writes every page again from the data, under the lock; how many."""
+    with locked(root):
+        return write_pages(root)
+
+
+def write_pages(root: Path) -> int:
+    """The pages written again, by a write that already holds the lock."""
     rm = sound(root)
     pages = build(rm)
     shutil.rmtree(root / FOLDER, ignore_errors=True)
@@ -69,7 +71,7 @@ def save(root: Path, name: str, state: dict) -> None:
     if why := unwritten(state, rel):
         raise Refused(f"the state of {name} would not be written: {why}")
     write(root / rel, state_text(state))
-    render(root)
+    write_pages(root)
 
 
 def today() -> str:
@@ -87,22 +89,23 @@ def unshifted(name: str, card: dict | None, rec: dict) -> str | None:
 def step(root: Path, name: str, n: int, by: str, on: str | None = None, found_ready: bool = False,
          again: bool = False) -> list[str]:
     """Ticks step n of an item's card, with the mark of what the step says now, and writes the pages again."""
-    rm = sound(root)
-    card, rec = rm.cards.get(name), record(rm, name)
-    if card is None or not 1 <= n <= len(card["step"]):
-        raise Refused(f"there is no step {n} in a card of {name}")
-    if "closed" in rec:
-        raise Refused(f"{name} is closed: a step of a closed item is not ticked")
-    if (str(n) in rec["done"]) != again:
-        raise Refused(f"step {n} of {name} is ticked: tick it again with --again" if not again
-                      else f"step {n} of {name} is not ticked: there is nothing to tick again")
-    if again and (why := unshifted(name, card, rec)):
-        raise Refused(why)
-    own = formed(rm.states.get(name, {}))
-    tick = {"on": today() if on is None else on, "by": by, "mark": step_mark(card["step"][n - 1])}
-    own.setdefault("done", {})[str(n)] = tick | ({"found_ready": True} if found_ready else {})
-    save(root, name, own)
-    return card["step"][n - 1]["proof"]
+    with locked(root):
+        rm = sound(root)
+        card, rec = rm.cards.get(name), record(rm, name)
+        if card is None or not 1 <= n <= len(card["step"]):
+            raise Refused(f"there is no step {n} in a card of {name}")
+        if "closed" in rec:
+            raise Refused(f"{name} is closed: a step of a closed item is not ticked")
+        if (str(n) in rec["done"]) != again:
+            raise Refused(f"step {n} of {name} is ticked: tick it again with --again" if not again
+                          else f"step {n} of {name} is not ticked: there is nothing to tick again")
+        if again and (why := unshifted(name, card, rec)):
+            raise Refused(why)
+        own = formed(rm.states.get(name, {}))
+        tick = {"on": today() if on is None else on, "by": by, "mark": step_mark(card["step"][n - 1])}
+        own.setdefault("done", {})[str(n)] = tick | ({"found_ready": True} if found_ready else {})
+        save(root, name, own)
+        return card["step"][n - 1]["proof"]
 
 
 def unclosable(name: str, card: dict | None, rec: dict, asked: tuple) -> str | None:
@@ -125,15 +128,16 @@ def unclosable(name: str, card: dict | None, rec: dict, asked: tuple) -> str | N
 def close(root: Path, name: str, by: str | None, on: str | None, commits: list[str], again: bool = False) -> None:
     """Closes an item whose card has every step ticked. Closing again records the item and its steps as they are now,
     and keeps when and by whom it was closed, and its commits unless new ones are given."""
-    rm = sound(root)
-    card, rec = rm.cards.get(name), record(rm, name)
-    if why := unclosable(name, card, rec, (by, on, commits, again)):
-        raise Refused(why)
-    own = formed(rm.states.get(name, {}))
-    for n, tick in own.get("done", {}).items() if again else ():
-        if int(n) <= len(card["step"]):
-            tick["mark"] = step_mark(card["step"][int(n) - 1])
-    kept = rec["closed"] if again else {"on": today() if on is None else on, "by": by}
-    own["closed"] = {"on": kept["on"], "by": kept["by"], "item_mark": mark(rm.items[name]),
-                     "commits": commits or kept["commits"]}
-    save(root, name, own)
+    with locked(root):
+        rm = sound(root)
+        card, rec = rm.cards.get(name), record(rm, name)
+        if why := unclosable(name, card, rec, (by, on, commits, again)):
+            raise Refused(why)
+        own = formed(rm.states.get(name, {}))
+        for n, tick in own.get("done", {}).items() if again else ():
+            if int(n) <= len(card["step"]):
+                tick["mark"] = step_mark(card["step"][int(n) - 1])
+        kept = rec["closed"] if again else {"on": today() if on is None else on, "by": by}
+        own["closed"] = {"on": kept["on"], "by": kept["by"], "item_mark": mark(rm.items[name]),
+                         "commits": commits or kept["commits"]}
+        save(root, name, own)

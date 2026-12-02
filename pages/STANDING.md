@@ -4,7 +4,7 @@
 
 - **Done:** P2, N1, N2, N3
 - **In progress:**
-  - [N4](cards/N4.md), 1 of 7 steps; next step: **2.** In `store.py`, take a lock file with `O_EXCL` from a write's first read to its last page; wait 5 s at most, and release it unless killed.
+  - [N4](cards/N4.md), 2 of 7 steps; next step: **3.** In `ops.py`, judge the change in memory with the item's rules and write only when they find nothing; a first `close` judges the open item.
 - **Can start:** N6 (without a card)
 - **Waiting:** N5 ← N4; N7 ← N5; N8 ← N6, N7; N9 ← N8; A1 ← N9
 - **Sketches:** A2, A3, A4
