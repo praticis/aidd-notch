@@ -4,7 +4,7 @@
 
 - **Done:** N1, N2
 - **In progress:**
-  - [P2](cards/P2.md), 1 of 9 steps; next step: **2.** Write the test, failing first on planted texts: no file of the roadmap, the cards or the pages names the private folder, and no path leaves the root.
+  - [P2](cards/P2.md), 2 of 9 steps; next step: **3.** Rewrite the map's `about` and the family's, drop the comments on limits, and rewrite N9 for the released tool and the card with `AGENTS.md`.
 - **Can start:** N3 (with a card), N6 (without a card)
 - **Waiting:** N4 ← N3; N5 ← N4; N7 ← N5; N8 ← N6, N7; N9 ← N8; A1 ← N9
 - **Sketches:** A2, A3, A4

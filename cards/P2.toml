@@ -26,6 +26,7 @@ done = { on = "2026-12-01", by = "an agent", proof = ["cards/N2.toml", "roadmap/
 do = "Write the test, failing first on planted texts: no file of the roadmap, the cards or the pages names the private folder, and no path leaves the root."
 proof = ["tests/test_own_roadmap.py"]
 proof_has = ["def test_"]
+done = { on = "2026-12-01", by = "an agent", proof = ["tests/test_own_roadmap.py"] }
 
 [[step]]
 do = "Rewrite the map's `about` and the family's, drop the comments on limits, and rewrite N9 for the released tool and the card with `AGENTS.md`."
