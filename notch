@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """This checkout's aidd-notch, with no install, on the roadmap of its folder: `./notch status`, `check`, `render`,
 `marks`; `./notch step ID N [--author]`, by `agent` or `author`; `./notch close ID`, by `author`, with the last commit
-of the item's branch, or on `main` with the merge that completed the card; `./notch close ID --again`, as given. A
-`--by` or a `--commit` given wins. It never fetches, commits or pushes."""
+of the item's branch, once it holds the tip of `origin/main`, unless the card is complete, or the item closed, there,
+or on `main` with the merge that completed the card; `./notch close ID --again`, as given. A `--by` or a `--commit`
+given wins. It never fetches, commits or pushes."""
 import importlib.util
 import subprocess
 import sys
@@ -11,8 +12,11 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
 sys.path.insert(0, str(ROOT / "src"))
-from aidd_notch import cli, state  # noqa: E402
+from aidd_notch import cli, pages, state, store  # noqa: E402
 from aidd_notch.ops import Refused  # noqa: E402
+
+# What the tool keeps and draws: a fix to a closing changes something outside it.
+OWN = [f":(exclude){folder}" for folder in (store.STATES, pages.FOLDER, store.CARDS, store.ITEMS)]
 
 
 def git(*args: str) -> str:
@@ -27,12 +31,36 @@ def shown(ref: str, path: str) -> dict | None:
     return tomllib.loads(out.stdout) if out.returncode == 0 else None
 
 
+def recorded(ref: str, name: str) -> dict:
+    return state.held(shown(ref, f"state/{name}.toml") or {})
+
+
+def reopened(ref: str, name: str) -> bool:
+    """Whether the item, open at `ref`, was closed at a commit before it on its first parents, a merge too: its fix is
+    in a later commit, which only the author can name. `rev-list` lists each commit that changed the state against its
+    first parent, and reads none of the settings and attributes that change what `log` shows."""
+    return "closed" not in recorded(ref, name) and any(
+        "closed" in recorded(commit, name)
+        for commit in git("rev-list", "--first-parent", ref, "--", f"state/{name}.toml").split())
+
+
+def kept(base: str, name: str) -> bool:
+    """Whether the card at `HEAD` asks what it asked when the item closed at `base`: the same steps, and the item as
+    it was closed. Its other marks may move on, since a card opened again must have them current."""
+    then, now = (shown(ref, f"cards/{name}.toml") or {} for ref in (base, "HEAD"))
+    shut = recorded(base, name).get("closed", {})
+    return bool(shut) and then.get("step") == now.get("step") and now.get("item_mark") == shut.get("item_mark")
+
+
 def complete(ref: str, name: str) -> bool:
-    card = shown(ref, f"cards/{name}.toml")
+    """Whether the card, as `HEAD` has it, was complete at `ref`, or the item closed there: a card grown after a merge
+    is judged by its new steps, and a closed item stays closed."""
+    card = shown("HEAD", f"cards/{name}.toml")
     if card is None:
         return False
-    done, steps = state.progress(card, state.held(shown(ref, f"state/{name}.toml") or {}))
-    return done == steps
+    rec = recorded(ref, name)
+    done, steps = state.progress(card, rec)
+    return "closed" in rec or done == steps
 
 
 def known(ref: str) -> bool:
@@ -40,13 +68,29 @@ def known(ref: str) -> bool:
                           capture_output=True).returncode == 0
 
 
+def unheld(name: str) -> list[str]:
+    """The proofs of the card at `HEAD` that `HEAD` does not hold as the disk has them, by the blob `git add` would
+    store, with the user's filters and line ends: a clean `status` misses a file a user's settings have git ignore, or
+    one marked unchanged, and the commit named would lack what the closing judged."""
+    card = shown("HEAD", f"cards/{name}.toml") or {}
+    paths = sorted({path for step in card.get("step", []) for path in step.get("proof", [])})
+    return [path for path in paths if (ROOT / path).is_file() and not (
+        known(f"HEAD:{path}") and git("hash-object", "--path", path, path) == git("rev-parse", f"HEAD:{path}"))]
+
+
 def closing(name: str) -> str:
-    """The commit a closing names: on the item's branch, its last commit, unless the card was already complete where
-    the branch left `origin/main`, as the last fetch knows it; on `main`, the merge that completed the card."""
-    if git("status", "--porcelain"):
+    """The commit a closing names: on the item's branch, its last commit, unless `left()` refuses the branch; on
+    `main`, the merge that completed the card."""
+    # A user's `status.showUntrackedFiles=no` would hide a proof never added: the commit named would lack it.
+    if git("status", "--porcelain", "--untracked-files=all"):
         raise Refused("the tree has changes: commit or drop them first")
     if not complete("HEAD", name):
         raise Refused(f"{name}'s card at HEAD has a step not ticked")
+    if "closed" in recorded("HEAD", name):
+        raise Refused(f"{name} is closed: a fix takes the closing out first; `close --again` records only an edit")
+    if hidden := unheld(name):
+        raise Refused(f"HEAD does not hold {', '.join(hidden)} as the disk has it: "
+                      "commit it, or see what git hides or converts")
     here = git("branch", "--show-current")
     if here == "main":
         return merge(name)
@@ -54,16 +98,39 @@ def closing(name: str) -> str:
         raise Refused("HEAD is detached: switch to the item's branch first")
     if not known("refs/remotes/origin/main"):
         raise Refused("there is no origin/main: fetch first")
-    if complete(git("merge-base", "HEAD", "refs/remotes/origin/main"), name):
-        raise Refused(f"{name}'s card was complete where this branch left origin/main: close it on `main`, "
-                      "or give --commit")
+    left(name)
     return git("rev-parse", "HEAD")
 
 
+def left(name: str) -> None:
+    """Refuses a branch that does not hold the tip of `origin/main`, as the last fetch knows it, so the commit a closing
+    names has all the work `origin/main` has; then a branch whose card, as `HEAD` has it, was complete, or the item
+    closed, at that tip, or whose item `origin/main` closed and opened again. A branch cut from a closing, that asks
+    what the closing attested and changes a file outside the folders the tool keeps and draws, is a fix to it: once it
+    takes the closing out, it closes again."""
+    tip = git("rev-parse", "refs/remotes/origin/main")
+    if git("merge-base", "HEAD", tip) != tip:
+        raise Refused(f"this branch does not hold origin/main's tip: merge origin/main first, then close {name}")
+    shut = "closed" in recorded(tip, name)
+    # A user's `GIT_LITERAL_PATHSPECS` would read the exclusions as paths, and take the tool's own folders for a fix.
+    fix = kept(tip, name) and bool(git("--no-literal-pathspecs", "diff", "--name-only", tip, "HEAD", "--", ".", *OWN))
+    if complete(tip, name) and not fix:
+        raise Refused(f"{name}'s card was complete where this branch left origin/main: " + (
+            "a fix is a branch cut after the closing, which takes it out and changes a file the tool does not keep; "
+            "more work is a new item" if shut else "close it on `main`, or give --commit"))
+    if reopened(tip, name):
+        raise Refused(f"{name} was closed on origin/main and opened again: ask the author for --commit, or a new item")
+
+
 def merge(name: str) -> str:
-    """The merge after which the card is complete, by the first parents of `main`, so a later merge does not move it."""
+    """The merge after which the card, as `HEAD` has it, is complete, by the first parents of `main`, so a later merge
+    does not move it."""
+    if reopened("HEAD", name):
+        raise Refused(f"{name} was closed before and opened again: ask the author for --commit, or a new item")
     # The root commit has no parent to read, so the walk always stops.
-    commit = next(c for c in git("rev-list", "--first-parent", "HEAD").split() if not complete(f"{c}^1", name))
+    for commit in git("rev-list", "--first-parent", "HEAD").split():
+        if not complete(f"{commit}^1", name):
+            break
     if len(git("rev-list", "--parents", "-n", "1", commit).split()) != 3:
         raise Refused(f"{commit[:7]} completed the card and is not a merge: give --commit")
     return commit
