@@ -3,7 +3,7 @@
 `marks`; `./notch step ID N [--author]`, by `agent` or `author`; `./notch close ID`, by `author`, with the last commit
 of the item's branch, once it holds the tip of `origin/main`, unless the card is complete, or the item closed, there,
 or on `main` with the merge that completed the card; `./notch close ID --again`, as given. A `--by` or a `--commit`
-given wins. It never fetches, commits or pushes."""
+given wins. It never fetches, commits or pushes; in a partial clone, git fetches the objects it reads."""
 import importlib.util
 import subprocess
 import sys

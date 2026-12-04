@@ -58,7 +58,7 @@ launcher's tests, and those of a closing's commits, need git.
 With nothing installed, from the root: `./notch status`; `./notch step ID N`, by `agent` (or `author` with `--author`),
 and with `--again` after the step is edited; `./notch close ID`, on the item's branch or on `main` (below), and
 `./notch close ID --again` after a correction; `./notch check`, in a container when `cmarkgfm` is missing. It never
-fetches, commits or pushes.
+fetches, commits or pushes; in a partial clone, git fetches the objects it reads.
 
 ## How an item closes
 
@@ -121,8 +121,7 @@ What is known to be wrong or missing today:
 - `./notch close` holds only a card's proofs to the disk, and trusts what git stores: work outside them that git
   ignores, or a user's `clean` filter that drops a proof's term, leaves the commit it names without it; after an early
   merge, a fix merged before its closing, with no step or by a step rewritten, is in no closing;
-- in a partial clone, git fetches the objects `./notch close` reads, and offline it may close an item opened again on
-  `main`;
+- in a partial clone, git fetches the objects `./notch close` reads, and offline it may close what it should refuse;
 - the renderer keeps memory at every call.
 
 ## For contributors (people or agents)
