@@ -279,6 +279,22 @@ def grown_twice(root):
     git(root, "switch", "-q", "two")
 
 
+def proof_gone(root):
+    """A proof taken out of the disk and of `HEAD`: the package, not the launcher, says it is missing."""
+    detached(root)
+    git(root, "switch", "-q", "work")
+    git(root, "rm", "-q", "src/books/test_api.py")
+    git(root, "commit", "-q", "-m", "drop a proof")
+
+
+def fixed_unstepped(root):
+    """After an early merge, a second pull request of the item with a fix and no step."""
+    merged(root, "B2:3", "B2:4")
+    fetched(root)
+    git(root, "switch", "-q", "-c", "again")
+    commit(root, "fix.txt", "the fix\n", "fix")
+
+
 BASE, BEHIND, HIDDEN = "left origin/main: ", "origin/main's tip: merge origin/main first", "as the disk has it"
 OPEN, SHUT = "close it on `main`", "a fix is a branch cut after the closing"
 
@@ -288,11 +304,13 @@ OPEN, SHUT = "close it on `main`", "a fix is a branch cut after the closing"
     (fixed_apart, "opened again"), (converted_apart, "opened again"), (grown_apart, "opened again"),
     (grown_after_reopening, "opened again"), (grown_after_closing, BEHIND), (closed_elsewhere, BEHIND),
     (grown_twice, BEHIND), (proof_ignored, HIDDEN), (proof_unchanged, HIDDEN),
+    (proof_gone, "does not exist"), (fixed_unstepped, BASE + OPEN), (reopened_apart, "opened again"),
 ], ids=["a branch squashed into main", "a local main behind", "a dirty branch", "a merge reverted on main",
         "a fix merged after a reopening", "a fix merged after a reopening, under a textconv",
         "a card grown after a reopening", "a branch grown after a reopening", "a card grown after its closing",
         "an item another branch closed", "two pull requests grown together", "a proof git ignores",
-        "a proof marked unchanged"])
+        "a proof marked unchanged", "a proof gone from disk and HEAD",
+        "a fix with no step after an early merge", "a reopening merged alone"])
 def test_close_refuses(repo, setup, why):
     setup(repo)
     done = notch(repo, "close", "B2")

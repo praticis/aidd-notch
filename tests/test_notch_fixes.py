@@ -6,7 +6,7 @@ import re
 import pytest
 from conftest import git, notch, state, swap
 from test_notch import fetched
-from test_notch_routes import BASE, BEHIND, SHUT, changed, closed_on_main, commit, grow, reopen, ticked
+from test_notch_routes import BASE, BEHIND, HIDDEN, SHUT, changed, closed_on_main, commit, grow, reopen, ticked
 
 
 def reopened_only(root):
@@ -182,4 +182,15 @@ def test_close_refuses_what_is_not_a_fix(repo, setup, why):
     setup(repo)
     done = notch(repo, "close", "B2")
     assert done.returncode == 2 and why in done.stderr, done.stderr
+    assert "closed" not in state(repo, "B2")
+
+
+def test_close_refuses_a_fix_whose_proof_git_hides(repo):
+    """A fix to a proof of a step before the last, marked `assume-unchanged`: `status` is clean, and `HEAD` lacks it."""
+    fix_after_closing(repo)
+    git(repo, "update-index", "--assume-unchanged", "src/books/api.py")
+    api = repo / "src" / "books" / "api.py"
+    api.write_text(api.read_text(encoding="utf-8") + "def withdraw_fixed():\n    pass\n", encoding="utf-8")
+    done = notch(repo, "close", "B2")
+    assert done.returncode == 2 and HIDDEN in done.stderr, done.stderr
     assert "closed" not in state(repo, "B2")
