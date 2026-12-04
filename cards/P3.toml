@@ -1,5 +1,5 @@
 item = "P3"
-item_mark = "d4785c82"
+item_mark = "19cb9f59"
 executes = "a strong model, alone; the author approves the plan before a branch"
 repos = ["aidd-notch"]
 ordered = true
@@ -7,11 +7,13 @@ do_not = [
   "Do not change `src/`, the format or the CI: the flow changes in `notch`, its tests and the docs.",
   "Do not let `notch` fetch, push or commit: it reads `origin/main` as the last fetch left it.",
   "Do not change a test's expected value but the refusal off `main`, which now says where the card was complete.",
-  "Do not close this item before the author has set the ruleset and said that the review is done.",
+  "Do not close this item before the author has set the ruleset and said that the review is done, and the independent review is done or waived by name.",
+  "Do not change steps 1 to 4 or their ticks: the card grows at its end.",
 ]
 stop_if = [
   "the ruleset blocks a pull request that holds to it",
-  "after a fetch, a branch already merged cannot be told from an open one by its base on `origin/main`",
+  "on a route `AGENTS.md` gives, `close` cites a commit without the item's work on `origin/main`, or a `HEAD` whose work it holds by a merge, a squash or a rebase",
+  "after a fetch and a merge of `origin/main`, this checkout's launcher refuses to close this very card on its own branch",
 ]
 
 [[step]]
@@ -33,3 +35,23 @@ proof_has = ["closing pull request", "git revert", "ruleset"]
 do = "Say in `README.md`, for any project, what `commits` names, and that nothing verifies `by`."
 proof = ["README.md"]
 proof_has = ["whose tree"]
+
+[[step]]
+do = "Write the failing tests first, in `tests/test_notch_routes.py` and `tests/test_notch_fixes.py`: a card grown after a merge, a squash, a reopened item, a fix."
+proof = ["tests/test_notch_routes.py", "tests/test_notch_fixes.py"]
+proof_has = ["grown", "opened again", "not a fix"]
+
+[[step]]
+do = "In `notch`, read the card at `HEAD`, count a closed item as complete, ask for `origin/main`'s tip, take a fix to a closing, refuse one closed and opened again."
+proof = ["notch"]
+proof_has = ["origin/main's tip", "opened again"]
+
+[[step]]
+do = "Say in `AGENTS.md` when a pull request is ready, what follows an early merge, how to reopen a closed item, and the ruleset as set."
+proof = ["AGENTS.md"]
+proof_has = ["draft", "early merge", "the blank line above them"]
+
+[[step]]
+do = "Say in the README that a closing on the item's branch names the branch's last commit before the closing, and that a fix takes the closing out."
+proof = ["README.md"]
+proof_has = ["before the closing", "takes the closing out"]

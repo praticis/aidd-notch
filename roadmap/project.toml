@@ -21,11 +21,11 @@ not_to_do = "change the tool's code or the format: what this roadmap lacks becom
 id = "P3"
 title = "The closing in the item's own pull request"
 done_when = [
-  "on the item's branch, `./notch close ID` cites `HEAD`, and refuses when the card was complete where the branch left `origin/main`",
-  "on `main`, `./notch close ID` still takes the merge that completed the card, for an item done only after its merge",
-  "`AGENTS.md` says who closes and when, what may follow a closing, and that a fix after it reverts it",
+  "on the item's branch, `./notch close ID` cites `HEAD` once it holds `origin/main`'s tip, and refuses a card complete, or an item closed, there, but for a fix",
+  "on `main`, `./notch close ID` takes the merge that completed the card as `HEAD` has it; anywhere, it refuses an item closed at `HEAD`, or reopened on `main`",
+  "`AGENTS.md` says who closes and when, what may follow a closing, that a fix after it takes it out, and when a pull request is ready",
   "the README says, for any project, what `commits` names and that nothing verifies `by`",
-  "`main` takes no direct push: a ruleset asks for a pull request, the check `tests`, signed commits and merge commits only",
+  "`main` takes no direct push: a ruleset asks for a pull request, the check `tests` on a branch up to date with `main`, signed commits and merge commits only",
   "this item closes in its own pull request",
 ]
 verified_by = "author"

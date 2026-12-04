@@ -81,7 +81,8 @@ written and not started). Its `pages/` folder holds what `render` generates. In 
 - Marks alone cannot tell some changes from an edit: a step moved and edited at once, and a ticked step taken out with
   no tick after it, whose place the next step takes. Read the step again before `--again`.
 - `close ID --again` settles a correction: it keeps when and by whom the item was done, and its commits unless new
-  ones are given; git records who settled it. Work done after closing is a new item.
+  ones are given; git records who settled it. Work done after closing is a new item; a fix to what a closing
+  attested takes the closing out first, then closes again.
 - No command removes a record: delete a tick's line, or the closing's lines from `[closed]` down with the blank line
   above them, or the file when no record is left, or bring the file back from git; `check` holds the rest to the
   tool's form.
@@ -93,8 +94,9 @@ written and not started). Its `pages/` folder holds what `render` generates. In 
   than one repository, the commit's repository cannot be reached, and the closing is refused, never passed. `check`
   never runs git.
 - `commits` names the commit whose tree holds the work the closing attests. When an item closes in its own pull
-  request, that is the branch's last commit, which a merge commit keeps in the history; when it closes after the merge,
-  that is the merge. A pull request squashed or rebased makes new commits, so its item closes after the merge.
+  request, that is the branch's last commit before the closing, which a merge commit keeps in the history; when it
+  closes after the merge, that is the merge. A pull request squashed or rebased makes new commits, so its item closes
+  after the merge.
 - `by` is what whoever runs `step` or `close` declares, and nothing verifies it: a signature on the commit names a key,
   not who ran the command.
 - A closed item's proof is not opened again: a closing with a proof missing is refused, and the files may move on
