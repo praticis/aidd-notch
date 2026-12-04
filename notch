@@ -111,15 +111,16 @@ def left(name: str) -> None:
     tip = git("rev-parse", "refs/remotes/origin/main")
     if git("merge-base", "HEAD", tip) != tip:
         raise Refused(f"this branch does not hold origin/main's tip: merge origin/main first, then close {name}")
+    if reopened(tip, name):
+        raise Refused(f"{name} was closed on origin/main and opened again: ask the author for --commit, or a new item")
     shut = "closed" in recorded(tip, name)
     # A user's `GIT_LITERAL_PATHSPECS` would read the exclusions as paths, and take the tool's own folders for a fix.
     fix = kept(tip, name) and bool(git("--no-literal-pathspecs", "diff", "--name-only", tip, "HEAD", "--", ".", *OWN))
     if complete(tip, name) and not fix:
         raise Refused(f"{name}'s card was complete where this branch left origin/main: " + (
             "a fix is a branch cut after the closing, which takes it out and changes a file the tool does not keep; "
-            "more work is a new item" if shut else "close it on `main`, or give --commit"))
-    if reopened(tip, name):
-        raise Refused(f"{name} was closed on origin/main and opened again: ask the author for --commit, or a new item")
+            "more work is a new item" if shut else "close it on `main`; after an early merge, a fix is a step its "
+            "card grows by; ask the author for --commit"))
 
 
 def merge(name: str) -> str:
@@ -132,7 +133,7 @@ def merge(name: str) -> str:
         if not complete(f"{commit}^1", name):
             break
     if len(git("rev-list", "--parents", "-n", "1", commit).split()) != 3:
-        raise Refused(f"{commit[:7]} completed the card and is not a merge: give --commit")
+        raise Refused(f"{commit[:7]} completed the card and is not a merge: ask the author for --commit")
     return commit
 
 

@@ -316,3 +316,24 @@ def test_close_refuses(repo, setup, why):
     done = notch(repo, "close", "B2")
     assert done.returncode == 2 and why in done.stderr, done.stderr
     assert "closed" not in state(repo, "B2")
+
+
+def fixed_after_a_reopening(root):
+    """A closing taken out by a pull request merged alone, and a fix cut after it."""
+    reopened_apart(root)
+    fetched(root)
+    git(root, "switch", "-q", "-c", "fix")
+    commit(root, "fix.txt", "the fix\n", "fix")
+
+
+@pytest.mark.parametrize(("setup", "why"), [
+    (fixed_unstepped, "a fix is a step its card grows by"),
+    (fixed_after_a_reopening, "opened again: ask the author"),
+    (squashed, "not a merge: ask the author for --commit"),
+], ids=["a fix with no step after an early merge", "a fix after a reopening merged alone", "a squash on main"])
+def test_close_refuses_with_the_route(repo, setup, why):
+    """A refusal off the route names the route, and leaves `--commit` to the author's word."""
+    setup(repo)
+    done = notch(repo, "close", "B2")
+    assert done.returncode == 2 and why in done.stderr, done.stderr
+    assert "closed" not in state(repo, "B2")
