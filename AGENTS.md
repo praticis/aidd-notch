@@ -69,8 +69,9 @@ never fetches, commits or pushes; in a partial clone, git fetches the objects it
   then `./notch close ID`, which names the branch's last commit. The closing is a commit of its own,
   `chore: close <the capability>`, with only `state/<ID>.toml` and `pages/`, pushed. A refusal says the route is wrong:
   `--commit` is given only on the author's word, and the author checks the commit it names.
-- **A merge of `main` that conflicts** is made locally: only in `pages/`, run `./notch render` and commit the merge;
-  in `state/`, `cards/` or `roadmap/`, run `git merge --abort` and ask the author.
+- **After every merge of `main`,** run `./notch render` and commit `pages/` if it changed. A merge that conflicts is
+  made locally: only in `pages/`, run `./notch render` and commit the merge; in `state/`, `cards/` or `roadmap/`, run
+  `git merge --abort` and ask the author.
 - **After the closing,** the branch takes only merges of `main` and commits that change only `pages/`, such as
   `./notch render` after a merge: anything else would come after the tree the closing attests. Never a rebase, "Update
   with rebase", an amend or a force-push, which would drop the commit the closing names.
@@ -81,10 +82,10 @@ never fetches, commits or pushes; in a partial clone, git fetches the objects it
 - **An item done only after its merge** (a tag or a release, for example) takes its last tick in a pull request of its
   own, and closes on that branch.
 - **A fix after the closing takes the closing out first:** on the item's branch before its merge; after it, in one pull
-  request cut from `origin/main` after a fetch, with the reopening, the fix and the new closing. Never the reopening
-  alone: `./notch close` then refuses the item. Reopening an item whose dependents have a step ticked leaves `check`
-  with findings until it closes again: the pull request closes before its merge. Never `close --again` as a fix: it
-  judges only the record it leaves, not the branch's tree.
+  request cut from `origin/main` after a fetch, with the reopening, the fix and the new closing. After the merge, never
+  the reopening alone: `./notch close` then refuses the item. Reopening an item whose dependents have a step ticked
+  leaves `check` with findings until it closes again: the pull request closes before its merge. Never `close --again` as
+  a fix: it judges only the record it leaves, not the branch's tree.
   1. By hand, delete from `state/<ID>.toml` the closing's lines, from `[closed]` down, with the blank line above them;
      run `./notch render`, and commit `state/` and `pages/` as `chore: reopen <the capability>`. Not by a
      `git revert` of the closing, which conflicts after a `close --again`, nor of the item's merge, which takes its
@@ -94,6 +95,8 @@ never fetches, commits or pushes; in a partial clone, git fetches the objects it
 - **When a fix does not fit these steps,** because the card must change otherwise or its proof no longer holds in
   today's files, stop and ask the author: never put a term back only for the proof. After a merge that closed the
   item, a fix that grows the card, or changes what the item promises or what its card asks as proof, is a new item.
+  If the fix's pull request was merged before its closing, the item closes in a closing pull request from `main`,
+  whose `--commit` names that merge, which the author checks.
 - **`main` takes no direct push.** A pull request merges only with a merge commit, once it is up to date with `main`,
   signed, and the check `tests` passes: a squash or a rebase makes new commits, and loses the one a closing names. The
   ruleset that enforces this is the author's, and no one bypasses it.
