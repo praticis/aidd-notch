@@ -1,34 +1,16 @@
 """The launcher `notch`, on a copy of the example in a git repository of its own: what it fills in, and what it refuses.
 The copy's undone steps are proven before its first commit, as the work would have them."""
-import shutil
 import subprocess
-import sys
 import tomllib
 from pathlib import Path
 
 import pytest
-from conftest import ENV, EXAMPLE, git, proven
-
-ROOT = Path(__file__).resolve().parents[1]
-
-
-def notch(root: Path, *args: str) -> subprocess.CompletedProcess:
-    return subprocess.run([sys.executable, str(root / "notch"), *args], env=ENV, capture_output=True, text=True)
+from conftest import ENV, git, notch
 
 
 def state(root: Path, name: str) -> dict:
     path = root / "state" / f"{name}.toml"
     return tomllib.loads(path.read_text(encoding="utf-8")) if path.is_file() else {}
-
-
-@pytest.fixture
-def repo(tmp_path):
-    root = proven(shutil.copytree(EXAMPLE, tmp_path / "shelf"))
-    shutil.copy(ROOT / "notch", root / "notch")
-    git(root, "init", "-q", "-b", "main")
-    git(root, "add", "-A")
-    git(root, "commit", "-q", "-m", "start")
-    return root
 
 
 def branch(root: Path, name: str, *ticks: str) -> None:
@@ -198,3 +180,18 @@ def test_close_refuses(repo, setup, why):
     done = notch(repo, "close", "B2")
     assert done.returncode == 2 and why in done.stderr, done.stderr
     assert "closed" not in state(repo, "B2")
+
+
+def test_close_on_main_walks_its_first_parents(repo):
+    """A branch cut before the merge that completed the card, merged after it and dated later, does not move it."""
+    git(repo, "switch", "-q", "-c", "early", "main")
+    (repo / "early.txt").write_text("early\n", encoding="utf-8")
+    git(repo, "add", "-A")
+    subprocess.run(["git", "-C", str(repo), "commit", "-q", "-m", "early"], check=True, capture_output=True,
+                   env={**ENV, "GIT_COMMITTER_DATE": "2090-01-01 00:00:00 +0000"})
+    git(repo, "switch", "-q", "main")
+    merge = merged(repo, "B2:3", "B2:4")
+    git(repo, "merge", "-q", "--no-ff", "-m", "merge early", "early")
+    done = notch(repo, "close", "B2")
+    assert done.returncode == 0, done.stderr
+    assert state(repo, "B2")["closed"]["commits"] == [f"shelf@{merge}"]

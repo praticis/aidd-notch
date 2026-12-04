@@ -3,6 +3,7 @@ command line run on it."""
 import os
 import shutil
 import subprocess
+import sys
 import tomllib
 from pathlib import Path
 
@@ -21,6 +22,31 @@ ENV = {**os.environ, "GIT_CONFIG_GLOBAL": os.devnull, "GIT_CONFIG_NOSYSTEM": "1"
 @pytest.fixture
 def project(tmp_path):
     return shutil.copytree(EXAMPLE, tmp_path / "shelf")
+
+
+@pytest.fixture
+def repo(tmp_path):
+    """A copy of the example in a git repository of its own, with this checkout's launcher."""
+    root = proven(shutil.copytree(EXAMPLE, tmp_path / "shelf"))
+    shutil.copy(EXAMPLE.parents[1] / "notch", root / "notch")
+    git(root, "init", "-q", "-b", "main")
+    # A user's attribute that has git take the TOML for binary, which hides it from `git log -G`: the launcher must
+    # read the history under it.
+    (root / ".git" / "info").mkdir(exist_ok=True)
+    (root / ".git" / "info" / "attributes").write_text("*.toml -diff\n", encoding="utf-8")
+    git(root, "add", "-A")
+    git(root, "commit", "-q", "-m", "start")
+    return root
+
+
+# A user's settings that change what git shows: a merge's diff in `git log -m`, the files `git status` lists, and
+# pathspecs read as paths. The launcher must read the same history, and see the same tree, under them.
+LAUNCHED = {**ENV, "GIT_CONFIG_COUNT": "2", "GIT_CONFIG_KEY_0": "log.diffMerges", "GIT_CONFIG_VALUE_0": "remerge",
+            "GIT_CONFIG_KEY_1": "status.showUntrackedFiles", "GIT_CONFIG_VALUE_1": "no", "GIT_LITERAL_PATHSPECS": "1"}
+
+
+def notch(root, *args):
+    return subprocess.run([sys.executable, str(root / "notch"), *args], env=LAUNCHED, capture_output=True, text=True)
 
 
 def run(root, capsys, *args):
