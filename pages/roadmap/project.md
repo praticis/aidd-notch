@@ -17,7 +17,7 @@
   - **Output:** `roadmap/`, `cards/`, `pages/`, `notch` and two tests
   - **Not to do:** change the tool's code or the format: what this roadmap lacks becomes an item
   - **State:** done on 2026-12-01 ([card](../cards/P2.md))
-- [ ] P3 The closing in the item's own pull request
+- [x] P3 The closing in the item's own pull request
   - **Done when:**
     1. on the item's branch, `./notch close ID` cites `HEAD` once it holds `origin/main`'s tip, and refuses a card complete, or an item closed, there, but for a fix
     2. on `main`, `./notch close ID` takes the merge that completed the card as `HEAD` has it; anywhere, it refuses an item closed at `HEAD`, or reopened on `main`
@@ -29,4 +29,4 @@
   - **Depends on:** P2, N4
   - **Output:** `notch`, its tests, `AGENTS.md` and the README
   - **Not to do:** change `src/`, the format or the CI: the flow changes in the launcher, its tests and the docs
-  - **State:** in progress, 8 of 8 steps ([card](../cards/P3.md))
+  - **State:** done on 2026-12-04 ([card](../cards/P3.md))
