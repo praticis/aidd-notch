@@ -6,7 +6,8 @@ import re
 import pytest
 from conftest import git, notch, state, swap
 from test_notch import fetched
-from test_notch_routes import BASE, BEHIND, HIDDEN, SHUT, changed, closed_on_main, commit, grow, reopen, ticked
+from test_notch_routes import (BASE, BEHIND, HIDDEN, SHUT, changed, closed_on_main, commit, grow, grown_apart, reopen,
+                                reopened_apart, ticked)
 
 
 def reopened_only(root):
@@ -194,3 +195,31 @@ def test_close_refuses_a_fix_whose_proof_git_hides(repo):
     done = notch(repo, "close", "B2")
     assert done.returncode == 2 and HIDDEN in done.stderr, done.stderr
     assert "closed" not in state(repo, "B2")
+
+
+def shallow_branch(repo, tmp_path):
+    """A clone of one commit, after a reopening merged alone: the closing before it is out of its history."""
+    reopened_apart(repo)
+    root = tmp_path / "shallow"
+    git(tmp_path, "clone", "-q", "--depth", "1", f"file://{repo}", str(root))
+    git(root, "switch", "-q", "-c", "more")
+    grow(root)
+    ticked(root, "B2:5")
+    return root
+
+
+def shallow_main(repo, tmp_path):
+    """A clone of two commits of `main`, after a card grown past a reopening merged alone."""
+    grown_apart(repo)
+    root = tmp_path / "shallow"
+    git(tmp_path, "clone", "-q", "--depth", "2", f"file://{repo}", str(root))
+    return root
+
+
+@pytest.mark.parametrize("setup", [shallow_branch, shallow_main], ids=["on a branch", "on main"])
+def test_close_refuses_a_shallow_clone(repo, tmp_path, setup):
+    """A shallow clone hides a closing taken out before its boundary, and would close an item opened again."""
+    root = setup(repo, tmp_path)
+    done = notch(root, "close", "B2")
+    assert done.returncode == 2 and "shallow" in done.stderr, done.stderr
+    assert "closed" not in state(root, "B2")

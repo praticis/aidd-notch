@@ -102,12 +102,20 @@ def closing(name: str) -> str:
     return git("rev-parse", "HEAD")
 
 
+def deep() -> None:
+    """Refuses a shallow clone: its history ends at its boundary, and a closing taken out before it would go unseen."""
+    if git("rev-parse", "--is-shallow-repository") != "false":
+        raise Refused("this clone is shallow, and hides the history a closing is judged by: "
+                      "`git fetch --unshallow` first")
+
+
 def left(name: str) -> None:
     """Refuses a branch that does not hold the tip of `origin/main`, as the last fetch knows it, so the commit a closing
     names has all the work `origin/main` has; then a branch whose card, as `HEAD` has it, was complete, or the item
     closed, at that tip, or whose item `origin/main` closed and opened again. A branch cut from a closing, that asks
     what the closing attested and changes a file outside the folders the tool keeps and draws, is a fix to it: once it
     takes the closing out, it closes again."""
+    deep()
     tip = git("rev-parse", "refs/remotes/origin/main")
     if git("merge-base", "HEAD", tip) != tip:
         raise Refused(f"this branch does not hold origin/main's tip: merge origin/main first, then close {name}")
@@ -126,6 +134,7 @@ def left(name: str) -> None:
 def merge(name: str) -> str:
     """The merge after which the card, as `HEAD` has it, is complete, by the first parents of `main`, so a later merge
     does not move it."""
+    deep()
     if reopened("HEAD", name):
         raise Refused(f"{name} was closed before and opened again: ask the author for --commit, or a new item")
     # The root commit has no parent to read, so the walk always stops.
