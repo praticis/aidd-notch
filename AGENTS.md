@@ -66,9 +66,9 @@ fetches, commits or pushes.
   by name,** in the item's own pull request, with `by` set to `author`: the author's merge ratifies it. First
   `git fetch`; then, on the item's own branch, never on one stacked on another branch, merge `origin/main` if the
   branch does not hold its tip, and `./notch close ID` names the branch's last commit before the closing. If that merge
-  conflicts in `state/`, `cards/` or `roadmap/`, run `git merge --abort` and ask the author. An item has one pull
-  request open at a time. A refusal says the route is wrong: `--commit` is given only with the author's word, and the
-  author checks the commit it names.
+  conflicts in `state/`, `cards/` or `roadmap/`, run `git merge --abort` and ask the author; if only in `pages/`, run
+  `./notch render` and commit the merge. An item has one pull request open at a time. A refusal says the route is
+  wrong: `--commit` is given only with the author's word, and the author checks the commit it names.
 - **A pull request that completes its item's card is merged only after the closing.** After an early merge, with no
   closing, the item stays open: if the work was right as it went in, it closes in a closing pull request; if it needs
   fixes, each fix is a step its card grows by, in a second pull request of the item, which closes on its own branch.
@@ -101,10 +101,9 @@ fetches, commits or pushes.
   own, and closes on that branch. A card a merge completed with no closing closes in a closing pull request: on an
   up-to-date local `main`, `./notch close ID` finds that merge; then `git switch -c close/<slug>`, the commit, and the
   pull request.
-- **`main` takes no direct push.** Its ruleset asks for a pull request, the check `tests` on a branch up to date with
-  `main`, signed commits and merge commits only, and no one bypasses it; in an emergency the author turns it off, and
-  the repository's log keeps that. Squash and rebase merges are off in the repository's settings: each makes new
-  commits, and loses the one a closing names.
+- **`main` takes no direct push.** A pull request merges only with a merge commit, once it is up to date with `main`,
+  signed, and the check `tests` passes: a squash or a rebase makes new commits, and loses the one a closing names. The
+  ruleset that enforces this is the author's, and no one bypasses it.
 - **The signature does not tell the author from the agent,** who works under the author's account: that `by` says who
   closed is a guarantee of this process, not of git.
 
@@ -121,7 +120,9 @@ What is known to be wrong or missing today:
 - a card that names two repositories cannot close through the tool yet;
 - `./notch close` holds only a card's proofs to the disk, and trusts what git stores: work outside them that git
   ignores, or a user's `clean` filter that drops a proof's term, leaves the commit it names without it; after an early
-  merge, a fix merged with no step is in no closing;
+  merge, a fix merged before its closing, with no step or by a step rewritten, is in no closing;
+- in a partial clone, git fetches the objects `./notch close` reads, and offline it may close an item opened again on
+  `main`;
 - the renderer keeps memory at every call.
 
 ## For contributors (people or agents)
