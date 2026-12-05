@@ -4,7 +4,7 @@ SHAPE = ["unknown-key", "key-missing", "wrong-kind", "list-empty", "list-over-ce
          "no-calendar-day", "text-lines", "text-unseen", "text-over-ceiling", "file-missing", "not-toml", "item-twice",
          "card-named-otherwise", "tick-not-number", "tick-not-table", "state-not-read-back", "file-unreadable",
          "folder-unreadable", "family-twice", "folders-overlap", "label-unknown", "label-slots", "label-spaced",
-         "repo-twice"]
+         "repo-twice", "label-character", "label-spaces", "label-start", "label-www", "label-ignorable", "label-list"]
 RULE = ["two-ends", "no-end", "sketch-without-first-step", "unknown-verifier", "author-without-why", "left-still-item",
         "depends-on-left", "depends-on-no-item", "cycle", "card-of-no-item", "card-of-sketch", "started-before",
         "stale-card", "closed-with-open-step", "item-changed-after-closing", "step-moved", "step-changed",
@@ -56,4 +56,5 @@ ELSEWHERE = ["state-not-read-back", "value-count", "page-differs", "page-holds-m
              "family-twice", "path-link", "path-not-folder", "path-folder", "partial-in-the-way",
              # reached by `test_notch_toml.py`
              "folders-overlap", "label-unknown", "label-slots", "label-spaced", "repo-twice", "label-missing",
-             "repo-undeclared"]
+             "repo-undeclared", "label-character", "label-spaces", "label-start", "label-www", "label-ignorable",
+             "label-list"]

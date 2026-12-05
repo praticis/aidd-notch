@@ -125,7 +125,42 @@ WRONG = [
      "repo-twice"),
     ("a repository's path absolute", b'[[repo]]\nname = "shelf"\npath = "/srv/shelf"\n', "out-of-form"),
     ("repositories that are no list of tables", b'repo = "shelf"\n', "wrong-kind"),
+    ("a star", b'[labels]\ncan_start = "can *start"\n', "label-character"),
+    ("an underscore", b'[labels]\ncan_start = "can_start"\n', "label-character"),
+    ("a backtick", b'[labels]\ncan_start = "can `start"\n', "label-character"),
+    ("a bracket", b'[labels]\ncan_start = "can [start"\n', "label-character"),
+    ("a closing bracket", b'[labels]\ncan_start = "can ]start"\n', "label-character"),
+    ("an angle", b'[labels]\ncan_start = "can <start"\n', "label-character"),
+    ("a closing angle", b'[labels]\ncan_start = "can >start"\n', "label-character"),
+    ("a hash", b'[labels]\ncan_start = "can #start"\n', "label-character"),
+    ("a backslash", b'[labels]\ncan_start = "can \\\\start"\n', "label-character"),
+    ("an ampersand", b'[labels]\ncan_start = "can &start"\n', "label-character"),
+    ("a tilde", b'[labels]\ncan_start = "can ~start"\n', "label-character"),
+    ("a bar", b'[labels]\ncan_start = "can |start"\n', "label-character"),
+    ("a slash", b'[labels]\ncan_start = "can /start"\n', "label-character"),
+    ("an at", b'[labels]\ncan_start = "can @start"\n', "label-character"),
+    ("two spaces", b'[labels]\ncan_start = "can  start"\n', "label-spaces"),
+    ("a digit first", b'[labels]\ncan_start = "1 can start"\n', "label-start"),
+    ("a dash first", b'[labels]\ncan_start = "-can start"\n', "label-start"),
+    ("too long", b'[labels]\ncan_start = "can aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"\n', "text-over-ceiling"),
+    ("www in any case", b'[labels]\ncan_start = "can WwW start"\n', "label-www"),
+    ("an ignorable U+034F", b'[labels]\ncan_start = "can\\U0000034fstart"\n', "label-ignorable"),
+    ("an ignorable U+115F", b'[labels]\ncan_start = "can\\U0000115fstart"\n', "label-ignorable"),
+    ("an ignorable U+17B4", b'[labels]\ncan_start = "can\\U000017b4start"\n', "label-ignorable"),
+    ("an ignorable U+180B", b'[labels]\ncan_start = "can\\U0000180bstart"\n', "label-ignorable"),
+    ("an ignorable U+180F", b'[labels]\ncan_start = "can\\U0000180fstart"\n', "label-ignorable"),
+    ("an ignorable U+3164", b'[labels]\ncan_start = "can\\U00003164start"\n', "label-ignorable"),
+    ("an ignorable U+FE00", b'[labels]\ncan_start = "can\\U0000fe00start"\n', "label-ignorable"),
+    ("an ignorable U+FFA0", b'[labels]\ncan_start = "can\\U0000ffa0start"\n', "label-ignorable"),
+    ("an ignorable U+E0100", b'[labels]\ncan_start = "can\\U000e0100start"\n', "label-ignorable"),
+    ("a slot first and a dot", b'[labels]\nitems_done = "{n}. {done}"\n', "label-list"),
+    ("a slot first and a parenthesis", b'[labels]\nof_steps = "{done}) de {total}"\n', "label-list"),
 ]
+
+
+def test_a_label_may_start_with_a_slot(project):
+    put(project, "notch.toml", '[labels]\nof_steps = "{done} of {total} steps"\n')
+    assert ops.check(project)[1] == []
 
 
 @pytest.mark.parametrize("language", ["en", "EN", "en-GB", "en-x-test"])

@@ -17,9 +17,9 @@ from collections.abc import Iterator
 from pathlib import Path
 
 from aidd_notch.findings import Finding
-from aidd_notch.labels import LABELS, SLOT, SLOTS
+from aidd_notch.labels import LABELS, refused
 from aidd_notch.model import (CARD, CLOSING, FAMILY, FORMS, ITEM, LEFT, MAP, NOTCH, PATHS, READ, REPO, STATE, STEP, TICK,
-                              fits, said, shape)
+                              fits, shape)
 
 MAP_FILE, ITEMS, CARDS, STATES = "roadmap/map.toml", "roadmap", "cards", "state"
 # The lock a write holds from its first read to its last page: at the project's root, out of the folders `render`
@@ -96,12 +96,8 @@ def labelled(labels: dict) -> list[Finding]:
             found.append(Finding("wrong-kind", SETTINGS, {"key": f"labels.{key}"}, {"kind": "str"}))
         elif not text.strip():
             found.append(Finding("text-empty", SETTINGS, {"key": f"labels.{key}"}))
-        elif why := said(key, text):
+        elif why := refused(key, text):
             found.append(Finding(why[0], SETTINGS, at, why[1]))
-        elif text != text.strip():
-            found.append(Finding("label-spaced", SETTINGS, at))
-        elif sorted(SLOT.findall(text)) != sorted(SLOTS[key]) or "{" in SLOT.sub("", text) or "}" in SLOT.sub("", text):
-            found.append(Finding("label-slots", SETTINGS, at, {"slots": [f"{{{slot}}}" for slot in SLOTS[key]] or ["none"]}))
     return found
 
 

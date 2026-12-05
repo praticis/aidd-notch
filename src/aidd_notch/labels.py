@@ -4,6 +4,9 @@ each label in its `notch.toml`; the catalogue is closed: a project names no key 
 from __future__ import annotations
 
 import re
+import unicodedata
+
+from aidd_notch.model import said
 
 LABELS = {
     # the note above each page
@@ -83,3 +86,56 @@ SLOTS = {key: tuple(SLOT.findall(text)) for key, text in LABELS.items()}
 def english(language: str) -> bool:
     """Whether a language tag is English, the tool's own: its primary subtag `en`, in any case (`EN`, `en-GB`)."""
     return language.split("-")[0].lower() == "en"
+
+
+# The ASCII punctuation a label takes: none that Markdown or a page's syntax reads.
+ASCII_MARKS = set(",.;:'()?!-")
+# The letters and marks of Unicode 15.0's `Default_Ignorable_Code_Point` (DerivedCoreProperties.txt), which `unicodedata`
+# does not give: a page shows nothing for them, so a label of them alone would show nothing at all.
+IGNORABLE = ((0x034F, 0x034F), (0x115F, 0x1160), (0x17B4, 0x17B5), (0x180B, 0x180D), (0x180F, 0x180F), (0x3164, 0x3164),
+             (0xFE00, 0xFE0F), (0xFFA0, 0xFFA0), (0xE0100, 0xE01EF))
+
+
+def ignorable(char: str) -> bool:
+    return any(low <= ord(char) <= high for low, high in IGNORABLE)
+
+
+def taken(char: str) -> bool:
+    """Whether a label may hold a character: a letter of any script, its marks, a digit, a space, the ASCII punctuation
+    of `ASCII_MARKS`, and any punctuation that is not ASCII."""
+    if char == " " or char in ASCII_MARKS:
+        return True
+    if char.isascii():
+        return char.isalnum()
+    kind = unicodedata.category(char)
+    return kind[0] in "LMP" or kind == "Nd"
+
+
+def refused(key: str, text: str) -> tuple[str, dict] | None:
+    """Why a text cannot be a key's label, as a code and its parameters; none when it can. The form is read with each
+    slot as a letter; and, as a digit, the label must not open as a list would (`{n}. {done}`, filled `5. 1`)."""
+    if why := said(key, text):
+        return why
+    if text != text.strip():
+        return "label-spaced", {}
+    bare = SLOT.sub("", text)
+    if sorted(SLOT.findall(text)) != sorted(SLOTS[key]) or "{" in bare or "}" in bare:
+        return "label-slots", {"slots": [f"{{{slot}}}" for slot in SLOTS[key]] or ["none"]}
+    return unformed(SLOT.sub("a", text), SLOT.sub("0", text))
+
+
+def unformed(letter: str, digit: str) -> tuple[str, dict] | None:
+    for char in letter:
+        if ignorable(char):
+            return "label-ignorable", {"char": f"{ord(char):04X}"}
+        if not taken(char):
+            return "label-character", {"char": char}
+    first = letter[0]
+    if "  " in letter:
+        return "label-spaces", {}
+    if not (unicodedata.category(first)[0] == "L" or first == "(" or
+            (not first.isascii() and unicodedata.category(first)[0] == "P")):
+        return "label-start", {}
+    if "www" in letter.lower():
+        return "label-www", {}
+    return ("label-list", {}) if re.match(r"[0-9]+[.)]", digit) else None
