@@ -22,6 +22,7 @@ import time
 from pathlib import Path
 
 from aidd_notch import ops
+from aidd_notch.findings import Finding, say
 from aidd_notch.store import CARDS, ITEMS, STATES
 
 
@@ -31,8 +32,19 @@ def check(root: Path) -> int:
     print(f"Pages: {pages}")
     print(f"{len(found)} finding(s):" if found else "No finding.")
     for line in found:
-        print(f"- {line}")
+        print(f"- {said(line)}")
     return 1 if found else 0
+
+
+def said(finding) -> str:
+    return say(finding) if isinstance(finding, Finding) else finding
+
+
+def refused(why: ops.Refused) -> str:
+    """A refusal as a person reads it: its sentence, then the findings that are why, each on a line of its own."""
+    if why.inline:
+        return " ".join([str(why), *map(said, why.found)])
+    return "\n".join([str(why), *(f"- {said(line)}" for line in why.found)])
 
 
 def stamp(root: Path) -> dict[str, int]:
@@ -56,7 +68,7 @@ def watch(root: Path, rounds: int | None) -> int:
                 try:
                     print(f"{ops.render(root)} pages written")
                 except ops.Refused as why:
-                    print(why)
+                    print(refused(why))
                 check(root)
                 sys.stdout.flush()
             time.sleep(0.5)
@@ -110,7 +122,7 @@ def main(argv: list[str] | None = None) -> int:
     try:
         return run(args)
     except ops.Refused as why:
-        print(why, file=sys.stderr)
+        print(refused(why), file=sys.stderr)
         return 2
 
 

@@ -71,17 +71,16 @@ def judged(rm: Roadmap, name: str, own: dict, only: int | None = None, on: str |
     read back the same, when the date given is after today, and when the item would be left with a finding. The date is
     judged only here, by the machine's clock: `check` answers the same in every time zone."""
     if why := unwritten(own, f"{STATES}/{name}.toml"):
-        raise Refused(f"the state of {name} would not be written: {why}")
+        raise Refused(f"the state of {name} would not be written:", [why], inline=True)
     if on is not None and on > today():
         raise Refused(f"the date {on} is in the future: today is {today()}")
     rm.states[name] = own
     refuse(name, rules.item_findings(rm, name, only, opened))
 
 
-def refuse(name: str, found: list[str]) -> None:
+def refuse(name: str, found: list) -> None:
     if found:
-        lines = "\n".join(f"- {line}" for line in found)
-        raise Refused(f"{name} would be left with a finding, so nothing is written:\n{lines}")
+        raise Refused(f"{name} would be left with a finding, so nothing is written:", found)
 
 
 def asked(root: Path, name: str, card: dict, commits: list[str]) -> None:

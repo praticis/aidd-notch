@@ -5,17 +5,18 @@ dependencies closed) and of the state (each tick fitting its step, a closed item
 without its item and card, and the one form the tool writes)."""
 from __future__ import annotations
 
+from aidd_notch.findings import Finding
 from aidd_notch.marks import file_mark, mark, step_mark
 from aidd_notch.model import VERIFIERS
 from aidd_notch.state import closed, held, moved, progress, record, shifted
 from aidd_notch.store import CARDS, STATES, Roadmap, state_text
 
 
-def check(rm: Roadmap) -> list[str]:
+def check(rm: Roadmap) -> list[Finding]:
     return items(rm) + cards(rm) + state_files(rm)
 
 
-def item_findings(rm: Roadmap, name: str, only: int | None = None, opened: frozenset[int] = frozenset()) -> list[str]:
+def item_findings(rm: Roadmap, name: str, only: int | None = None, opened: frozenset[int] = frozenset()) -> list[Finding]:
     """What `check` finds for one item: its own rules, a cycle through it, its card's and its state's. The comparison of
     the state with its text on disk is left out: a write in progress has not written that text yet. With `only`, a tick
     ticked again answers for its own step's edit and not for another's, so two edited steps do not block each other.
@@ -25,7 +26,7 @@ def item_findings(rm: Roadmap, name: str, only: int | None = None, opened: froze
     return found + (card_rules(rm, name, card, only, opened) if card else []) + records(rm, name)
 
 
-def items(rm: Roadmap) -> list[str]:
+def items(rm: Roadmap) -> list[Finding]:
     return [line for name in rm.items for line in item_rules(rm, name)] + cycles(dependencies(rm))
 
 
@@ -33,29 +34,27 @@ def dependencies(rm: Roadmap) -> dict[str, list[str]]:
     return {name: item["depends_on"] for name, item in rm.items.items()}
 
 
-def item_rules(rm: Roadmap, name: str) -> list[str]:
-    item, left, at = rm.items[name], {row["id"] for row in rm.map.get("left", [])}, f"{rm.where[name]}: {name}"
-    found = []
+def item_rules(rm: Roadmap, name: str) -> list[Finding]:
+    item, left = rm.items[name], {row["id"] for row in rm.map.get("left", [])}
+    file, at = rm.where[name], {"item": name}
     ends = [key for key in ("done_when", "sketch") if key in item]
-    if len(ends) != 1:
-        found.append(f"{at}: " + ("has `done_when` and `sketch`: it is one or the other" if ends
-                                  else "has neither `done_when` nor `sketch`"))
+    found = [Finding("two-ends" if ends else "no-end", file, at)] if len(ends) != 1 else []
     if ("sketch" in item) != ("first_step" in item):
-        found.append(f"{at}: `sketch` and `first_step` go together: a sketch says what is missing and the first step")
+        found.append(Finding("sketch-without-first-step", file, at))
     if item["verified_by"] not in VERIFIERS:
-        found.append(f"{at}: `verified_by` is one of: {', '.join(VERIFIERS)}")
+        found.append(Finding("unknown-verifier", file, at, {"verifiers": ", ".join(VERIFIERS)}))
     if item["verified_by"] == "author" and "verified_why" not in item:
-        found.append(f"{at}: when the author verifies, `verified_why` says why")
-    found += [f"{at}: is listed as having left the roadmap and is still an item"] if name in left else []
+        found.append(Finding("author-without-why", file, at))
+    found += [Finding("left-still-item", file, at)] if name in left else []
     for dep in item["depends_on"]:
         if dep in left:
-            found.append(f"{at}: depends on {dep}, which left the roadmap")
+            found.append(Finding("depends-on-left", file, at, {"dep": dep}))
         elif dep not in rm.items:
-            found.append(f"{at}: depends on {dep}, which is no item")
+            found.append(Finding("depends-on-no-item", file, at, {"dep": dep}))
     return found
 
 
-def cycles(edges: dict[str, list[str]], through: str | None = None) -> list[str]:
+def cycles(edges: dict[str, list[str]], through: str | None = None) -> list[Finding]:
     loops, state = [], {}
     for start in (node for node in edges if node not in state):
         path, walk = [start], [iter(edges[start])]
@@ -71,56 +70,54 @@ def cycles(edges: dict[str, list[str]], through: str | None = None) -> list[str]
                 state[dep] = 1
                 path.append(dep)
                 walk.append(iter(edges[dep]))
-    return [f"a cycle of dependencies: {' → '.join([*loop, loop[0]])}" for loop in loops if through in (None, *loop)]
+    return [Finding("cycle", None, params={"cycle": [*loop, loop[0]]}) for loop in loops if through in (None, *loop)]
 
 
-def cards(rm: Roadmap) -> list[str]:
+def cards(rm: Roadmap) -> list[Finding]:
     return [line for name, card in rm.cards.items() for line in card_rules(rm, name, card)]
 
 
 def card_rules(rm: Roadmap, name: str, card: dict, only: int | None = None,
-               opened: frozenset[int] = frozenset()) -> list[str]:
+               opened: frozenset[int] = frozenset()) -> list[Finding]:
     at = f"{CARDS}/{name}.toml"
     item = rm.items.get(name)
     if item is None:
-        return [f"{at}: is the card of an item that does not exist"]
-    found = [f"{at}: the item is a sketch: a card comes only after it has `done_when`"] if "sketch" in item else []
+        return [Finding("card-of-no-item", at)]
+    found = [Finding("card-of-sketch", at)] if "sketch" in item else []
     rec = record(rm, name)
     found += closing(rm, name, card, rec, at) if "closed" in rec else current(rm, item, card, at)
     found += steps(rm, card, rec, at, opened) + ticks(name, card, rec, at, only)
     if progress(card, rec)[0]:
-        found += [f"{at}: started before {dep} closed" for dep in item["depends_on"]
+        found += [Finding("started-before", at, params={"dep": dep}) for dep in item["depends_on"]
                   if not closed(rm.cards.get(dep), record(rm, dep))]
     return found
 
 
-def current(rm: Roadmap, item: dict, card: dict, at: str) -> list[str]:
+def current(rm: Roadmap, item: dict, card: dict, at: str) -> list[Finding]:
     """An open item's card against its item and against what it tells to read."""
     found = context(rm, card, at)
     if card["item_mark"] != mark(item):
-        found.append(f"{at}: STALE CARD: item {item['id']} changed since the card was written (mark {card['item_mark']}, "
-                     f"now {mark(item)}); reread the card against the item and update the mark")
+        found.append(Finding("stale-card", at, params={"item": item["id"], "then": card["item_mark"], "now": mark(item)}))
     return found
 
 
-def closing(rm: Roadmap, name: str, card: dict, rec: dict, at: str) -> list[str]:
+def closing(rm: Roadmap, name: str, card: dict, rec: dict, at: str) -> list[Finding]:
     """A closed item: every step ticked, and the item as it was when it closed. Its card is no longer compared with the
     item: the closing is."""
-    found = [f"{at}: closed with an open step"] if progress(card, rec)[0] != progress(card, rec)[1] else []
+    found = [Finding("closed-with-open-step", at)] if progress(card, rec)[0] != progress(card, rec)[1] else []
     then, now = rec["closed"]["item_mark"], mark(rm.items[name])
     if then != now:
-        found.append(f"{STATES}/{name}.toml: {name}: ITEM CHANGED AFTER CLOSING (mark {then}, now {now}); reread the "
-                     f"closing against the item and record it with `close {name} --again`")
+        found.append(Finding("item-changed-after-closing", f"{STATES}/{name}.toml", {"item": name},
+                             {"then": then, "now": now}))
     return found
 
 
-def ticks(name: str, card: dict, rec: dict, at: str, only: int | None = None) -> list[str]:
+def ticks(name: str, card: dict, rec: dict, at: str, only: int | None = None) -> list[Finding]:
     """Each tick against what its step says now: an edit is ticked again, and a step that moved is put back."""
     found = []
     again = f"close {name} --again" if "closed" in rec else f"step {name} N --again"
     # While a tick fits another step, the tool refuses `--again`: the finding names only what it accepts.
-    fix = (f"first put back the steps out of place: `{again}` is refused while a tick fits another step"
-           if shifted(card, rec) else f"tick it again with `{again}`, or put that step back")
+    changed = "step-changed-while-moved" if shifted(card, rec) else "step-changed"
     for n, step in enumerate(card["step"], 1):
         kept = rec["done"].get(str(n))
         if kept is None or kept["mark"] == step_mark(step):
@@ -128,61 +125,62 @@ def ticks(name: str, card: dict, rec: dict, at: str, only: int | None = None) ->
         k = moved(card, rec, n)
         if not k and only not in (None, n):
             continue
-        found.append(f"{at}: step {n}: STEP MOVED: its tick fits step {k} now; a ticked step keeps its place" if k else
-                     f"{at}: step {n}: STEP CHANGED: it was edited after its tick, or it took the place of a ticked step "
-                     f"taken out; {fix}")
+        found.append(Finding("step-moved", at, {"step": str(n)}, {"fits": k}) if k else
+                     Finding(changed, at, {"step": str(n)}, {"again": again}))
     return found
 
 
-def state_files(rm: Roadmap) -> list[str]:
+def state_files(rm: Roadmap) -> list[Finding]:
     """Each state file against its item, its card, and the one form the tool writes it in."""
     found = []
     for name, own in rm.states.items():
         rel = f"{STATES}/{name}.toml"
         found += records(rm, name)
         if name in rm.items and name in rm.cards and state_text(own) != (rm.root / rel).read_text(encoding="utf-8"):
-            found.append(f"{rel}: is not in the form the tool writes it in")
+            found.append(Finding("state-out-of-form", rel))
     return found
 
 
-def records(rm: Roadmap, name: str) -> list[str]:
+def records(rm: Roadmap, name: str) -> list[Finding]:
     """An item's state against its item and its card: a record of a step the card does not have is no tick."""
     rel, own = f"{STATES}/{name}.toml", rm.states.get(name)
     if own is None:
         return []
     if name not in rm.items or name not in rm.cards:
-        return [f"{rel}: is the state of an item " + ("with no card" if name in rm.items else "that does not exist")]
+        return [Finding("state-without-card" if name in rm.items else "state-of-no-item", rel)]
     card, rec = rm.cards[name], held(own)
-    return [f"{rel}: done {n}: the card has no step {n}" + (f"; its tick fits step {k} now" if k else "")
+    return [Finding("tick-without-step-fits", rel, {"tick": n}, {"fits": k}) if k else
+            Finding("tick-without-step", rel, {"tick": n})
             for n in rec["done"] if int(n) > len(card["step"]) for k in [moved(card, rec, int(n))]]
 
 
-def context(rm: Roadmap, card: dict, at: str) -> list[str]:
+def context(rm: Roadmap, card: dict, at: str) -> list[Finding]:
     found = []
     for read in card.get("read", []):
         path = rm.root / read["path"]
         if not path.is_file():
-            found.append(f"{at}: tells to read {read['path']}, which does not exist")
+            found.append(Finding("read-missing", at, params={"path": read["path"]}))
         elif file_mark(path) != read["mark"]:
-            found.append(f"{at}: CONTEXT CHANGED: {read['path']} changed since the card was written (mark {read['mark']}, "
-                         f"now {file_mark(path)}); reread the card against the new text and update the mark")
+            found.append(Finding("context-changed", at, params={"path": read["path"], "then": read["mark"],
+                                                                 "now": file_mark(path)}))
     return found
 
 
-def steps(rm: Roadmap, card: dict, rec: dict, at: str, opened: frozenset[int] = frozenset()) -> list[str]:
+def steps(rm: Roadmap, card: dict, rec: dict, at: str, opened: frozenset[int] = frozenset()) -> list[Finding]:
     """The order of the ticks, and the proof of each ticked step of an open card. A closed card's proof is not opened
     again: its closing attests it, as a closing with a proof missing is refused, and today's files may move on."""
     found = []
     ticked = [str(n) in rec["done"] for n in range(1, len(card["step"]) + 1)]
     if card["ordered"]:
-        found += [f"{at}: step {n} ticked before step {ticked.index(False) + 1}"
+        found += [Finding("ticked-out-of-order", at, {"step": str(n)}, {"first": ticked.index(False) + 1})
                   for n, done in enumerate(ticked, 1) if done and not all(ticked[:n])]
     for n, step in enumerate(card["step"], 1):
         if not ticked[n - 1] or ("closed" in rec and n not in opened):
             continue
         files = [rm.root / path for path in step["proof"]]
-        found += [f"{at}: step {n}: the proof {path} does not exist" for path, file in zip(step["proof"], files)
+        found += [Finding("proof-missing", at, {"step": str(n)}, {"path": path}) for path, file in zip(step["proof"], files)
                   if not file.is_file()]
         held = "\n".join(file.read_text(encoding="utf-8", errors="replace") for file in files if file.is_file())
-        found += [f"{at}: step {n}: no proof holds `{term}`" for term in step.get("proof_has", []) if term not in held]
+        found += [Finding("proof-without-term", at, {"step": str(n)}, {"term": term})
+                  for term in step.get("proof_has", []) if term not in held]
     return found

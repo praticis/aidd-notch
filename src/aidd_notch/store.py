@@ -14,6 +14,7 @@ import tomllib
 from collections.abc import Iterator
 from pathlib import Path
 
+from aidd_notch.findings import Finding
 from aidd_notch.model import CARD, CLOSING, FAMILY, FORMS, ITEM, LEFT, MAP, READ, STATE, STEP, TICK, fits, shape
 
 MAP_FILE, ITEMS, CARDS, STATES = "roadmap/map.toml", "roadmap", "cards", "state"
@@ -23,7 +24,12 @@ LOCK, WAIT = ".aidd-notch.lock", 5.0
 
 
 class Refused(Exception):
-    """What was asked cannot be done on the project as it is."""
+    """What was asked cannot be done on the project as it is: a sentence, and the findings that are why, as data, which
+    the command line says after it, one to a line, or on its line when `inline`."""
+
+    def __init__(self, why: str, found: list[Finding] | tuple = (), inline: bool = False):
+        super().__init__(why)
+        self.found, self.inline = list(found), inline
 
 
 class Roadmap:
@@ -36,9 +42,9 @@ class Roadmap:
         self.states: dict[str, dict] = {}
         self.map = self.read(MAP_FILE, MAP)
         for row in self.tables(self.map, "left"):
-            self.found += shape(row, LEFT, f"{MAP_FILE}: left {row.get('id', '?')}")
+            self.found += shape(row, LEFT, MAP_FILE, {"left": f"{row.get('id', '?')}"})
         for meta in self.tables(self.map, "family"):
-            self.found += shape(meta, FAMILY, f"{MAP_FILE}: family {meta.get('file', '?')}")
+            self.found += shape(meta, FAMILY, MAP_FILE, {"family": f"{meta.get('file', '?')}"})
             if isinstance(meta.get("file"), str) and re.fullmatch(FORMS["name"], meta["file"]):
                 self.family(meta)
         for path in sorted((root / CARDS).glob("*.toml")):
@@ -52,12 +58,12 @@ class Roadmap:
         try:
             table = tomllib.loads((self.root / rel).read_text(encoding="utf-8"))
         except FileNotFoundError:
-            self.found.append(f"{rel}: the file does not exist")
+            self.found.append(Finding("file-missing", rel))
             return {}
         except tomllib.TOMLDecodeError as error:
-            self.found.append(f"{rel}: is not valid TOML: {error}")
+            self.found.append(Finding("not-toml", rel, params={"detail": str(error)}))
             return {}
-        self.found += shape(table, spec, rel)
+        self.found += shape(table, spec, rel, {})
         return table
 
     @staticmethod
@@ -68,10 +74,10 @@ class Roadmap:
         rel = f"{ITEMS}/{meta['file']}.toml"
         items = self.tables(self.read(rel, {"item": ("tables", True, None)}), "item")
         for item in items:
-            name = item.get("id", "?")
-            self.found += shape(item, ITEM, f"{rel}: {name}")
+            name = f"{item.get('id', '?')}"
+            self.found += shape(item, ITEM, rel, {"item": name})
             if name in self.items:
-                self.found.append(f"{rel}: {name} is an item twice (first in {self.where[name]})")
+                self.found.append(Finding("item-twice", rel, {"item": name}, {"first": self.where[name]}))
             else:
                 self.items[name], self.where[name] = item, rel
         self.families.append((meta, items))
@@ -79,27 +85,27 @@ class Roadmap:
     def card(self, path: Path) -> None:
         rel = f"{CARDS}/{path.name}"
         card = self.read(rel, CARD)
-        for read in self.tables(card, "read"):
-            self.found += shape(read, READ, f"{rel}: read")
+        for k, read in enumerate(self.tables(card, "read"), 1):
+            self.found += shape(read, READ, rel, {"read": str(k)})
         for n, step in enumerate(self.tables(card, "step"), 1):
-            self.found += shape(step, STEP, f"{rel}: step {n}")
+            self.found += shape(step, STEP, rel, {"step": str(n)})
         if card.get("item") != path.stem:
-            self.found.append(f"{rel}: the file is named {path.stem} and the card says it is for item {card.get('item', '?')}")
+            self.found.append(Finding("card-named-otherwise", rel, params={"name": path.stem, "item": f"{card.get('item', '?')}"}))
         self.cards[path.stem] = card
 
 
-def state_shape(state: dict, rel: str) -> list[str]:
+def state_shape(state: dict, rel: str) -> list[Finding]:
     """What a state holds against its shape: each tick under the number of its step, and the closing."""
     found = []
     for key, tick in (state["done"] if fits(state.get("done"), "table") else {}).items():
         if not re.fullmatch(FORMS["number"], key):
-            found.append(f"{rel}: done: `{key}` is not a step number")
+            found.append(Finding("tick-not-number", rel, {"key": key}))
         elif not fits(tick, "table"):
-            found.append(f"{rel}: done {key}: is not a table")
+            found.append(Finding("tick-not-table", rel, {"tick": key}))
         else:
-            found += shape(tick, TICK, f"{rel}: done {key}")
+            found += shape(tick, TICK, rel, {"tick": key})
     if fits(state.get("closed"), "table"):
-        found += shape(state["closed"], CLOSING, f"{rel}: closed")
+        found += shape(state["closed"], CLOSING, rel, {"closed": ""})
     return found
 
 
@@ -139,7 +145,7 @@ def formed(state: dict) -> dict:
     return own
 
 
-def unwritten(state: dict, rel: str) -> str | None:
+def unwritten(state: dict, rel: str) -> Finding | None:
     """Why a state cannot be written; none when it can. A record out of its form is refused before it reaches the disk,
     and so is a text that would not read back the same, such as one that cannot be encoded."""
     if found := state_shape(state, rel):
@@ -149,7 +155,7 @@ def unwritten(state: dict, rel: str) -> str | None:
         same = bool(content.encode("utf-8")) and tomllib.loads(content) == state
     except (UnicodeEncodeError, tomllib.TOMLDecodeError):
         same = False
-    return None if same else f"{rel}: the text would not read back the same"
+    return None if same else Finding("state-not-read-back", rel)
 
 
 def write(path: Path, content: str) -> None:

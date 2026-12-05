@@ -1,0 +1,107 @@
+"""A finding as data: a stable code from a closed catalogue, the file it is in, its place in that file and its
+parameters. Its sentence is made only here, at the edge, from the catalogue's model: letter for letter the sentence the
+tool has always said, so that a person reads what they read before and a machine reads the data."""
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+
+# The words of a place, in the order a sentence writes them after the file. A key or an entry is no part of them: a
+# sentence names a key in its own words.
+WHERE = (("family", "family {}"), ("left", "left {}"), ("item", "{}"), ("step", "step {}"), ("read", "read"),
+         ("tick", "done {}"), ("closed", "closed"))
+# How a list among the parameters is written in its sentence, when not with ", ".
+JOINS = {"cycle": " → "}
+
+# code: (kind, model of the sentence). A kind says what the finding does to the commands: `shape`, what reading the
+# files finds, stops `check` before the rules and the pages and has the other commands exit 2; `rule`, what the rules
+# find after, has `check` exit 1. A code is never reused for another meaning.
+CATALOGUE = {
+    "unknown-key": ("shape", "{where}: unknown key `{key}`"),
+    "key-missing": ("shape", "{where}: `{key}` is missing"),
+    "wrong-kind": ("shape", "{where}: `{key}` is not of the expected kind ({kind})"),
+    "list-empty": ("shape", "{where}: `{key}` is empty"),
+    "list-over-ceiling": ("shape", "{where}: `{key}`: holds {count} entries, over {ceiling}"),
+    "text-empty": ("shape", "{where}: `{key}` is empty"),
+    "out-of-form": ("shape", "{where}: `{key}` does not have the form of {form}: {text!r}"),
+    "no-calendar-day": ("shape", "{where}: `{key}` is no day of the calendar: {text!r}"),
+    "text-lines": ("shape", "{where}: {label}: holds more than one line"),
+    "text-unseen": ("shape", "{where}: {label}: holds a control or invisible character (U+{char})"),
+    "text-over-ceiling": ("shape", "{where}: {label}: holds {count} characters, over {ceiling}"),
+    "file-missing": ("shape", "{where}: the file does not exist"),
+    "not-toml": ("shape", "{where}: is not valid TOML: {detail}"),
+    "item-twice": ("shape", "{where} is an item twice (first in {first})"),
+    "card-named-otherwise": ("shape", "{where}: the file is named {name} and the card says it is for item {item}"),
+    "tick-not-number": ("shape", "{where}: done: `{key}` is not a step number"),
+    "tick-not-table": ("shape", "{where}: is not a table"),
+    "state-not-read-back": ("shape", "{where}: the text would not read back the same"),
+    "two-ends": ("rule", "{where}: has `done_when` and `sketch`: it is one or the other"),
+    "no-end": ("rule", "{where}: has neither `done_when` nor `sketch`"),
+    "sketch-without-first-step": ("rule", "{where}: `sketch` and `first_step` go together: a sketch says what is missing "
+                                          "and the first step"),
+    "unknown-verifier": ("rule", "{where}: `verified_by` is one of: {verifiers}"),
+    "author-without-why": ("rule", "{where}: when the author verifies, `verified_why` says why"),
+    "left-still-item": ("rule", "{where}: is listed as having left the roadmap and is still an item"),
+    "depends-on-left": ("rule", "{where}: depends on {dep}, which left the roadmap"),
+    "depends-on-no-item": ("rule", "{where}: depends on {dep}, which is no item"),
+    "cycle": ("rule", "a cycle of dependencies: {cycle}"),
+    "card-of-no-item": ("rule", "{where}: is the card of an item that does not exist"),
+    "card-of-sketch": ("rule", "{where}: the item is a sketch: a card comes only after it has `done_when`"),
+    "started-before": ("rule", "{where}: started before {dep} closed"),
+    "stale-card": ("rule", "{where}: STALE CARD: item {item} changed since the card was written (mark {then}, now "
+                           "{now}); reread the card against the item and update the mark"),
+    "closed-with-open-step": ("rule", "{where}: closed with an open step"),
+    "item-changed-after-closing": ("rule", "{where}: ITEM CHANGED AFTER CLOSING (mark {then}, now {now}); reread the "
+                                           "closing against the item and record it with `close {item} --again`"),
+    "step-moved": ("rule", "{where}: STEP MOVED: its tick fits step {fits} now; a ticked step keeps its place"),
+    "step-changed": ("rule", "{where}: STEP CHANGED: it was edited after its tick, or it took the place of a ticked step "
+                             "taken out; tick it again with `{again}`, or put that step back"),
+    "step-changed-while-moved": ("rule", "{where}: STEP CHANGED: it was edited after its tick, or it took the place of "
+                                         "a ticked step taken out; first put back the steps out of place: `{again}` is "
+                                         "refused while a tick fits another step"),
+    "state-out-of-form": ("rule", "{where}: is not in the form the tool writes it in"),
+    "state-without-card": ("rule", "{where}: is the state of an item with no card"),
+    "state-of-no-item": ("rule", "{where}: is the state of an item that does not exist"),
+    "tick-without-step": ("rule", "{where}: the card has no step {tick}"),
+    "tick-without-step-fits": ("rule", "{where}: the card has no step {tick}; its tick fits step {fits} now"),
+    "read-missing": ("rule", "{where}: tells to read {path}, which does not exist"),
+    "context-changed": ("rule", "{where}: CONTEXT CHANGED: {path} changed since the card was written (mark {then}, now "
+                                "{now}); reread the card against the new text and update the mark"),
+    "ticked-out-of-order": ("rule", "{where} ticked before step {first}"),
+    "proof-missing": ("rule", "{where}: the proof {path} does not exist"),
+    "proof-without-term": ("rule", "{where}: no proof holds `{term}`"),
+}
+
+
+@dataclass(frozen=True)
+class Finding:
+    """What a finding is, as data: its code, its file (none for a cycle, which is in no one file), its place in the
+    file, each value a text, and its parameters, values of JSON."""
+    code: str
+    file: str | None = None
+    place: dict = field(default_factory=dict)
+    params: dict = field(default_factory=dict)
+
+    def __post_init__(self):
+        if self.code not in CATALOGUE:
+            raise ValueError(f"no code {self.code!r} in the catalogue")
+
+    @property
+    def kind(self) -> str:
+        return CATALOGUE[self.code][0]
+
+
+def where(finding: Finding) -> str:
+    """The file and the place of a finding, in the words its sentence begins with."""
+    words = [finding.file] + [form.format(finding.place[key]) for key, form in WHERE if key in finding.place]
+    return ": ".join(word for word in words if word)
+
+
+def say(finding: Finding) -> str:
+    """The sentence of a finding, made from its code's model."""
+    place = finding.place
+    label = None
+    if "key" in place:
+        label = f"`{place['key']}`" + (f", {place['entry']}" if "entry" in place else "")
+    params = {key: JOINS.get(key, ", ").join(value) if isinstance(value, list) else value
+              for key, value in finding.params.items()}
+    return CATALOGUE[finding.code][1].format(**place, **params, where=where(finding), label=label)
