@@ -12,8 +12,7 @@ import stat
 from pathlib import Path
 
 from aidd_notch.findings import Finding
-from aidd_notch.pages import FOLDER
-from aidd_notch.store import STATES, Roadmap
+from aidd_notch.store import Roadmap
 
 # The folders of the pages `render` lists and deletes in, and the form of a page in each. A page of a card or of a
 # family that left has that form too, and goes, as does a `.partial` a write left; in any case of letters, as on a disk
@@ -53,8 +52,9 @@ def in_the_way(rm: Roadmap, pages: list[str]) -> list[Finding]:
     """What stands in the way of a write of the pages or of a state: in the folders `render` lists, at each page, at
     the state of each card, with a state or not yet, and at the `.partial` of each."""
     found: dict[str, Finding] = {}
-    folders = [FOLDER, *(f"{FOLDER}/{name}" for name in FORMS if name), STATES]
-    files = [*pages, *(f"{STATES}/{name}.toml" for name in rm.cards)]
+    layout = rm.layout
+    folders = [layout.pages, *(f"{layout.pages}/{name}" for name in FORMS if name), layout.state]
+    files = [*pages, *(f"{layout.state}/{name}.toml" for name in rm.cards)]
     for rel, folder in [*((rel, True) for rel in folders), *((rel, False) for rel in files)]:
         if (why := way(rm.root, rel, folder)) and why.file not in found:
             found[why.file] = why
@@ -63,12 +63,12 @@ def in_the_way(rm: Roadmap, pages: list[str]) -> list[Finding]:
     return list(found.values())
 
 
-def leftovers(root: Path, pages: list[str]) -> tuple[list[Path], list[Finding]]:
+def leftovers(rm: Roadmap, pages: list[str]) -> tuple[list[Path], list[Finding]]:
     """The files `render` deletes: in each folder of the pages, one of a page's form, or its `.partial`, that the data
     does not generate now; and each folder it cannot list. A name that starts with a dot is never a page."""
-    gone, unlisted = [], []
+    gone, unlisted, root = [], [], rm.root
     for name, form in FORMS.items():
-        folder = root / FOLDER / name if name else root / FOLDER
+        folder = root / rm.layout.pages / name if name else root / rm.layout.pages
         try:
             with os.scandir(folder) as entries:
                 listed = [entry for entry in entries if not entry.name.startswith(".") and entry.is_file()]

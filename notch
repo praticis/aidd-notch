@@ -13,11 +13,11 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
 sys.path.insert(0, str(ROOT / "src"))
-from aidd_notch import cli, pages, state, store  # noqa: E402
+from aidd_notch import cli, state, store  # noqa: E402
 from aidd_notch.ops import Refused  # noqa: E402
 
 # What the tool keeps and draws: a fix to a closing changes something outside it.
-OWN = [f":(exclude){folder}" for folder in (store.STATES, pages.FOLDER, store.CARDS, store.ITEMS)]
+OWN = [f":(exclude){folder}" for folder in (store.STATES, store.Layout().pages, store.CARDS, store.ITEMS)]
 
 
 def git(*args: str) -> str:
@@ -151,12 +151,28 @@ def close(rest: list[str]) -> list[str]:
     if "--again" in rest:
         return ["close", *rest]
     if rest and not given(rest, "--commit"):
+        today()
         commit = closing(rest[0])
         repos = tomllib.loads((ROOT / "cards" / f"{rest[0]}.toml").read_text(encoding="utf-8")).get("repos", [])
         if len(repos) != 1:
             raise Refused(f"{rest[0]}'s card names {len(repos)} repositories: give --commit")
         rest = [*rest, "--commit", f"{repos[0]}@{commit}"]
     return ["close", *rest, *([] if given(rest, "--by") else ["--by", "author"])]
+
+
+def today() -> None:
+    """On the route that reads the folders, refused when a `notch.toml` gives other ones than today's, or is no TOML:
+    this launcher reads the history by today's names, and a closing taken before a folder moved would be lost."""
+    settings = ROOT / store.SETTINGS
+    if not settings.is_file():
+        return
+    try:
+        given = tomllib.loads(settings.read_text(encoding="utf-8")).get("paths", {})
+    except (tomllib.TOMLDecodeError, UnicodeDecodeError) as error:
+        raise Refused(f"{store.SETTINGS} is no TOML ({error}): fix it, or close with --commit") from None
+    if not isinstance(given, dict) or any(given.get(key, key) != key for key in ("roadmap", "cards", "state", "pages")):
+        raise Refused(f"{store.SETTINGS} gives other folders than today's, which this launcher reads by name: "
+                      "close with --commit, or with the installed tool")
 
 
 def step(rest: list[str]) -> list[str]:

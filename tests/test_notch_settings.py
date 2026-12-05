@@ -8,7 +8,7 @@ import sys
 from pathlib import Path
 
 import aidd_notch
-from conftest import EXAMPLE
+from conftest import EXAMPLE, git, notch
 
 CHECKOUT = EXAMPLE.parents[1]
 # A `docker` that writes down what it is given, and runs the container's script in the folder it would mount at /w.
@@ -57,3 +57,22 @@ def test_check_in_a_container_keeps_its_options(tmp_path):
                        ({"DOCKER_EXIT": "127"}, 2), ({"DOCKER_EXIT": "137"}, 3), ({"PATH": str(tmp_path / "none")}, 2)):
         done = run(**more)
         assert done.returncode == code and done.stdout == "" and "\nnotch: " in f"\n{done.stderr}", (more, done)
+
+
+def test_the_launcher_refuses_other_paths(repo):
+    """The launcher reads the folders by today's names on `close`'s route that reads them, and refuses there a
+    `notch.toml` that gives other ones, or that is no TOML; with `--again`, `--commit` or on `step` it goes to the
+    package as it is, which reads the folders given."""
+    alone = notch(repo, "close", "B2")
+    for text in ('[paths]\ncards = "fichas"\n', "not TOML [\n"):
+        (repo / "notch.toml").write_text(text, encoding="utf-8")
+        done = notch(repo, "close", "B2")
+        assert done.returncode == 2 and "notch.toml" in done.stderr and not (repo / "state" / "B2.toml.partial").exists()
+    for text in ('[paths]\ncards = "cards"\n', ""):
+        (repo / "notch.toml").write_text(text, encoding="utf-8")
+        git(repo, "add", "notch.toml")
+        git(repo, "commit", "-q", "-m", "settings")
+        assert notch(repo, "close", "B2").stderr == alone.stderr
+    (repo / "notch.toml").write_text('[paths]\ncards = "fichas"\n', encoding="utf-8")
+    for args in (("close", "B1", "--again"), ("close", "B2", "--commit", "shelf@1234567"), ("step", "B2", "3")):
+        assert "notch.toml" not in notch(repo, *args).stderr, args

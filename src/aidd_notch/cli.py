@@ -26,7 +26,7 @@ from pathlib import Path
 
 from aidd_notch import ops
 from aidd_notch.findings import say
-from aidd_notch.store import CARDS, ITEMS, STATES
+from aidd_notch.store import SETTINGS, settings
 
 # Set when the reader of stdout closed its end: what is left to say goes nowhere, and `watch` stops.
 GONE: list[bool] = []
@@ -66,11 +66,16 @@ def refused(why: ops.Refused) -> str:
 
 
 def stamp(root: Path) -> dict[str, int]:
-    """When each TOML file of the roadmap, of the cards and of the state was last written: what `watch` compares. A
+    """When the `notch.toml` and each TOML file of the roadmap, of the cards and of the state was last written: what
+    `watch` compares. A
     folder that cannot be listed counts as empty, and a link whose target cannot be reached, by the link itself:
     `check` says what each is."""
-    seen = {}
-    for folder in (ITEMS, CARDS, STATES):
+    seen, layout = {}, settings(root)[0]
+    try:
+        seen[SETTINGS] = (root / SETTINGS).stat().st_mtime_ns
+    except OSError:
+        pass
+    for folder in (layout.roadmap, layout.cards, layout.state):
         try:
             with os.scandir(root / folder) as entries:
                 for entry in (entry for entry in entries if entry.name.endswith(".toml")):
@@ -88,7 +93,8 @@ def watch(root: Path, rounds: int | None) -> int:
     changes, is added or is removed, the pages are written again and `check` says what it finds. It looks twice a
     second."""
     seen: dict[str, int] | None = None
-    out(f"watching {ITEMS}/*.toml, {CARDS}/*.toml and {STATES}/*.toml; Ctrl+C to stop")
+    layout = settings(root)[0]
+    out(f"watching {layout.roadmap}/*.toml, {layout.cards}/*.toml and {layout.state}/*.toml; Ctrl+C to stop")
     try:
         while (rounds is None or rounds > 0) and not GONE:
             now = stamp(root)
@@ -124,7 +130,7 @@ def run(args) -> int:
         out(f"{args.id}: step {args.n} ticked, with the proof {', '.join(proof)}")
     elif args.command == "close":
         ops.close(root, args.id, args.by, args.on, args.commit or [], args.again)
-        out(f"{args.id}: the closing is written in state/{args.id}.toml")
+        out(f"{args.id}: the closing is written in {settings(root)[0].state}/{args.id}.toml")
     return 0
 
 

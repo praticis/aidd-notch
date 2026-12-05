@@ -37,6 +37,7 @@ CATALOGUE = {
     "state-not-read-back": ("shape", "{where}: the text would not read back the same"),
     "file-unreadable": ("shape", "{where}: cannot be read as text: {detail}"),
     "folder-unreadable": ("shape", "{where}: the folder cannot be listed: {detail}"),
+    "folders-overlap": ("shape", "{where}: `{key}` and `{other}` are one folder, or one is inside the other"),
     "family-twice": ("shape", "{where}: another family has the same `file`, and its page would be this one's"),
     "two-ends": ("rule", "{where}: has `done_when` and `sketch`: it is one or the other"),
     "no-end": ("rule", "{where}: has neither `done_when` nor `sketch`"),

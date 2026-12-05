@@ -9,7 +9,7 @@ from aidd_notch.findings import Finding
 from aidd_notch.marks import mark, step_mark, text_mark
 from aidd_notch.model import VERIFIERS
 from aidd_notch.state import closed, held, moved, progress, record, shifted
-from aidd_notch.store import CARDS, NOT_REGULAR, STATES, Roadmap, opened, state_text
+from aidd_notch.store import NOT_REGULAR, Roadmap, opened, state_text
 
 
 def check(rm: Roadmap) -> list[Finding]:
@@ -79,7 +79,7 @@ def cards(rm: Roadmap) -> list[Finding]:
 
 def card_rules(rm: Roadmap, name: str, card: dict, only: int | None = None,
                opened: frozenset[int] = frozenset()) -> list[Finding]:
-    at = f"{CARDS}/{name}.toml"
+    at = f"{rm.layout.cards}/{name}.toml"
     item = rm.items.get(name)
     if item is None:
         return [Finding("card-of-no-item", at)]
@@ -107,7 +107,7 @@ def closing(rm: Roadmap, name: str, card: dict, rec: dict, at: str) -> list[Find
     found = [Finding("closed-with-open-step", at)] if progress(card, rec)[0] != progress(card, rec)[1] else []
     then, now = rec["closed"]["item_mark"], mark(rm.items[name])
     if then != now:
-        found.append(Finding("item-changed-after-closing", f"{STATES}/{name}.toml", {"item": name},
+        found.append(Finding("item-changed-after-closing", f"{rm.layout.state}/{name}.toml", {"item": name},
                              {"then": then, "now": now}))
     return found
 
@@ -134,7 +134,7 @@ def state_files(rm: Roadmap) -> list[Finding]:
     """Each state file against its item, its card, and the one form the tool writes it in."""
     found = []
     for name, own in rm.states.items():
-        rel = f"{STATES}/{name}.toml"
+        rel = f"{rm.layout.state}/{name}.toml"
         found += records(rm, name)
         if name in rm.items and name in rm.cards and state_text(own) != (rm.root / rel).read_text(encoding="utf-8"):
             found.append(Finding("state-out-of-form", rel))
@@ -143,7 +143,7 @@ def state_files(rm: Roadmap) -> list[Finding]:
 
 def records(rm: Roadmap, name: str) -> list[Finding]:
     """An item's state against its item and its card: a record of a step the card does not have is no tick."""
-    rel, own = f"{STATES}/{name}.toml", rm.states.get(name)
+    rel, own = f"{rm.layout.state}/{name}.toml", rm.states.get(name)
     if own is None:
         return []
     if name not in rm.items or name not in rm.cards:

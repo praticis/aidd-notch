@@ -9,9 +9,8 @@ from pathlib import Path
 from aidd_notch.findings import Finding
 from aidd_notch.model import VERIFIERS
 from aidd_notch.state import by_kind, closed, next_step, progress, record, states, uncarded
-from aidd_notch.store import CARDS, ITEMS, MAP_FILE, NOT_REGULAR, STATES, Roadmap, opened
+from aidd_notch.store import NOT_REGULAR, Roadmap, opened
 
-FOLDER = "pages"
 NOTE = "Page generated from {source}. Do not edit it: change the TOML and run `render`."
 
 
@@ -36,7 +35,7 @@ def code(names: list[str]) -> str:
 
 
 def family_of(rm: Roadmap, name: str) -> str:
-    return rm.where[name][len(ITEMS) + 1:-len(".toml")]
+    return rm.where[name][len(rm.layout.roadmap) + 1:-len(".toml")]
 
 
 def standing(name: str, rm: Roadmap, st: dict, link: str) -> str:
@@ -86,15 +85,15 @@ def item_rest(rm: Roadmap, item: dict, st: dict) -> list:
     return parts + [f"  - **State:** {standing(item['id'], rm, st, '../')}\n"]
 
 
-def about(table: dict, at: dict) -> list:
+def about(rm: Roadmap, table: dict, at: dict) -> list:
     """The quoted lines above a page's note: its `about`, when it has one, and the empty line that parts the two."""
-    return [V(table["about"], MAP_FILE, {**at, "key": "about"}), "\n>\n> "] if "about" in table else []
+    return [V(table["about"], rm.layout.map_file, {**at, "key": "about"}), "\n>\n> "] if "about" in table else []
 
 
 def family_page(rm: Roadmap, meta: dict, items: list[dict], st: dict) -> list:
     at = {"family": meta["file"]}
-    parts = ["# ", V(meta["title"], MAP_FILE, {**at, "key": "title"}), "\n\n> ", *about(meta, at),
-             NOTE.format(source=f"`{ITEMS}/{meta['file']}.toml`, the cards and the state"), "\n\n"]
+    parts = ["# ", V(meta["title"], rm.layout.map_file, {**at, "key": "title"}), "\n\n> ", *about(rm, meta, at),
+             NOTE.format(source=f"`{rm.layout.roadmap}/{meta['file']}.toml`, the cards and the state"), "\n\n"]
     for item in items:
         parts += item_parts(rm, item, st)
     return parts
@@ -114,7 +113,7 @@ def step_parts(n: int, step: dict, tick: dict | None, at: str, kept: str) -> lis
 
 
 def card_page(rm: Roadmap, name: str, card: dict, st: dict) -> list:
-    item, at, kept, rec = rm.items[name], f"{CARDS}/{name}.toml", f"{STATES}/{name}.toml", record(rm, name)
+    item, at, kept, rec = rm.items[name], f"{rm.layout.cards}/{name}.toml", f"{rm.layout.state}/{name}.toml", record(rm, name)
     parts = [f"# Execution card: {name} · ", V(item["title"], rm.where[name], {"item": name, "key": "title"}), "\n\n> ",
              NOTE.format(source=f"`{at}` and `{kept}`"), " Whoever executes ticks a step with the command `step`.\n\n",
              f"- **Item:** `{rm.where[name]}`, {name} @ `{card['item_mark']}` ([its family](../roadmap/{family_of(rm, name)}.md))\n",
@@ -145,20 +144,20 @@ def card_page(rm: Roadmap, name: str, card: dict, st: dict) -> list:
 
 
 def map_page(rm: Roadmap, st: dict) -> list:
-    parts = ["# ", V(rm.map["title"], MAP_FILE, {"key": "title"}), "\n\n> ", *about(rm.map, {}),
-             NOTE.format(source=f"`{MAP_FILE}`"), "\n\nWhere the work stands: [STANDING.md](STANDING.md).\n\n",
+    parts = ["# ", V(rm.map["title"], rm.layout.map_file, {"key": "title"}), "\n\n> ", *about(rm, rm.map, {}),
+             NOTE.format(source=f"`{rm.layout.map_file}`"), "\n\nWhere the work stands: [STANDING.md](STANDING.md).\n\n",
              "## The families\n\n"]
     for meta, items in rm.families:
         done = sum(st[item["id"]][0] == "done" for item in items)
         at = {"family": meta["file"]}
-        parts += ["- [", V(meta["title"], MAP_FILE, {**at, "key": "title"}), f"](roadmap/{meta['file']}.md)",
-                  *([": ", V(meta["about"], MAP_FILE, {**at, "key": "about"})] if "about" in meta else []),
+        parts += ["- [", V(meta["title"], rm.layout.map_file, {**at, "key": "title"}), f"](roadmap/{meta['file']}.md)",
+                  *([": ", V(meta["about"], rm.layout.map_file, {**at, "key": "about"})] if "about" in meta else []),
                   f" *({len(items)} items, {done} done)*\n"]
     if rm.map.get("left"):
         parts.append("\n## What left this roadmap\n\n")
         for row in rm.map["left"]:
-            parts += [f"- **{row['id']}**, ", V(row["was"], MAP_FILE, {"left": row["id"], "key": "was"}), ": ",
-                      V(row["went"], MAP_FILE, {"left": row["id"], "key": "went"}), "\n"]
+            parts += [f"- **{row['id']}**, ", V(row["was"], rm.layout.map_file, {"left": row["id"], "key": "was"}), ": ",
+                      V(row["went"], rm.layout.map_file, {"left": row["id"], "key": "went"}), "\n"]
     return parts
 
 
@@ -173,7 +172,7 @@ def standing_page(rm: Roadmap, st: dict) -> list:
         following = next_step(card, rec)
         parts.append("  - [{}](cards/{}.md), {} of {} steps; ".format(name, name, *progress(card, rec)))
         parts += [f"next step: **{following[0]}.** ",
-                  V(following[1]["do"], f"{CARDS}/{name}.toml", {"step": str(following[0]), "key": "do"}), "\n"] \
+                  V(following[1]["do"], f"{rm.layout.cards}/{name}.toml", {"step": str(following[0]), "key": "do"}), "\n"] \
             if following else ["every step done: the author has yet to close it\n"]
     ready = [f"{name} ({'with' if name in rm.cards else 'without'} a card)" for name in names["ready"]]
     waiting = [f"{name} ← {', '.join(st[name][1])}" for name in names["waiting"]]
@@ -186,12 +185,13 @@ def standing_page(rm: Roadmap, st: dict) -> list:
 def build(rm: Roadmap) -> dict[str, list]:
     """Every generated page, by its path."""
     st = states(rm)
-    pages = {f"{FOLDER}/ROADMAP.md": map_page(rm, st), f"{FOLDER}/STANDING.md": standing_page(rm, st)}
+    folder = rm.layout.pages
+    pages = {f"{folder}/ROADMAP.md": map_page(rm, st), f"{folder}/STANDING.md": standing_page(rm, st)}
     for meta, items in rm.families:
-        pages[f"{FOLDER}/roadmap/{meta['file']}.md"] = family_page(rm, meta, items, st)
+        pages[f"{folder}/roadmap/{meta['file']}.md"] = family_page(rm, meta, items, st)
     for name, card in rm.cards.items():
         if name in rm.items:
-            pages[f"{FOLDER}/cards/{name}.md"] = card_page(rm, name, card, st)
+            pages[f"{folder}/cards/{name}.md"] = card_page(rm, name, card, st)
     return pages
 
 
@@ -205,7 +205,7 @@ def stale(rm: Roadmap, pages: dict[str, list]) -> list[Finding]:
             found.append(Finding("page-missing", path))
         elif text != markdown(parts):
             found.append(Finding("page-stale", path))
-    files, unlisted = walked(rm.root, FOLDER)
+    files, unlisted = walked(rm.root, rm.layout.pages)
     return found + [Finding("page-extra", path) for path in sorted(set(files) - set(pages))] + unlisted
 
 

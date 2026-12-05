@@ -117,10 +117,17 @@ def git(root, *args):
     return subprocess.run(["git", "-C", str(root), *args], env=ENV, check=True, capture_output=True, text=True).stdout
 
 
+def folder(root, key):
+    """A folder of the project, as its `notch.toml` gives it, or today's."""
+    settings = root / "notch.toml"
+    given = tomllib.loads(settings.read_text(encoding="utf-8")).get("paths", {}) if settings.is_file() else {}
+    return given.get(key, key)
+
+
 def prove(root, name, *steps):
     """Writes in the copy what each given step of a card asks of its proof, as its work would: each file, and each term
     added to the first one. The example leaves these steps undone, and a tick without its proof is refused."""
-    card = tomllib.loads((root / "cards" / f"{name}.toml").read_text(encoding="utf-8"))
+    card = tomllib.loads((root / folder(root, "cards") / f"{name}.toml").read_text(encoding="utf-8"))
     for n in steps:
         step = card["step"][n - 1]
         for i, rel in enumerate(step["proof"]):

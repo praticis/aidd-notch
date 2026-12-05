@@ -164,3 +164,32 @@ def test_a_leftover_in_another_case_leaves_its_name_on_a_disk_that_does_not_tell
     put(project, "pages/roadmap/Base.md", "old\n")
     assert ask(project, capsys, "render")[0] == 0
     assert "base.md" in os.listdir(project / "pages" / "roadmap") and "Base.md" not in os.listdir(project / "pages" / "roadmap")
+
+
+@pytest.mark.parametrize("given, planted", [("src", "src/books/api.py"), ("docs", "docs/architecture.md")])
+def test_render_leaves_what_a_folder_given_for_the_pages_held(project, capsys, given, planted):
+    """With the pages given a folder that holds other files, `render` writes among them and leaves them, and `check`
+    names each, as it names any file in the pages' folder that is no page."""
+    put(project, "notch.toml", f'[paths]\npages = "{given}"\n')
+    before = (project / planted).read_bytes()
+    assert ask(project, capsys, "render")[0] == 0 and (project / planted).read_bytes() == before
+    code, out = ask(project, capsys, "check")
+    assert code == 1 and f"{planted}: a page that no data generates" in out, out
+
+
+@pytest.mark.parametrize("settings, link, moved", [('[paths]\npages = "site/plan"\n', "site", None),
+                                                    ('[paths]\nstate = "data/state"\n', "data", "state")])
+def test_a_link_in_a_folder_given_is_in_the_way(project, capsys, tmp_path, settings, link, moved):
+    outside = tmp_path / "outside"
+    outside.mkdir()
+    if moved:
+        (project / moved).rename(outside / moved)
+    (project / link).symlink_to(outside, target_is_directory=True)
+    put(project, "notch.toml", settings)
+    prove(project, "B3", 1)
+    beyond = sorted(p.relative_to(outside).as_posix() for p in outside.rglob("*"))
+    assert ("path-link", link) in [(f.code, f.file) for f in ops.check(project)[1]]
+    for args in WRITES:
+        code, out = ask(project, capsys, *args)
+        assert code == 2 and "stands in the way" in out and link in out, (args, out)
+    assert sorted(p.relative_to(outside).as_posix() for p in outside.rglob("*")) == beyond

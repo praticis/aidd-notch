@@ -12,11 +12,12 @@ import socket
 import stat
 import time
 import tomllib
+from dataclasses import dataclass
 from collections.abc import Iterator
 from pathlib import Path
 
 from aidd_notch.findings import Finding
-from aidd_notch.model import CARD, CLOSING, FAMILY, FORMS, ITEM, LEFT, MAP, READ, STATE, STEP, TICK, fits, shape
+from aidd_notch.model import CARD, CLOSING, FAMILY, FORMS, ITEM, LEFT, MAP, NOTCH, PATHS, READ, STATE, STEP, TICK, fits, shape
 
 MAP_FILE, ITEMS, CARDS, STATES = "roadmap/map.toml", "roadmap", "cards", "state"
 # The lock a write holds from its first read to its last page: at the project's root, out of the folders `render`
@@ -33,29 +34,72 @@ class Refused(Exception):
         self.found, self.inline = list(found), inline
 
 
+@dataclass(frozen=True)
+class Layout:
+    """The folders of a project: today's, unless its `notch.toml` gives others. The map is in the roadmap's folder."""
+    roadmap: str = ITEMS
+    cards: str = CARDS
+    state: str = STATES
+    pages: str = "pages"
+
+    @property
+    def map_file(self) -> str:
+        return f"{self.roadmap}/map.toml"
+
+
+SETTINGS = "notch.toml"
+
+
+def settings(root: Path) -> tuple[Layout, list[Finding]]:
+    """The project's folders, from its `notch.toml`, and what is wrong in that file, a finding of shape each. While
+    there is one, the folders are today's: a folder that is not one the file meant is never read nor written."""
+    text, why = opened(root / SETTINGS)
+    if text is None:
+        return Layout(), [] if why is None else [Finding("file-unreadable", SETTINGS, params={"detail": why})]
+    try:
+        table = tomllib.loads(text)
+    except (tomllib.TOMLDecodeError, RecursionError) as error:
+        return Layout(), [Finding("not-toml", SETTINGS, params={"detail": str(error)})]
+    found = shape(table, NOTCH, SETTINGS, {})
+    given = table.get("paths") if isinstance(table.get("paths"), dict) else {}
+    found += shape(given, PATHS, SETTINGS, {}) if given else []
+    found += [] if found else overlaps({**dict(zip(PATHS, ("roadmap", "cards", "state", "pages"))), **given})
+    return (Layout(), found) if found else (Layout(**given), [])
+
+
+def overlaps(folders: dict[str, str]) -> list[Finding]:
+    """Two folders that are one, or one inside the other, compared without case: a disk may not tell them apart."""
+    keys = list(folders)
+    return [Finding("folders-overlap", SETTINGS, params={"key": a, "other": b}) for i, a in enumerate(keys)
+            for b in keys[i + 1:] if (x := folders[a].lower()) == (y := folders[b].lower()) or
+            x.startswith(f"{y}/") or y.startswith(f"{x}/")]
+
+
 class Roadmap:
     def __init__(self, root: Path):
-        self.root, self.found = root, []
+        self.root = root
+        self.layout, self.found = settings(root)
+        layout = self.layout
         self.items: dict[str, dict] = {}
         self.where: dict[str, str] = {}
         self.families: list[tuple[dict, list[dict]]] = []
         self.cards: dict[str, dict] = {}
         self.states: dict[str, dict] = {}
-        self.map = self.read(MAP_FILE, MAP) or {}
+        self.map = self.read(layout.map_file, MAP) or {}
         for row in self.tables(self.map, "left"):
-            self.found += shape(row, LEFT, MAP_FILE, {"left": f"{row.get('id', '?')}"})
+            self.found += shape(row, LEFT, layout.map_file, {"left": f"{row.get('id', '?')}"})
         files = set()
         for meta in self.tables(self.map, "family"):
             at = {"family": f"{meta.get('file', '?')}"}
-            self.found += shape(meta, FAMILY, MAP_FILE, at)
+            self.found += shape(meta, FAMILY, layout.map_file, at)
             if isinstance(meta.get("file"), str) and re.fullmatch(FORMS["family"], meta["file"]):
-                self.found += [Finding("family-twice", MAP_FILE, at)] if meta["file"] in files else []
+                self.found += [Finding("family-twice", layout.map_file, at)] if meta["file"] in files else []
                 files.add(meta["file"])
                 self.family(meta)
-        for path in self.listing(CARDS):
+        for path in self.listing(layout.cards):
             self.card(path)
-        for path in self.listing(STATES):
-            rel = f"{STATES}/{path.name}"
+        for path in self.listing(layout.state):
+            rel = f"{layout.state}/{path.name}"
             if (state := self.read(rel, STATE, listed=True)) is not None:
                 self.states[path.stem] = state
                 self.found += state_shape(state, rel)
@@ -88,7 +132,7 @@ class Roadmap:
         return table[key] if fits(table.get(key), "tables") else []
 
     def family(self, meta: dict) -> None:
-        rel = f"{ITEMS}/{meta['file']}.toml"
+        rel = f"{self.layout.roadmap}/{meta['file']}.toml"
         items = self.tables(self.read(rel, {"item": ("tables", True, None)}) or {}, "item")
         for item in items:
             name = f"{item.get('id', '?')}"
@@ -100,7 +144,7 @@ class Roadmap:
         self.families.append((meta, items))
 
     def card(self, path: Path) -> None:
-        rel = f"{CARDS}/{path.name}"
+        rel = f"{self.layout.cards}/{path.name}"
         card = self.read(rel, CARD, listed=True)
         if card is None:
             return

@@ -8,10 +8,10 @@ from pathlib import Path
 
 from aidd_notch import page_check, paths, render as renderer, repos, rules
 from aidd_notch.marks import mark, step_mark, text_mark
-from aidd_notch.pages import FOLDER, build, markdown, stale
+from aidd_notch.pages import build, markdown, stale
 from aidd_notch.state import progress, record, shifted, standing
 from aidd_notch.findings import Finding
-from aidd_notch.store import STATES, Refused, Roadmap, formed, locked, opened, state_text, unwritten, write
+from aidd_notch.store import Refused, Roadmap, formed, locked, opened, state_text, unwritten, write
 
 
 def sound(root: Path) -> Roadmap:
@@ -57,7 +57,7 @@ def write_pages(root: Path) -> int:
     for path, parts in pages.items():
         write(root / path, markdown(parts))
     for name in paths.FORMS:
-        folder = root / FOLDER / name
+        folder = root / rm.layout.pages / name
         if name and folder.is_dir() and not any(folder.iterdir()):
             folder.rmdir()
     return len(pages)
@@ -66,7 +66,7 @@ def write_pages(root: Path) -> int:
 def guard(rm: Roadmap, pages: dict) -> list[Path]:
     """Before a write writes anything, the state included: refused when something stands in its way, or a folder of
     the pages cannot be listed; else the leftovers `render` deletes."""
-    gone, unlisted = paths.leftovers(rm.root, list(pages))
+    gone, unlisted = paths.leftovers(rm, list(pages))
     if found := paths.in_the_way(rm, list(pages)) + unlisted:
         raise Refused("nothing is written: something stands in the way of the pages or of the state:", found)
     return gone
@@ -90,7 +90,7 @@ def judged(rm: Roadmap, name: str, own: dict, only: int | None = None, on: str |
     """The change, made in memory, judged before the disk: refused when the state would not be in shape or would not
     read back the same, when the date given is after today, and when the item would be left with a finding. The date is
     judged only here, by the machine's clock: `check` answers the same in every time zone."""
-    if why := unwritten(own, f"{STATES}/{name}.toml"):
+    if why := unwritten(own, f"{rm.layout.state}/{name}.toml"):
         raise Refused(f"the state of {name} would not be written:", [why], inline=True)
     if on is not None and on > today():
         raise Refused(f"the date {on} is in the future: today is {today()}")
@@ -112,10 +112,10 @@ def asked(root: Path, name: str, card: dict, commits: list[str]) -> None:
         raise Refused(f"the closing of {name} is not written:", why)
 
 
-def save(root: Path, name: str, state: dict) -> None:
+def save(rm: Roadmap, name: str, state: dict) -> None:
     """Writes an item's state, judged already, and the pages."""
-    write(root / f"{STATES}/{name}.toml", state_text(state))
-    write_pages(root)
+    write(rm.root / f"{rm.layout.state}/{name}.toml", state_text(state))
+    write_pages(rm.root)
 
 
 def today() -> str:
@@ -150,7 +150,7 @@ def step(root: Path, name: str, n: int, by: str, on: str | None = None, found_re
         tick = {"on": today() if on is None else on, "by": by, "mark": step_mark(card["step"][n - 1])}
         own.setdefault("done", {})[str(n)] = tick | ({"found_ready": True} if found_ready else {})
         judged(rm, name, own, n if again else None, on)
-        save(root, name, own)
+        save(rm, name, own)
         return card["step"][n - 1]["proof"]
 
 
@@ -202,4 +202,4 @@ def close(root: Path, name: str, by: str | None, on: str | None, commits: list[s
                          "commits": commits or kept["commits"]}
         judged(rm, name, own, on=on, opened=renewed)
         asked(root, name, card, commits)
-        save(root, name, own)
+        save(rm, name, own)
