@@ -13,11 +13,11 @@ FORMS ={"id": r"[A-Z]{1,2}[0-9]+(?:\.[0-9]+)*", "name": r"[\w.-]+", "path": r"[\
 # what the data calls who verifies an item, and the words a page shows for it
 VERIFIERS = {"anyone": "anyone", "author": "the author"}
 # key: (kind, required, form of its text)
-MAP = {"title": ("str", True, None), "about": ("str", True, None), "family": ("tables", True, None),
+MAP = {"title": ("str", True, None), "about": ("str", False, None), "family": ("tables", True, None),
        "left": ("tables", False, None)}
-FAMILY = {"file": ("str", True, "name"), "title": ("str", True, None), "about": ("str", True, None)}
+FAMILY = {"file": ("str", True, "name"), "title": ("str", True, None), "about": ("str", False, None)}
 LEFT = {"id": ("str", True, "id"), "was": ("str", True, None), "went": ("str", True, None)}
-ITEM = {"id": ("str", True, "id"), "title": ("str", True, None), "done_when": ("str|strs", False, None),
+ITEM = {"id": ("str", True, "id"), "title": ("str", True, None), "done_when": ("strs", False, None),
         "sketch": ("strs", False, None), "first_step": ("str", False, None), "verified_by": ("str", True, None),
         "verified_why": ("str", False, None), "depends_on": ("strs", True, "id"), "output": ("str", False, None),
         "not_to_do": ("str", False, None), "note": ("str", False, None)}

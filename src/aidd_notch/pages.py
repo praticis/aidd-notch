@@ -61,10 +61,8 @@ def item_parts(rm: Roadmap, item: dict, st: dict) -> list:
     name = item["id"]
     at = f"{rm.where[name]}: {name}"
     parts = [f"- [{'x' if st[name][0] == 'done' else ' '}] {name} ", V(item["title"], f"{at}: title"), "\n"]
-    if isinstance(item.get("done_when"), list):
+    if "done_when" in item:
         parts += entries("Done when", item["done_when"], f"{at}: done_when", numbered=True)
-    elif "done_when" in item:
-        parts += ["  - **Done when:** ", V(item["done_when"], f"{at}: done_when"), "\n"]
     if "sketch" in item:
         parts += entries("Sketch", item["sketch"], f"{at}: sketch", numbered=False)
     if "first_step" in item:
@@ -83,9 +81,14 @@ def item_rest(rm: Roadmap, item: dict, st: dict, at: str) -> list:
     return parts + [f"  - **State:** {standing(item['id'], rm, st, '../')}\n"]
 
 
+def about(table: dict, at: str) -> list:
+    """The quoted lines above a page's note: its `about`, when it has one, and the empty line that parts the two."""
+    return [V(table["about"], f"{at}: about"), "\n>\n> "] if "about" in table else []
+
+
 def family_page(rm: Roadmap, meta: dict, items: list[dict], st: dict) -> list:
     at = f"{MAP_FILE}: family {meta['file']}"
-    parts = ["# ", V(meta["title"], f"{at}: title"), "\n\n> ", V(meta["about"], f"{at}: about"), "\n>\n> ",
+    parts = ["# ", V(meta["title"], f"{at}: title"), "\n\n> ", *about(meta, at),
              NOTE.format(source=f"`{ITEMS}/{meta['file']}.toml`, the cards and the state"), "\n\n"]
     for item in items:
         parts += item_parts(rm, item, st)
@@ -136,14 +139,15 @@ def card_page(rm: Roadmap, name: str, card: dict, st: dict) -> list:
 
 
 def map_page(rm: Roadmap, st: dict) -> list:
-    parts = ["# ", V(rm.map["title"], f"{MAP_FILE}: title"), "\n\n> ", V(rm.map["about"], f"{MAP_FILE}: about"),
-             "\n>\n> ", NOTE.format(source=f"`{MAP_FILE}`"), "\n\nWhere the work stands: [STANDING.md](STANDING.md).\n\n",
+    parts = ["# ", V(rm.map["title"], f"{MAP_FILE}: title"), "\n\n> ", *about(rm.map, MAP_FILE),
+             NOTE.format(source=f"`{MAP_FILE}`"), "\n\nWhere the work stands: [STANDING.md](STANDING.md).\n\n",
              "## The families\n\n"]
     for meta, items in rm.families:
         done = sum(st[item["id"]][0] == "done" for item in items)
         at = f"{MAP_FILE}: family {meta['file']}"
-        parts += ["- [", V(meta["title"], f"{at}: title"), f"](roadmap/{meta['file']}.md): ",
-                  V(meta["about"], f"{at}: about"), f" *({len(items)} items, {done} done)*\n"]
+        parts += ["- [", V(meta["title"], f"{at}: title"), f"](roadmap/{meta['file']}.md)",
+                  *([": ", V(meta["about"], f"{at}: about")] if "about" in meta else []),
+                  f" *({len(items)} items, {done} done)*\n"]
     if rm.map.get("left"):
         parts.append("\n## What left this roadmap\n\n")
         for row in rm.map["left"]:

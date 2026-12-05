@@ -4,7 +4,7 @@
 #
 # The keys of an item:
 #   id, title      always
-#   done_when      a text, or a list of conditions; OR
+#   done_when      a list of conditions; OR
 #   sketch         a list of what the item lacks to have an end, together with first_step
 #   verified_by    "anyone" or "author" (and then verified_why says why)
 #   depends_on     the ids it depends on directly; [] when it depends on nothing
@@ -38,7 +38,7 @@ not_to_do = "store the book's cover: images come later"
 [[item]]
 id = "B3"
 title = "The register of readers, with one document per reader"
-done_when = "a reader is added with a name and a document, and the same document does not enter twice"
+done_when = ["a reader is added with a name and a document, and the same document does not enter twice"]
 verified_by = "author"
 verified_why = "who may register is the library's rule, and only the author knows it"
 depends_on = ["B1"]

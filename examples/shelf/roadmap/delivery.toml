@@ -3,7 +3,7 @@
 [[item]]
 id = "E1"
 title = "Install Shelf with one command"
-done_when = "on a clean machine, `./install.sh` leaves Shelf answering at `localhost:8080`, and running the command again erases no data"
+done_when = ["on a clean machine, `./install.sh` leaves Shelf answering at `localhost:8080`, and running the command again erases no data"]
 verified_by = "author"
 verified_why = "the test runs on a machine of the author's, which no CI job has"
 depends_on = ["B4"]

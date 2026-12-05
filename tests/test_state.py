@@ -57,7 +57,7 @@ PLANTED = [
      "state/B3.toml: closed: `item_mark` is missing"),
     ("a who of two lines", '[done]\n1 = { on = "2026-12-01", by = "a\\ngent", mark = "d91954a3" }\n',
      "state/B3.toml: done 1: `by`: holds more than one line"),
-    ("a closing with no commit", '[closed]\non = "2026-12-01"\nby = "author"\nitem_mark = "6b14745d"\ncommits = []\n',
+    ("a closing with no commit", '[closed]\non = "2026-12-01"\nby = "author"\nitem_mark = "f1d2bf2a"\ncommits = []\n',
      "state/B3.toml: closed: `commits` is empty"),
 ]
 
