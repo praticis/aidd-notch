@@ -106,6 +106,9 @@ never fetches, commits or pushes; in a partial clone, git fetches the objects it
 Where the work stands, and what comes next, is in [`pages/STANDING.md`](pages/STANDING.md), generated from this
 project's own roadmap (`./notch status` says the same).
 
+Linux CI checks an 8 MiB limit on resident memory growth after warm-up, both for 2,000 draws of a fixed roadmap
+page and for 20,000 draws of an empty document. Memory release on macOS and Windows is best effort.
+
 What is known to be wrong or missing today:
 
 - GitHub draws `$…$` as math, which the pinned renderer shows as text: a value can hide its text through math, and
@@ -115,8 +118,7 @@ What is known to be wrong or missing today:
 - `./notch close` compares only a card's proofs on the disk with `HEAD`, and trusts what git stores: work outside them
   that git ignores, or a user's `clean` filter that drops a proof's term, is missing from the commit it names;
 - after an early merge, a fix merged before its closing, with no step or by a step rewritten, is in no closing;
-- in a partial clone, git fetches the objects `./notch close` reads, and offline it may close what it should refuse;
-- the renderer keeps memory at every call.
+- in a partial clone, git fetches the objects `./notch close` reads, and offline it may close what it should refuse.
 
 ## For contributors (people or agents)
 

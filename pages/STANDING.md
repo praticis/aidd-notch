@@ -4,7 +4,7 @@
 
 - **Done:** P2, P3, N1, N2, N3, N4
 - **In progress:**
-  - [N6](cards/N6.md), 2 of 3 steps; next step: **3.** Verify the CI hashes, regenerate the report from raw data and commit both. Remove the temporary CI steps and run the suite and both checks.
+  - [N6](cards/N6.md), 3 of 3 steps; every step done: the author has yet to close it
 - **Can start:** N5 (without a card)
 - **Waiting:** N7 ← N5; N8 ← N6, N7; N9 ← N8; A1 ← N9
 - **Sketches:** A2, A3, A4, A5
