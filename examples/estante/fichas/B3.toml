@@ -1,0 +1,22 @@
+item = "B3"
+item_mark = "86d044a4"
+executes = "un modelo fuerte, con el autor: el modelo pregunta y escribe, el autor responde"
+repos = ["estante"]
+ordered = false
+do_not = ["No inventes la regla de quién puede registrarse: pregunta al autor."]
+stop_if = ["el autor no sabe decir qué documento acepta la biblioteca"]
+
+[[step]]
+do = "Preguntar al autor qué documento identifica a un lector, y anotar la respuesta."
+proof = ["docs/lectores.md"]
+proof_has = ["Documento aceptado"]
+
+[[step]]
+do = "Modelar al lector: nombre y documento, sin documento repetido."
+proof = ["src/lectores/modelo.py"]
+proof_has = ["class Lector"]
+
+[[step]]
+do = "Probar que el mismo documento no entra dos veces."
+proof = ["src/lectores/test_modelo.py"]
+proof_has = ["def test_"]

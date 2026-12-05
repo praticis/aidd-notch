@@ -1,0 +1,16 @@
+# The map: no `about`, and a family without one.
+title = "Estante: hoja de ruta"
+
+[[family]]
+file = "base"
+title = "Base: el catálogo y el préstamo"
+about = "Lo que debe existir para que un libro salga con un lector y vuelva."
+
+[[family]]
+file = "entrega"
+title = "Entrega: instalar y publicar"
+
+[[left]]
+id = "X1"
+was = "una aplicación de teléfono para los lectores"
+went = "retirada: la biblioteca atiende en el mostrador, y el sitio ya funciona bien en un teléfono"

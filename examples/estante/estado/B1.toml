@@ -1,0 +1,9 @@
+[done]
+1 = { on = "2026-11-17", by = "agent", mark = "617a6a6f" }
+2 = { on = "2026-11-17", by = "agent", mark = "b3426593" }
+
+[closed]
+on = "2026-11-18"
+by = "author"
+item_mark = "c7352087"
+commits = ["estante@3f9c2ab"]

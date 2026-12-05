@@ -17,6 +17,7 @@ from aidd_notch.pages import V, build
 from aidd_notch.store import Roadmap
 
 CHECKOUT = EXAMPLE.parents[1]
+SECOND = CHECKOUT / "examples" / "estante"
 
 
 def sentinels(tag: str) -> dict:
@@ -56,6 +57,16 @@ def scenarios(tmp_path) -> list:
         setup(root)
         out.append(root)
     return out
+
+
+def second(tmp_path) -> list:
+    """The second example, and a copy of it with its lists left empty, which draws the label of none."""
+    roots = [shutil.copytree(SECOND, tmp_path / "the second example"),
+             shutil.copytree(SECOND, tmp_path / "its empty lists")]
+    for name in ("B2", "B3"):
+        (roots[1] / "estado" / f"{name}.toml").unlink()
+    run(roots[1], "render")
+    return roots
 
 
 def test_every_label_is_drawn_by_a_scenario(tmp_path, capsys):
@@ -124,9 +135,9 @@ def test_a_slot_holds_counts_dates_and_ids(tmp_path, capsys, monkeypatch):
     assert fills and [fill for fill in fills if not form.fullmatch(fill)] == []
 
 
-@pytest.mark.parametrize("source", ["the example", "this roadmap"])
+@pytest.mark.parametrize("source", ["the example", "this roadmap", "the second example"])
 def test_check_draws_each_page_twice_and_each_value_once(source, monkeypatch):
-    root = EXAMPLE if source == "the example" else CHECKOUT
+    root = {"the example": EXAMPLE, "this roadmap": CHECKOUT, "the second example": SECOND}[source]
     calls, real = [], page_check.draw
     monkeypatch.setattr(page_check, "draw", lambda text: (calls.append(text), real(text))[1])
     built = build(Roadmap(root))
@@ -180,9 +191,10 @@ def test_the_ignorable_table_holds_letters_and_marks():
     assert all(unicodedata.category(chr(n))[0] in "LM" for low, high in IGNORABLE for n in range(low, high + 1))
 
 
-@pytest.mark.parametrize("source", ["the shelf", "found ready", "every step done", "ready without a card", "empty lists"])
+@pytest.mark.parametrize("source", ["the shelf", "found ready", "every step done", "ready without a card", "empty lists",
+                                    "the second example", "its empty lists"])
 def test_a_label_of_the_form_changes_no_page(tmp_path, source):
-    root = next(root for root in scenarios(tmp_path) if root.name == source)
+    root = next(root for root in scenarios(tmp_path) + second(tmp_path) if root.name == source)
     calls, broken, cost = sweep(root)
     print(f"{source}: {cost}")
     assert calls > 1000 and broken == [], broken
@@ -202,3 +214,22 @@ def test_each_rule_of_the_form_has_a_case(key, text):
     value = V(filled, "notch.toml", {"label": key})
     assert alone(value) != (filled, None) or any(check_page(path, [before, value, after])
                                                  for path, before, _, _, after, _, _ in places(EXAMPLE))
+
+
+def test_the_second_example_draws_every_label_in_its_language(tmp_path, capsys, monkeypatch):
+    """Each label is drawn, in the second example or in its copy of empty lists, and no English of the tool's own is
+    left on its pages: what the skeleton holds beside the labels has no letter but in ids, paths, the names of files,
+    marks, repositories, commits and commands in code, link targets and the `x` of a box ticked."""
+    keys, made = set(), pages.label
+
+    def label(rm, key, **slots):
+        keys.add(key)
+        return made(rm, key, **slots)
+    monkeypatch.setattr(pages, "label", label)
+    for root in second(tmp_path):
+        assert ops.check(root)[1] == []
+        for path, parts in build(Roadmap(root)).items():
+            text = "".join(part for part in parts if isinstance(part, str) and not isinstance(part, pages.L))
+            bare = re.sub(r"`[^`]*`|\]\([^)]*\)|\[x\]|STANDING\.md|[A-Z]{1,2}[0-9]+(\.[0-9]+)*", "", text)
+            assert not re.search(r"[^\W\d_]", bare), (path, bare)
+    assert sorted(set(LABELS) - keys) == []

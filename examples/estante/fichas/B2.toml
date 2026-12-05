@@ -1,0 +1,34 @@
+item = "B2"
+item_mark = "5c8023f4"
+executes = "un modelo mediano"
+repos = ["estante"]
+ordered = true
+do_not = [
+  "No guardes la portada del libro: el ítem deja las imágenes para después.",
+  "No borres un libro de la base al retirarlo: su historia queda.",
+]
+stop_if = ["dos libros reales de la biblioteca tienen el mismo número de estante"]
+
+[[read]]
+path = "docs/arquitectura.md"
+mark = "6e65154f"
+
+[[step]]
+do = "Modelar el libro: título, autor, número de estante y si está en el estante."
+proof = ["src/libros/modelo.py"]
+proof_has = ["class Libro"]
+
+[[step]]
+do = "Agregar y listar libros, rechazando un número de estante repetido."
+proof = ["src/libros/api.py"]
+proof_has = ["def agregar", "def listar_libros"]
+
+[[step]]
+do = "Retirar un libro sin borrar su historia."
+proof = ["src/libros/api.py"]
+proof_has = ["def retirar"]
+
+[[step]]
+do = "Probar las tres condiciones del ítem, una por prueba."
+proof = ["src/libros/test_api.py"]
+proof_has = ["def test_"]

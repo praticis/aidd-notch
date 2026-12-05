@@ -36,7 +36,9 @@ CANDIDATES = candidates()
 def places(root) -> list[tuple]:
     """Each place of a label, in its top-level block, the values masked as `x`; the places of one masked line once."""
     out, seen = [], set()
-    for path, parts in build(Roadmap(Path(root))).items():
+    rm = Roadmap(Path(root))
+    given = dict(rm.settings.labels)
+    for path, parts in build(rm).items():
         masked = ["x" if isinstance(part, V) else part for part in parts]
         text, offsets, at = "".join(masked), [], 0
         for part in masked:
@@ -52,7 +54,7 @@ def places(root) -> list[tuple]:
             seen.add(line)
             b0 = text.rfind("\n\n", 0, start)
             b1 = text.find("\n\n", end)
-            out.append((path, text[0 if b0 < 0 else b0 + 2:start], part.key, part.fills,
+            out.append((path, text[0 if b0 < 0 else b0 + 2:start], (part.key, given.get(part.key, LABELS[part.key])), part.fills,
                         text[end:len(text) if b1 < 0 else b1 + 1],
                         [str(p) if isinstance(p, L) else p for p in parts], k))
     return out
@@ -62,12 +64,12 @@ def fill(text: str, fills: dict) -> str:
     return SLOT.sub(lambda m: str(fills[m.group(1)]), text)
 
 
-def labels(key: str) -> list[str]:
-    """The labels a place is swept with: each candidate in each piece between the slots, the others in English, and
-    each slot at the start and at the end beside each symbol."""
+def labels(key: str, template: str) -> list[str]:
+    """The labels a place is swept with: each candidate in each piece between the slots, the others as the project
+    gives them, and each slot at the start and at the end beside each symbol."""
     if not SLOTS[key]:
         return CANDIDATES
-    pieces = SLOT.split(LABELS[key])
+    pieces = SLOT.split(template)
     texts, slots = pieces[0::2], pieces[1::2]
     out = []
     for k in range(len(texts)):
@@ -86,21 +88,21 @@ def labels(key: str) -> list[str]:
 RISK = ["http", "mailto", "xmpp", "a http", *MARKS, "¿a?", "«a»", "a…", "a — b", "“a”"]
 
 
-def risky(key: str) -> list[str]:
-    return [label for label in (word if not SLOTS[key] else f"{word} {LABELS[key]}" for word in RISK)
+def risky(key: str, template: str) -> list[str]:
+    return [label for label in (word if not SLOTS[key] else f"{word} {template}" for word in RISK)
             if refused(key, label) is None]
 
 
 def swept(place) -> tuple:
     """A place with each label, in its block; and, with the labels of risk, in its whole page."""
-    path, before, key, fills, after, parts, k = place
+    path, before, (key, template), fills, after, parts, k = place
     broken, count = [], 0
-    for label in labels(key):
+    for label in labels(key, template):
         value = V(fill(label, fills), "notch.toml", {"label": key})
         count += 1
         if check_page(path, [before, value, after]) or alone(value) != (value.text, None):
             broken.append(label)
-    for label in risky(key):
+    for label in risky(key, template):
         count += 1
         if check_page(path, parts[:k] + [V(fill(label, fills), "notch.toml", {"label": key})] + parts[k + 1:]):
             broken.append(label)

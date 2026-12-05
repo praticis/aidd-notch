@@ -1,0 +1,17 @@
+item = "B1"
+item_mark = "c7352087"
+executes = "un modelo mediano"
+repos = ["estante"]
+ordered = true
+do_not = ["No elijas un servicio de CI pago."]
+stop_if = ["el repositorio ya tiene un pipeline que no escribiste"]
+
+[[step]]
+do = "Crear la carpeta `src/` y el pipeline que corre las pruebas en cada push."
+proof = ["ci/pipeline.yml"]
+proof_has = ["pytest"]
+
+[[step]]
+do = "Escribir una prueba de ejemplo que pase."
+proof = ["src/test_ejemplo.py"]
+proof_has = ["def test_"]

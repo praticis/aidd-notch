@@ -2,6 +2,7 @@
 every command reads and writes, and no other. The marks never depend on it."""
 import json
 import re
+import shutil
 
 import pytest
 from conftest import EXAMPLE, ask, prove, put, swap
@@ -211,3 +212,21 @@ def test_a_wrong_notch_toml_is_a_finding(project, capsys, data, code):
     found = ops.check(project)[1]
     assert [f.code for f in found] == [code] and found[0].file == "notch.toml", found
     assert ask(project, capsys, "render")[0] == 2
+
+
+def test_the_second_example_reads_only_its_folders(tmp_path, capsys):
+    """The second example's folders have other names than today's: with a decoy at each of today's, every command
+    reads and writes its own, and nothing names one of today's."""
+    root = shutil.copytree(EXAMPLE.parent / "estante", tmp_path / "estante")
+    for rel, text in DECOYS.items():
+        put(root, rel, text)
+    for args, code in ((("check",), 0), (("render",), 0), (("status",), 0), (("marks",), 0),
+                       (("close", "B1", "--again"), 0), (("watch", "--rounds", "1"), 0), (("check", "--json"), 0)):
+        done, out = said(root, capsys, *args)
+        assert done == code and not TODAY.search(out), (args, out)
+    assert all((root / rel).read_text(encoding="utf-8") == text for rel, text in DECOYS.items())
+    pages = sorted((root / "paginas").rglob("*.md"))
+    for page in pages:
+        assert not TODAY.search(page.read_text(encoding="utf-8")), page
+        for link in re.findall(r"\]\(([^)#:]+\.md)\)", page.read_text(encoding="utf-8")):
+            assert (page.parent / link).resolve() in [p.resolve() for p in pages], (page, link)
