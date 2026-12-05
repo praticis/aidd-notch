@@ -11,7 +11,7 @@ from aidd_notch.marks import mark, step_mark, text_mark
 from aidd_notch.pages import build, markdown, stale
 from aidd_notch.state import progress, record, shifted, standing
 from aidd_notch.findings import Finding
-from aidd_notch.store import Refused, Roadmap, formed, locked, opened, state_text, unwritten, write
+from aidd_notch.store import Refused, settings, Roadmap, formed, locked, opened, state_text, unwritten, write
 
 
 def sound(root: Path) -> Roadmap:
@@ -106,8 +106,12 @@ def refuse(name: str, found: list) -> None:
 def asked(root: Path, name: str, card: dict, commits: list[str]) -> None:
     """The commits given to a closing, last: each of the card's repository, and found by its git. A data error comes
     before an error of the machine."""
+    reach = dict(settings(root)[0].repos)
     why = [Finding("commit-elsewhere", params={"commit": commit, "repos": card["repos"]}) for commit in commits
-           if commit.split("@", 1)[0] not in card["repos"]] or repos.unfound(root, card["repos"], commits)
+           if commit.split("@", 1)[0] not in card["repos"]]
+    why = why or [Finding("commit-unreachable", params={"commit": commit, "path": reach[repo]}) for commit, repo in
+                  ((commit, commit.split("@", 1)[0]) for commit in commits) if reach.get(repo, ".") != "."]
+    why = why or repos.unfound(root, card["repos"], commits)
     if why:
         raise Refused(f"the closing of {name} is not written:", why)
 

@@ -70,7 +70,7 @@ def stamp(root: Path) -> dict[str, int]:
     `watch` compares. A
     folder that cannot be listed counts as empty, and a link whose target cannot be reached, by the link itself:
     `check` says what each is."""
-    seen, layout = {}, settings(root)[0]
+    seen, layout = {}, settings(root)[0].layout
     try:
         seen[SETTINGS] = (root / SETTINGS).stat().st_mtime_ns
     except OSError:
@@ -93,7 +93,7 @@ def watch(root: Path, rounds: int | None) -> int:
     changes, is added or is removed, the pages are written again and `check` says what it finds. It looks twice a
     second."""
     seen: dict[str, int] | None = None
-    layout = settings(root)[0]
+    layout = settings(root)[0].layout
     out(f"watching {layout.roadmap}/*.toml, {layout.cards}/*.toml and {layout.state}/*.toml; Ctrl+C to stop")
     try:
         while (rounds is None or rounds > 0) and not GONE:
@@ -130,7 +130,7 @@ def run(args) -> int:
         out(f"{args.id}: step {args.n} ticked, with the proof {', '.join(proof)}")
     elif args.command == "close":
         ops.close(root, args.id, args.by, args.on, args.commit or [], args.again)
-        out(f"{args.id}: the closing is written in {settings(root)[0].state}/{args.id}.toml")
+        out(f"{args.id}: the closing is written in {settings(root)[0].layout.state}/{args.id}.toml")
     return 0
 
 

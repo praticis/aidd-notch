@@ -6,7 +6,8 @@ import re
 import pytest
 from conftest import EXAMPLE, ask, prove, put, swap
 
-from aidd_notch import cli, ops
+from aidd_notch import cli, ops, repos
+from aidd_notch.labels import LABELS
 from aidd_notch.findings import say
 
 GIVEN = {"roadmap": "plano", "cards": "fichas", "state": "estado", "pages": "site/plan"}
@@ -99,7 +100,74 @@ WRONG = [
     ("a path inside another", b"[paths]\nroadmap = \"data\"\ncards = \"data/cards\"\n", "folders-overlap"),
     ("a date", b"[paths]\npages = 2026-01-01\n", "wrong-kind"), ("a list", b"[paths]\npages = [\"p\"]\n", "wrong-kind"),
     ("a number", b"[paths]\npages = 1\n", "wrong-kind"), ("paths that are no table", b"paths = 1\n", "wrong-kind"),
+    ("a language out of form", b'language = "english"\n', "out-of-form"),
+    ("a language of another kind", b"language = 1\n", "wrong-kind"),
+    ("a label of no key", b'[labels]\ncolour = "x"\n', "label-unknown"),
+    ("a label with a slot it does not have", b'[labels]\ncan_start = "can start {date}"\n', "label-slots"),
+    ("a label without its slot", b'[labels]\ndone_on = "done"\n', "label-slots"),
+    ("a label with its slot twice", b'[labels]\ndone_on = "done on {date}, {date}"\n', "label-slots"),
+    ("a slot with an attribute", b'[labels]\ndone_on = "done on {date.x}"\n', "label-slots"),
+    ("a slot converted", b'[labels]\ndone_on = "done on {date!r}"\n', "label-slots"),
+    ("a slot by number", b'[labels]\ndone_on = "done on {0}"\n', "label-slots"),
+    ("a slot with no name", b'[labels]\ndone_on = "done on {}"\n', "label-slots"),
+    ("a slot with a format", b'[labels]\ndone_on = "done on {date:>5}"\n', "label-slots"),
+    ("a brace alone", b'[labels]\ncan_start = "can start }"\n', "label-slots"),
+    ("an empty label", b'[labels]\ncan_start = ""\n', "text-empty"),
+    ("a label of two lines", b'[labels]\ncan_start = "can\\nstart"\n', "text-lines"),
+    ("a label with an invisible character", b'[labels]\ncan_start = "can\\u200bstart"\n', "text-unseen"),
+    ("a label with a space at an end", b'[labels]\ncan_start = "can start "\n', "label-spaced"),
+    ("a label of another kind", b"[labels]\ncan_start = 1\n", "wrong-kind"),
+    ("labels that are no table", b"labels = 1\n", "wrong-kind"),
+    ("a repository with an unknown key", b'[[repo]]\nname = "shelf"\npath = "."\nurl = "x"\n', "unknown-key"),
+    ("a repository with no path", b'[[repo]]\nname = "shelf"\n', "key-missing"),
+    ("a repository's name out of form", b'[[repo]]\nname = "my shelf"\npath = "."\n', "out-of-form"),
+    ("a repository twice", b'[[repo]]\nname = "shelf"\npath = "."\n[[repo]]\nname = "shelf"\npath = "."\n',
+     "repo-twice"),
+    ("a repository's path absolute", b'[[repo]]\nname = "shelf"\npath = "/srv/shelf"\n', "out-of-form"),
+    ("repositories that are no list of tables", b'repo = "shelf"\n', "wrong-kind"),
 ]
+
+
+@pytest.mark.parametrize("language", ["en", "EN", "en-GB", "en-x-test"])
+def test_english_in_any_case_needs_no_label(project, language):
+    put(project, "notch.toml", f'language = "{language}"\n')
+    assert ops.check(project)[1] == []
+
+
+@pytest.mark.parametrize("language", ["es", "es-419", "zh-Hant", "sr-Latn"])
+def test_another_language_gives_every_label(project, capsys, language):
+    """A label missing in another language is a finding of no shape: it stops nothing, and the page draws the English
+    until the project gives it."""
+    put(project, "notch.toml", f'language = "{language}"\n')
+    found = ops.check(project)[1]
+    assert {f.code for f in found} == {"label-missing"} and len(found) == len(LABELS), found
+    assert {f.place["label"] for f in found} == set(LABELS)
+    assert ask(project, capsys, "render")[0] == 0 and ask(project, capsys, "status")[0] == 0
+    put(project, "notch.toml", f'language = "{language}"\n[labels]\n' + "".join(
+        f'{key} = "{text}"\n' for key, text in LABELS.items()))
+    assert ops.check(project)[1] == []
+
+
+REPOS = '[[repo]]\nname = "shelf"\npath = "."\n\n[[repo]]\nname = "my.repo"\npath = "../my.repo"\n'
+
+
+def test_repos_are_declared_and_only_the_root_is_reached(project, capsys, monkeypatch):
+    """With `[[repo]]`, a card names only a repository it declares, a name with a dot included; `close` reaches only
+    the root's, and refuses a commit of one at another path; `check` runs no git."""
+    monkeypatch.setattr(repos, "git", lambda *args, **kwargs: pytest.fail("check ran git"))
+    put(project, "notch.toml", REPOS)
+    assert ops.check(project)[1] == []
+    swap(project, "cards/B3.toml", 'repos = ["shelf"]', 'repos = ["my.repo", "elsewhere"]')
+    assert ask(project, capsys, "render")[0] == 0
+    found = [(f.code, f.file, f.params) for f in ops.check(project)[1]]
+    assert found == [("repo-undeclared", "cards/B3.toml", {"repo": "elsewhere"})], found
+    swap(project, "cards/B3.toml", 'repos = ["my.repo", "elsewhere"]', 'repos = ["my.repo"]')
+    for n in (1, 2, 3):
+        prove(project, "B3", n)
+        assert ask(project, capsys, "step", "B3", str(n), "--by", "agent")[0] == 0
+    code, out = ask(project, capsys, "close", "B3", "--by", "author", "--commit", "my.repo@1234567")
+    assert code == 2 and "- my.repo@1234567: its repository cannot be reached: its path is ../my.repo" in out, out
+
 
 
 @pytest.mark.parametrize("data, code", [w[1:] for w in WRONG], ids=[w[0] for w in WRONG])

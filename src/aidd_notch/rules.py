@@ -6,14 +6,25 @@ without its item and card, and the one form the tool writes)."""
 from __future__ import annotations
 
 from aidd_notch.findings import Finding
+from aidd_notch.labels import LABELS, english
 from aidd_notch.marks import mark, step_mark, text_mark
 from aidd_notch.model import VERIFIERS
 from aidd_notch.state import closed, held, moved, progress, record, shifted
-from aidd_notch.store import NOT_REGULAR, Roadmap, opened, state_text
+from aidd_notch.store import NOT_REGULAR, SETTINGS, Roadmap, opened, state_text
 
 
 def check(rm: Roadmap) -> list[Finding]:
-    return items(rm) + cards(rm) + state_files(rm)
+    return items(rm) + cards(rm) + state_files(rm) + labels_missing(rm)
+
+
+def labels_missing(rm: Roadmap) -> list[Finding]:
+    """In another language than English, each label the project does not give: no finding of shape, so a release that
+    adds a label stops no write; the page draws the English until it comes."""
+    language, given = rm.settings.language, dict(rm.settings.labels)
+    if english(language):
+        return []
+    return [Finding("label-missing", SETTINGS, {"label": key}, {"language": language, "english": text})
+            for key, text in LABELS.items() if key not in given]
 
 
 def item_findings(rm: Roadmap, name: str, only: int | None = None, opened: frozenset[int] = frozenset()) -> list[Finding]:
@@ -84,6 +95,9 @@ def card_rules(rm: Roadmap, name: str, card: dict, only: int | None = None,
     if item is None:
         return [Finding("card-of-no-item", at)]
     found = [Finding("card-of-sketch", at)] if "sketch" in item else []
+    declared = [name for name, _ in rm.settings.repos]
+    found += [Finding("repo-undeclared", at, params={"repo": repo}) for repo in card["repos"]
+              if declared and repo not in declared]
     rec = record(rm, name)
     found += closing(rm, name, card, rec, at) if "closed" in rec else current(rm, item, card, at)
     found += steps(rm, card, rec, at, opened) + ticks(name, card, rec, at, only)

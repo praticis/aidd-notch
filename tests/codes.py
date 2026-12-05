@@ -3,19 +3,20 @@ order. A code is never reused for another meaning, and a client's CI may read it
 SHAPE = ["unknown-key", "key-missing", "wrong-kind", "list-empty", "list-over-ceiling", "text-empty", "out-of-form",
          "no-calendar-day", "text-lines", "text-unseen", "text-over-ceiling", "file-missing", "not-toml", "item-twice",
          "card-named-otherwise", "tick-not-number", "tick-not-table", "state-not-read-back", "file-unreadable",
-         "folder-unreadable", "family-twice", "folders-overlap"]
+         "folder-unreadable", "family-twice", "folders-overlap", "label-unknown", "label-slots", "label-spaced",
+         "repo-twice"]
 RULE = ["two-ends", "no-end", "sketch-without-first-step", "unknown-verifier", "author-without-why", "left-still-item",
         "depends-on-left", "depends-on-no-item", "cycle", "card-of-no-item", "card-of-sketch", "started-before",
         "stale-card", "closed-with-open-step", "item-changed-after-closing", "step-moved", "step-changed",
         "step-changed-while-moved", "state-out-of-form", "state-without-card", "state-of-no-item", "tick-without-step",
         "tick-without-step-fits", "read-missing", "context-changed", "ticked-out-of-order", "proof-missing",
-        "proof-without-term", "read-unreadable", "proof-unreadable"]
+        "proof-without-term", "read-unreadable", "proof-unreadable", "label-missing", "repo-undeclared"]
 PAGE = ["page-missing", "page-stale", "page-extra", "pages-folder-unreadable", "path-link", "path-not-folder",
         "path-folder", "partial-in-the-way", "value-raw-html", "value-struck", "value-not-paragraph", "value-image",
         "value-link-title", "value-empty-link", "value-no-text", "value-unseen", "value-code-changed", "value-count",
         "value-changes-around", "page-differs", "page-holds-more"]
 COMMIT = ["commit-elsewhere", "commit-many-repositories", "commit-no-git", "commit-ambiguous", "commit-not-commit",
-          "commit-shallow", "commit-missing"]
+          "commit-shallow", "commit-missing", "commit-unreachable"]
 KINDS = {code: kind for kind, codes in (("shape", SHAPE), ("rule", RULE), ("page", PAGE), ("commit", COMMIT))
          for code in codes}
 
@@ -54,4 +55,5 @@ ELSEWHERE = ["state-not-read-back", "value-count", "page-differs", "page-holds-m
              # reached by `test_render_paths.py`
              "family-twice", "path-link", "path-not-folder", "path-folder", "partial-in-the-way",
              # reached by `test_notch_toml.py`
-             "folders-overlap"]
+             "folders-overlap", "label-unknown", "label-slots", "label-spaced", "repo-twice", "label-missing",
+             "repo-undeclared"]

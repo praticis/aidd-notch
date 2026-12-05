@@ -17,7 +17,9 @@ from collections.abc import Iterator
 from pathlib import Path
 
 from aidd_notch.findings import Finding
-from aidd_notch.model import CARD, CLOSING, FAMILY, FORMS, ITEM, LEFT, MAP, NOTCH, PATHS, READ, STATE, STEP, TICK, fits, shape
+from aidd_notch.labels import LABELS, SLOT, SLOTS
+from aidd_notch.model import (CARD, CLOSING, FAMILY, FORMS, ITEM, LEFT, MAP, NOTCH, PATHS, READ, REPO, STATE, STEP, TICK,
+                              fits, said, shape)
 
 MAP_FILE, ITEMS, CARDS, STATES = "roadmap/map.toml", "roadmap", "cards", "state"
 # The lock a write holds from its first read to its last page: at the project's root, out of the folders `render`
@@ -50,21 +52,68 @@ class Layout:
 SETTINGS = "notch.toml"
 
 
-def settings(root: Path) -> tuple[Layout, list[Finding]]:
-    """The project's folders, from its `notch.toml`, and what is wrong in that file, a finding of shape each. While
-    there is one, the folders are today's: a folder that is not one the file meant is never read nor written."""
+@dataclass(frozen=True)
+class Settings:
+    """What a project's `notch.toml` gives: its folders, its language, its labels and its repositories, each by name
+    with its path from the root. Without the file, today's: English, and no repository declared."""
+    layout: Layout = Layout()
+    language: str = "en"
+    labels: tuple = ()
+    repos: tuple = ()
+
+
+def settings(root: Path) -> tuple[Settings, list[Finding]]:
+    """The project's settings, from its `notch.toml`, and what is wrong in that file, a finding of shape each. While
+    there is one, the settings are today's: a folder that is not one the file meant is never read nor written."""
     text, why = opened(root / SETTINGS)
     if text is None:
-        return Layout(), [] if why is None else [Finding("file-unreadable", SETTINGS, params={"detail": why})]
+        return Settings(), [] if why is None else [Finding("file-unreadable", SETTINGS, params={"detail": why})]
     try:
         table = tomllib.loads(text)
     except (tomllib.TOMLDecodeError, RecursionError) as error:
-        return Layout(), [Finding("not-toml", SETTINGS, params={"detail": str(error)})]
+        return Settings(), [Finding("not-toml", SETTINGS, params={"detail": str(error)})]
     found = shape(table, NOTCH, SETTINGS, {})
     given = table.get("paths") if isinstance(table.get("paths"), dict) else {}
-    found += shape(given, PATHS, SETTINGS, {}) if given else []
-    found += [] if found else overlaps({**dict(zip(PATHS, ("roadmap", "cards", "state", "pages"))), **given})
-    return (Layout(), found) if found else (Layout(**given), [])
+    labels = table.get("labels") if isinstance(table.get("labels"), dict) else {}
+    rows = Roadmap.tables(table, "repo")
+    found += (shape(given, PATHS, SETTINGS, {}) if given else []) + labelled(labels) + declared(rows)
+    found += [] if found else overlaps({**{key: key for key in PATHS}, **given})
+    if found:
+        return Settings(), found
+    return Settings(Layout(**given), table.get("language", "en"), tuple(labels.items()),
+                    tuple((row["name"], row["path"]) for row in rows)), []
+
+
+def labelled(labels: dict) -> list[Finding]:
+    """Each label a project gives: a key of the catalogue, a text of one line with no space at its ends, and the slots
+    its key declares, each once, as `{name}`, with no other brace: a slot is filled by name, never by `str.format`."""
+    found = []
+    for key, text in labels.items():
+        at = {"label": key}
+        if key not in LABELS:
+            found.append(Finding("label-unknown", SETTINGS, at))
+        elif not isinstance(text, str):
+            found.append(Finding("wrong-kind", SETTINGS, {"key": f"labels.{key}"}, {"kind": "str"}))
+        elif not text.strip():
+            found.append(Finding("text-empty", SETTINGS, {"key": f"labels.{key}"}))
+        elif why := said(key, text):
+            found.append(Finding(why[0], SETTINGS, at, why[1]))
+        elif text != text.strip():
+            found.append(Finding("label-spaced", SETTINGS, at))
+        elif sorted(SLOT.findall(text)) != sorted(SLOTS[key]) or "{" in SLOT.sub("", text) or "}" in SLOT.sub("", text):
+            found.append(Finding("label-slots", SETTINGS, at, {"slots": [f"{{{slot}}}" for slot in SLOTS[key]] or ["none"]}))
+    return found
+
+
+def declared(rows: list[dict]) -> list[Finding]:
+    """The repositories a project declares: each with its name, once, and its path, never absolute."""
+    found, names = [], set()
+    for row in rows:
+        found += shape(row, REPO, SETTINGS, {})
+        if isinstance(row.get("name"), str):
+            found += [Finding("repo-twice", SETTINGS, params={"name": row["name"]})] if row["name"] in names else []
+            names.add(row["name"])
+    return found
 
 
 def overlaps(folders: dict[str, str]) -> list[Finding]:
@@ -78,8 +127,8 @@ def overlaps(folders: dict[str, str]) -> list[Finding]:
 class Roadmap:
     def __init__(self, root: Path):
         self.root = root
-        self.layout, self.found = settings(root)
-        layout = self.layout
+        self.settings, self.found = settings(root)
+        layout = self.layout = self.settings.layout
         self.items: dict[str, dict] = {}
         self.where: dict[str, str] = {}
         self.families: list[tuple[dict, list[dict]]] = []

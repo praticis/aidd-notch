@@ -37,6 +37,10 @@ CATALOGUE = {
     "state-not-read-back": ("shape", "{where}: the text would not read back the same"),
     "file-unreadable": ("shape", "{where}: cannot be read as text: {detail}"),
     "folder-unreadable": ("shape", "{where}: the folder cannot be listed: {detail}"),
+    "label-unknown": ("shape", "{where}: {label}: is no label of the catalogue"),
+    "label-slots": ("shape", "{where}: {label}: holds the slots {slots}, each once and as `{{name}}`, and no other brace"),
+    "label-spaced": ("shape", "{where}: {label}: has a space at an end"),
+    "repo-twice": ("shape", "{where}: the repository {name} is declared twice"),
     "folders-overlap": ("shape", "{where}: `{key}` and `{other}` are one folder, or one is inside the other"),
     "family-twice": ("shape", "{where}: another family has the same `file`, and its page would be this one's"),
     "two-ends": ("rule", "{where}: has `done_when` and `sketch`: it is one or the other"),
@@ -74,6 +78,9 @@ CATALOGUE = {
     "ticked-out-of-order": ("rule", "{where} ticked before step {first}"),
     "proof-missing": ("rule", "{where}: the proof {path} does not exist"),
     "proof-without-term": ("rule", "{where}: no proof holds `{term}`"),
+    "label-missing": ("rule", "{where}: {label}: missing for the language {language}: the pages draw the English, "
+                              "{english!r}, until it is given"),
+    "repo-undeclared": ("rule", "{where}: names the repository {repo}, which `notch.toml` does not declare"),
     "read-unreadable": ("rule", "{where}: tells to read {path}, which cannot be read as text: {detail}"),
     "proof-unreadable": ("rule", "{where}: the proof {path} cannot be read: {detail}"),
     "page-missing": ("page", "{where}: MISSING PAGE: run `render`"),
@@ -112,6 +119,8 @@ CATALOGUE = {
     "commit-shallow": ("commit", "{commit}: its repository cannot be reached: this clone of it is shallow, and the "
                                  "commit may be older"),
     "commit-missing": ("commit", "{commit}: no such commit in the root's git"),
+    "commit-unreachable": ("commit", "{commit}: its repository cannot be reached: its path is {path}, and only the root's "
+                                     "is reached until a later release"),
 }
 
 
@@ -146,9 +155,10 @@ def where(finding: Finding) -> str:
 def say(finding: Finding) -> str:
     """The sentence of a finding, made from its code's model."""
     place = finding.place
-    label = None
+    label = f"labels.{place['label']}" if "label" in place else None
     if "key" in place:
         label = f"`{place['key']}`" + (f", {place['entry']}" if "entry" in place else "")
     params = {key: JOINS.get(key, ", ").join(value) if isinstance(value, list) else value
               for key, value in finding.params.items()}
-    return CATALOGUE[finding.code][1].format(**place, **params, where=where(finding), label=label)
+    fields = {key: value for key, value in place.items() if key != "label"}
+    return CATALOGUE[finding.code][1].format(**fields, **params, where=where(finding), label=label)

@@ -11,7 +11,8 @@ from aidd_notch.findings import Finding
 # A date and a step number in ASCII digits only: `\d` would also take the digits of other scripts.
 FORMS ={"id": r"[A-Z]{1,2}[0-9]+(?:\.[0-9]+)*", "name": r"[\w.-]+", "path": r"[\w./-]+", "mark": r"[0-9a-f]{8}",
          "date": r"[0-9]{4}-[0-9]{2}-[0-9]{2}", "commit": r"[\w.-]+@[0-9a-f]{7,40}", "who": r"[a-z][a-z0-9-]{0,31}",
-         "number": r"[1-9][0-9]?", "family": r"[a-z0-9][a-z0-9_.-]*", "folder": r"[A-Za-z0-9_-]+(?:/[A-Za-z0-9_-]+)*"}
+         "number": r"[1-9][0-9]?", "family": r"[a-z0-9][a-z0-9_.-]*", "folder": r"[A-Za-z0-9_-]+(?:/[A-Za-z0-9_-]+)*",
+         "language": r"[A-Za-z]{2,3}(?:-[A-Za-z0-9]{1,8})*", "within": r"[\w.-]+(?:/[\w.-]+)*"}
 # what the data calls who verifies an item, and the words a page shows for it
 VERIFIERS = {"anyone": "anyone", "author": "the author"}
 # key: (kind, required, form of its text)
@@ -31,7 +32,10 @@ CARD = {"item": ("str", True, "id"), "item_mark": ("str", True, "mark"), "execut
 READ = {"path": ("str", True, "path"), "mark": ("str", True, "mark")}
 STEP = {"do": ("str", True, None), "proof": ("strs", True, "path"), "proof_has": ("strs", False, None)}
 # A project's `notch.toml`, at its root, optional: the folders it gives, each relative, in ASCII, no part of it hidden.
-NOTCH = {"paths": ("table", False, None)}
+NOTCH = {"paths": ("table", False, None), "language": ("str", False, "language"), "labels": ("table", False, None),
+         "repo": ("tables", False, None)}
+# A repository a card may name, and its path from the root: `.` for the root's own, `..` for one beside it.
+REPO = {"name": ("str", True, "name"), "path": ("str", True, "within")}
 PATHS = {key: ("str", False, "folder") for key in ("roadmap", "cards", "state", "pages")}
 # The state of an item, in state/<ID>.toml, written only by the tool and holding no sentence: a tick for each step, keyed
 # by its number, and the closing. Who is one word, and git keeps the rest of who and when.
