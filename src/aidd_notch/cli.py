@@ -1,7 +1,7 @@
 """The command line. The data are the TOML files of roadmap/ and cards/, and the state of state/, which only `step` and
 `close` write; the pages of pages/ are generated.
 
-    aidd-notch check                 the data, the cards and the pages; exit 1 with a finding
+    aidd-notch check [--json]        the data, the cards and the pages; exit 1 with a finding; --json: as data
     aidd-notch status                where the work stands
     aidd-notch render                writes the pages again from the data
     aidd-notch watch                 writes the pages again whenever a file of the data is saved
@@ -17,6 +17,7 @@ from __future__ import annotations
 
 import argparse
 import datetime
+import json
 import sys
 import time
 from pathlib import Path
@@ -26,8 +27,15 @@ from aidd_notch.findings import say
 from aidd_notch.store import CARDS, ITEMS, STATES
 
 
-def check(root: Path) -> int:
+def check(root: Path, as_json: bool = False) -> int:
     rm, found, pages = ops.check(root)
+    if as_json:
+        title = rm.map.get("title")
+        print(json.dumps({"format": 1, "title": title if isinstance(title, str) else None, "items": len(rm.items),
+                          "families": len(rm.families), "cards": len(rm.cards), "pages": pages,
+                          "findings": [{"code": f.code, "file": f.file, "place": f.place, "params": f.params}
+                                       for f in found]}, ensure_ascii=True, allow_nan=False))
+        return 1 if found else 0
     print(f"{rm.map.get('title', 'roadmap')}: {len(rm.items)} items in {len(rm.families)} families, {len(rm.cards)} cards")
     print("Pages: " + ("not looked at: fix the shape of the data first" if pages is None else
                        f"{pages} generated, each checked against what the renderer draws"))
@@ -78,7 +86,7 @@ def watch(root: Path, rounds: int | None) -> int:
 def run(args) -> int:
     root = args.root
     if args.command == "check":
-        return check(root)
+        return check(root, args.json)
     if args.command == "watch":
         return watch(root, args.rounds)
     if args.command == "status":
@@ -100,7 +108,8 @@ def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(prog="aidd-notch", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--root", type=Path, default=Path.cwd(), help="the project's folder (default: the current one)")
     sub = ap.add_subparsers(dest="command", required=True)
-    for name in ("check", "status", "render", "marks"):
+    sub.add_parser("check").add_argument("--json", action="store_true", help="the findings as data, in ASCII")
+    for name in ("status", "render", "marks"):
         sub.add_parser(name)
     sub.add_parser("watch").add_argument("--rounds", type=int, help="stop after this many looks at the files")
     one = sub.add_parser("step")
@@ -115,6 +124,10 @@ def main(argv: list[str] | None = None) -> int:
     for parser in (one, shut):
         parser.add_argument("--on", help="the date, today by default")
         parser.add_argument("--again", action="store_true", help="write the record again, after an edit")
+    # What the terminal cannot show is written escaped rather than failing the command: a locale of ASCII only.
+    for stream in (sys.stdout, sys.stderr):
+        if hasattr(stream, "reconfigure"):
+            stream.reconfigure(errors="backslashreplace")
     args = ap.parse_args(argv)
     try:
         return run(args)

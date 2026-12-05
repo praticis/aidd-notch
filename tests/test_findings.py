@@ -1,17 +1,23 @@
 """The findings as they are said: each kind `check` gives, and each reason `close` refuses a commit for, with its exact
 line, so that what carries a finding to the edge can change without changing a letter of what a person reads."""
 import ast
+import datetime
 import json
+import os
 import re
+import subprocess
+import sys
+import tomllib
 from pathlib import Path
 
 import pytest
 from codes import CODES, ELSEWHERE, KINDS
 from conftest import ask, git, prove, swap
 from planted import CASES
+from test_example import MISTAKES
 
 import aidd_notch
-from aidd_notch import ops, page_check, repos, store
+from aidd_notch import cli, model, ops, page_check, repos, store
 from aidd_notch.findings import CATALOGUE, Finding, say
 from aidd_notch.pages import V
 
@@ -209,3 +215,125 @@ def test_a_sentence_is_made_only_in_findings():
             if isinstance(node, ast.Call) and getattr(name, "id", getattr(name, "attr", None)) == "say":
                 hits += [(path.name, "say")] if path.name != "cli.py" else []
     assert hits == []
+
+
+# The codes each mistake of `test_example.py` gives, in order.
+MISTAKEN = {"a key with the wrong name": ["unknown-key", "key-missing"],
+            "a dependency that is no item": ["depends-on-no-item"], "a cycle of dependencies": ["cycle", "stale-card", "started-before"],
+            "a page edited by hand": ["page-stale"], "an item changed after its card was written": ["stale-card"],
+            "a step ticked without its proof": ["proof-without-term"],
+            "a value that hides text on the page": ["value-raw-html"]}
+
+
+def as_json(root, capsys, *env):
+    """`check --json` on the root: in this process, or, with an environment, in one of its own."""
+    if not env:
+        code = cli.main(["--root", str(root), "check", "--json"])
+        said = capsys.readouterr()
+        return code, said.out.encode(), said.err
+    done = subprocess.run([sys.executable, "-m", "aidd_notch", "--root", str(root), "check", "--json"],
+                          env={**os.environ, **env[0]}, capture_output=True)
+    return done.returncode, done.stdout, done.stderr.decode()
+
+
+@pytest.mark.parametrize("rendered, edit", [m[1:2] + m[3:] for m in MISTAKES], ids=[m[0] for m in MISTAKES])
+def test_json_says_what_the_text_says(project, capsys, rendered, edit, request):
+    edit(project)
+    if rendered:
+        assert ask(project, capsys, "render")[0] == 0
+    code, out = ask(project, capsys, "check")
+    lines = out.splitlines()
+    json_code, raw, err = as_json(project, capsys)
+    assert json_code == code == 1 and not err and raw.isascii(), raw
+    data = json.loads(raw)
+    found = [Finding(**f) for f in data["findings"]]
+    assert [f.code for f in found] == MISTAKEN[request.node.callspec.id]
+    assert lines[0] == f"{data['title']}: {data['items']} items in {data['families']} families, {data['cards']} cards"
+    assert lines[1].startswith("Pages: not looked at" if data["pages"] is None else f"Pages: {data['pages']} generated")
+    assert [f"- {say(f)}" for f in found] == lines[3:] and data["format"] == 1
+    assert {as_json(project, capsys, {"PYTHONHASHSEED": seed})[1] for seed in "123"} == {raw}
+
+
+def test_json_says_nothing_when_check_cannot_run(project, capsys, monkeypatch):
+    monkeypatch.setattr(ops.renderer, "unready", lambda: "no renderer here")
+    code, raw, err = as_json(project, capsys)
+    assert code == 2 and raw == b"" and "no renderer here" in err
+
+
+def dumped(table: dict) -> str:
+    """A table as TOML text, as the tests' files need it: values, then each table and each list of tables."""
+    def value(v):
+        if isinstance(v, bool):
+            return "true" if v else "false"
+        if isinstance(v, (int, float)):
+            return {"nan": "nan", "inf": "inf"}.get(repr(v), repr(v))
+        if isinstance(v, list):
+            return "[" + ", ".join(value(x) for x in v) + "]"
+        if isinstance(v, dict):
+            return "{ " + ", ".join(f'"{k}" = {value(x)}' for k, x in v.items()) + " }"
+        return json.dumps(v) if isinstance(v, str) else v.isoformat()
+    plain = [f'"{k}" = {value(v)}' for k, v in table.items() if not isinstance(v, dict) and not
+             (isinstance(v, list) and v and all(isinstance(x, dict) for x in v))]
+    tables = [f'\n["{k}"]\n' + "".join(f'"{n}" = {value(x)}\n' for n, x in v.items())
+              for k, v in table.items() if isinstance(v, dict)]
+    lists = [f'\n[["{k}"]]\n' + "".join(f'"{n}" = {value(x)}\n' for n, x in row.items())
+             for k, v in table.items() if isinstance(v, list) and v and all(isinstance(x, dict) for x in v) for row in v]
+    return "\n".join(plain) + "\n" + "".join(tables + lists)
+
+
+# Where each key of each specification lives in the example: the file, and the path to its table there.
+TABLES = [("roadmap/map.toml", ()), ("roadmap/map.toml", ("family", 0)), ("roadmap/map.toml", ("left", 0)),
+          ("roadmap/base.toml", ("item", 3)), ("roadmap/base.toml", ("item", 4)), ("cards/B2.toml", ()),
+          ("cards/B2.toml", ("read", 0)), ("cards/B2.toml", ("step", 0)), ("state/B2.toml", ()),
+          ("state/B2.toml", ("done", "1")), ("state/B1.toml", ("closed",))]
+KEYS = [model.MAP, model.FAMILY, model.LEFT, model.ITEM, model.ITEM, model.CARD, model.READ, model.STEP, model.STATE,
+        model.TICK, model.CLOSING]
+OTHERS = [[1], {"a": 1}, datetime.date(2026, 1, 1), 1, 1.5, float("nan"), float("inf"), True]
+
+
+def test_a_value_of_another_type_keeps_the_json(project, capsys):
+    """Each key of each specification holding each kind of value that is not its own, an `id` that is a list or a table
+    among them: the JSON still comes, with each place a text and the title null when it is not a text."""
+    for (rel, path), spec in zip(TABLES, KEYS):
+        text = (project / rel).read_text(encoding="utf-8")
+        for key in spec:
+            for other in OTHERS:
+                data = tomllib.loads(text)
+                table = data
+                for step in path:
+                    table = table[step]
+                table[key] = other
+                (project / rel).write_text(dumped(data), encoding="utf-8")
+                code, raw, err = as_json(project, capsys)
+                assert code in (0, 1) and raw.isascii() and not err, (rel, key, other, err)
+                found = json.loads(raw)
+                assert all(isinstance(v, str) for f in found["findings"] for v in f["place"].values()), (rel, key)
+                assert found["title"] is None or isinstance(found["title"], str)
+        (project / rel).write_text(text, encoding="utf-8")
+
+
+ASCII = {"LC_ALL": "C", "LANG": "C", "PYTHONUTF8": "0", "PYTHONCOERCECLOCALE": "0"}
+
+
+def said_in(root, env, *args):
+    """A command in a process of its own, with the given environment and no encoding forced on its streams."""
+    mine = {key: value for key, value in os.environ.items() if key not in ("PYTHONIOENCODING", "LC_CTYPE")}
+    done = subprocess.run([sys.executable, "-m", "aidd_notch", "--root", str(root), *args], env={**mine, **env},
+                          capture_output=True)
+    return done.returncode, done.stdout, done.stderr
+
+
+@pytest.mark.parametrize("edit, args", [
+    (None, ("status",)),
+    (("roadmap/base.toml", 'depends_on = ["B1"]\nnot_to_do', 'depends_on = ["B1", "B4"]\nnot_to_do'), ("check",)),
+    (("roadmap/base.toml", 'depends_on = ["B2", "B3"]', 'depends_on = ["B2", "\\u00c91"]'), ("check",)),
+], ids=["status", "a cycle", "a value not in ASCII"])
+def test_an_ascii_locale_breaks_nothing(project, edit, args):
+    """With Python's defences off, a terminal that takes only ASCII gets the text as a UTF-8 one does, escaped."""
+    if edit:
+        swap(project, *edit)
+    utf8 = said_in(project, {"PYTHONUTF8": "1"}, *args)
+    ascii_ = said_in(project, ASCII, *args)
+    assert ascii_[0] == utf8[0] in (0, 1) and not ascii_[2], ascii_
+    assert ascii_[1] == utf8[1].decode("utf-8").encode("ascii", "backslashreplace"), ascii_[1]
+    assert not utf8[1].isascii()

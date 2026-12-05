@@ -5,6 +5,7 @@ of the item's branch, once it holds the tip of `origin/main`, unless the card is
 or on `main` with the merge that completed the card; `./notch close ID --again`, as given. A `--by` or a `--commit`
 given wins. It never fetches, commits or pushes; in a partial clone, git fetches the objects it reads."""
 import importlib.util
+import shlex
 import subprocess
 import sys
 import tomllib
@@ -168,11 +169,13 @@ def given(args: list[str], flag: str) -> bool:
     return any(arg == flag or arg.startswith(f"{flag}=") for arg in args)
 
 
-def contained() -> int:
-    """`check` where `cmarkgfm` is not installed: in a container, with the version this package pins."""
+def contained(options: list[str]) -> int:
+    """`check` where `cmarkgfm` is not installed: in a container, with the version this package pins and the options
+    given. What pip says goes to stderr, so that stdout holds only what `check` writes: its JSON, with `--json`."""
     deps = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))["project"]["dependencies"]
     pin = next(dep for dep in deps if dep.startswith("cmarkgfm"))
-    script = f"pip install -q --root-user-action=ignore '{pin}' && python -m aidd_notch check"
+    script = (f"pip install -q --root-user-action=ignore {shlex.quote(pin)} 1>&2 && python -m aidd_notch check "
+              + " ".join(shlex.quote(option) for option in options)).rstrip()
     return subprocess.run(["docker", "run", "--rm", "--memory", "1500m", "-v", f"{ROOT}:/w:ro", "-w", "/w",
                            "-e", "PYTHONPATH=/w/src", "-e", "PYTHONDONTWRITEBYTECODE=1",
                            "python:3.12-slim", "sh", "-c", script]).returncode
@@ -182,7 +185,7 @@ def main(args: list[str]) -> int:
     fill = {"step": step, "close": close}.get(args[0]) if args else None
     try:
         if args[:1] == ["check"] and importlib.util.find_spec("cmarkgfm") is None:
-            return contained()
+            return contained(args[1:])
         args = fill(args[1:]) if fill else args
     except Refused as why:
         print(f"notch: {why}", file=sys.stderr)
