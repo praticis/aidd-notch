@@ -4,8 +4,6 @@ import os
 import sys
 from pathlib import Path
 
-from aidd_notch import render
-
 LIMIT = 8 * 1024 * 1024
 FIXTURE = Path(__file__).parent / "fixtures" / "renderer-build.md"
 PAGE_HASH = "d7b55120d999f504ba6c08b9531fa40bb19cbf505bc2598e6514d4dbd64ca148"
@@ -16,6 +14,7 @@ def resident():
 
 
 def growth(load):
+    from aidd_notch import render
     if load == "page":
         data = FIXTURE.read_bytes()
         assert hashlib.sha256(data).hexdigest() == PAGE_HASH
@@ -34,6 +33,13 @@ def growth(load):
 
 if __name__ == "__main__":
     delta = growth(sys.argv[1])
-    print(delta, flush=True)
+    if len(sys.argv) == 3:
+        import json
+        from aidd_notch import render
+        file = Path(render.__file__).resolve()
+        print(json.dumps({"sample": int(sys.argv[2]), "pid": os.getpid(), "load": sys.argv[1], "bytes": delta,
+                          "path": str(file), "hash": hashlib.sha256(file.read_bytes()).hexdigest()}), flush=True)
+    else:
+        print(delta, flush=True)
     if delta > LIMIT:
         sys.exit("current RSS growth exceeded bound")

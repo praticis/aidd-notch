@@ -68,7 +68,7 @@
   - **Verified by:** anyone
   - **Depends on:** N1
   - **Not to do:** change the renderer or its version: the pinned one is what the pages are compared with
-  - **State:** in progress, 1 of 3 steps ([card](../cards/N6.md))
+  - **State:** in progress, 2 of 3 steps ([card](../cards/N6.md))
 - [ ] N7 What the first client cannot do without
   - **Done when:**
     1. a proof and a commit may be in a second repository, declared in `notch.toml`; `..` in a proof is refused

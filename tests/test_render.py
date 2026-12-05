@@ -66,7 +66,7 @@ def test_healthy_page_draw_count(monkeypatch):
 
 
 @pytest.mark.parametrize("blocked", ["cmarkgfm", "ctypes", "_ctypes", "cmark_node_free",
-                                     "cmark_get_default_mem_allocator", "wheel-path"])
+                                     "cmark_get_default_mem_allocator", "wheel-load-error", "tasklist", "wheel-path"])
 def test_renderer_import_contract(project, blocked):
     prove(project, "B2", 3)
     child = Path(__file__).with_name("render_import.py")
@@ -111,3 +111,91 @@ def test_only_render_imports_the_pinned_binding_and_ctypes():
             assert not renderer_imports(path.read_text(encoding="utf-8")), path
     assert renderer_imports("import ctypes as ct; from cmarkgfm import cmark") == ["ctypes", "cmarkgfm"]
     assert renderer_imports("from importlib import import_module as load; load('ctypes.util')") == ["ctypes.util"]
+
+
+def test_parser_and_renderer_receive_the_reference_options_and_extensions(monkeypatch):
+    from unittest.mock import Mock
+    options = render.cmark.Options.CMARK_OPT_FOOTNOTES
+    binding = Mock(wraps=render.cmark)
+    native = Mock(wraps=render.native)
+    native.CMARK_NODE_NONE = render.native.CMARK_NODE_NONE
+    monkeypatch.setattr(render, "cmark", binding)
+    monkeypatch.setattr(render, "native", native)
+    assert render.draw("hello") == "<p>hello</p>\n"
+    binding.parser_new.assert_called_once_with(options)
+    assert native.cmark_render_html.call_args.args[1] == options
+    expected = [binding.find_syntax_extension(name) for name in EXTENSIONS]
+    assert [call.args[1] for call in native.cmark_parser_attach_syntax_extension.call_args_list] == expected
+
+
+@pytest.fixture
+def native_calls(monkeypatch):
+    from types import SimpleNamespace
+    from unittest.mock import Mock
+    released = []
+    binding = SimpleNamespace(parser_new=Mock(return_value=1), parser_feed=Mock(),
+                              parser_finish=Mock(return_value=2), parser_get_syntax_extensions=Mock(return_value=3))
+    native = SimpleNamespace(CMARK_NODE_NONE=0, cmark_node_get_type=Mock(return_value=1),
+                             cmark_parser_free=lambda p: released.append(("parser", p)),
+                             cmark_parser_attach_syntax_extension=Mock(return_value=1),
+                             cmark_render_html=Mock(return_value=4))
+    ffi = SimpleNamespace(NULL=0, cast=lambda _, p: p, string=Mock(return_value=b""))
+    for name, obj in (("cmark", binding), ("native", native), ("ffi", ffi),
+                      ("free_tree", lambda p: released.append(("tree", p))),
+                      ("free_html", lambda p: released.append(("html", p)))):
+        monkeypatch.setattr(render, name, obj)
+    return released
+
+
+PARSER = [("parser", 1)]
+TREE = [("tree", 2)] + PARSER
+HTML = [("html", 4)] + TREE
+
+
+@pytest.mark.parametrize(("module", "fn", "result", "released"), [
+    ("cmark", "parser_new", 0, []),
+    ("native", "cmark_parser_attach_syntax_extension", 0, PARSER),
+    ("cmark", "parser_feed", OSError("cannot feed"), PARSER),
+    ("cmark", "parser_finish", 0, PARSER),
+    ("native", "cmark_node_get_type", 0, TREE),
+    ("cmark", "parser_get_syntax_extensions", 0, TREE),
+    ("native", "cmark_render_html", 0, TREE),
+    ("ffi", "string", MemoryError("copy failed"), HTML),
+    ("ffi", "string", b"\xff", HTML),
+])
+def test_native_failure_releases_each_owned_pointer(native_calls, module, fn, result, released):
+    call = getattr(getattr(render, module), fn)
+    if isinstance(result, Exception):
+        call.side_effect = result
+    else:
+        call.return_value = result
+    with pytest.raises(render.Refused):
+        render.draw("text")
+    assert native_calls == released
+
+
+def test_empty_html_is_allocated_and_released(native_calls):
+    assert render.draw("") == ""
+    assert native_calls == HTML
+
+
+@pytest.mark.parametrize("fault", [0, OSError("native render failed")])
+def test_native_failure_during_check_is_a_refusal(project, capsys, native_calls, fault):
+    from aidd_notch import cli
+    render.ffi.string.return_value = b"<p>title</p>\n"
+    render.native.cmark_render_html.side_effect = [4, fault]
+    assert cli.main(["--root", str(project), "check"]) == 2
+    err = capsys.readouterr().err
+    assert "cmark" in err and "Traceback" not in err
+    assert native_calls == HTML + TREE
+
+
+@pytest.mark.parametrize("allocator", [None, "null callback"])
+def test_unusable_html_allocator_is_refused_before_parsing(allocator):
+    from unittest.mock import Mock
+    wheel = Mock()
+    mem = None if allocator is None else Mock(contents=Mock(free=None))
+    wheel.cmark_get_default_mem_allocator.return_value = mem
+    with pytest.raises(render.Refused, match="HTML allocator"):
+        render.releases(render.ctypes, wheel)
+    wheel.cmark_node_free.assert_not_called()

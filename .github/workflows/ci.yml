@@ -10,8 +10,12 @@ on:
 jobs:
   tests:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
@@ -23,3 +27,24 @@ jobs:
         run: aidd-notch --root examples/shelf check
       - name: This project's own roadmap has no finding
         run: aidd-notch check
+      - name: Calibrate renderer memory
+        if: github.event_name == 'pull_request' && github.head_ref == 'fix/renderer-memory'
+        env:
+          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          python tools/calibrate_renderer.py "$RUNNER_TEMP/renderer-evidence"
+          cd "$RUNNER_TEMP/renderer-evidence"
+          {
+            echo "Calibration commit: $GITHUB_SHA"
+            echo "Run: $GITHUB_RUN_ID, attempt: $GITHUB_RUN_ATTEMPT"
+            echo '~~~'
+            sha256sum renderer-memory.json renderer-memory.md
+            echo '~~~'
+          } >> "$GITHUB_STEP_SUMMARY"
+      - name: Publish renderer measurements
+        if: always() && github.event_name == 'pull_request' && github.head_ref == 'fix/renderer-memory'
+        uses: actions/upload-artifact@v4
+        with:
+          name: renderer-evidence-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/renderer-evidence/
+          if-no-files-found: warn
