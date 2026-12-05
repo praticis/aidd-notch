@@ -3,14 +3,15 @@ order. A code is never reused for another meaning, and a client's CI may read it
 SHAPE = ["unknown-key", "key-missing", "wrong-kind", "list-empty", "list-over-ceiling", "text-empty", "out-of-form",
          "no-calendar-day", "text-lines", "text-unseen", "text-over-ceiling", "file-missing", "not-toml", "item-twice",
          "card-named-otherwise", "tick-not-number", "tick-not-table", "state-not-read-back", "file-unreadable",
-         "folder-unreadable"]
+         "folder-unreadable", "family-twice"]
 RULE = ["two-ends", "no-end", "sketch-without-first-step", "unknown-verifier", "author-without-why", "left-still-item",
         "depends-on-left", "depends-on-no-item", "cycle", "card-of-no-item", "card-of-sketch", "started-before",
         "stale-card", "closed-with-open-step", "item-changed-after-closing", "step-moved", "step-changed",
         "step-changed-while-moved", "state-out-of-form", "state-without-card", "state-of-no-item", "tick-without-step",
         "tick-without-step-fits", "read-missing", "context-changed", "ticked-out-of-order", "proof-missing",
         "proof-without-term", "read-unreadable", "proof-unreadable"]
-PAGE = ["page-missing", "page-stale", "page-extra", "pages-folder-unreadable", "value-raw-html", "value-struck", "value-not-paragraph", "value-image",
+PAGE = ["page-missing", "page-stale", "page-extra", "pages-folder-unreadable", "path-link", "path-not-folder",
+        "path-folder", "partial-in-the-way", "value-raw-html", "value-struck", "value-not-paragraph", "value-image",
         "value-link-title", "value-empty-link", "value-no-text", "value-unseen", "value-code-changed", "value-count",
         "value-changes-around", "page-differs", "page-holds-more"]
 COMMIT = ["commit-elsewhere", "commit-many-repositories", "commit-no-git", "commit-ambiguous", "commit-not-commit",
@@ -49,4 +50,6 @@ CODES = {
     "a value that changes what stands around it": ["value-changes-around"],
 }
 # reached by a direct call or by a closing, not by a case of `planted.py`
-ELSEWHERE = ["state-not-read-back", "value-count", "page-differs", "page-holds-more", *COMMIT]
+ELSEWHERE = ["state-not-read-back", "value-count", "page-differs", "page-holds-more", *COMMIT,
+             # reached by `test_render_paths.py`
+             "family-twice", "path-link", "path-not-folder", "path-folder", "partial-in-the-way"]

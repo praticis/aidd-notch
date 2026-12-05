@@ -4,10 +4,9 @@ no command writes a card."""
 from __future__ import annotations
 
 import datetime
-import shutil
 from pathlib import Path
 
-from aidd_notch import page_check, render as renderer, repos, rules
+from aidd_notch import page_check, paths, render as renderer, repos, rules
 from aidd_notch.marks import mark, step_mark, text_mark
 from aidd_notch.pages import FOLDER, build, markdown, stale
 from aidd_notch.state import progress, record, shifted, standing
@@ -30,7 +29,7 @@ def check(root: Path) -> tuple[Roadmap, list[Finding], int | None]:
         return rm, rm.found, None
     found = rules.check(rm)
     pages = build(rm)
-    found += stale(rm, pages)
+    found += stale(rm, pages) + paths.in_the_way(rm, list(pages))
     if why := renderer.unready():
         raise Refused(why)
     for path, parts in pages.items():
@@ -49,13 +48,32 @@ def render(root: Path) -> int:
 
 
 def write_pages(root: Path) -> int:
-    """The pages written again, by a write that already holds the lock."""
+    """The pages written again, by a write that already holds the lock: the leftovers of a page's form go first, then
+    each page by its `.partial`, then the folders of the pages left empty. Nothing else in the folder is touched."""
     rm = sound(root)
     pages = build(rm)
-    shutil.rmtree(root / FOLDER, ignore_errors=True)
+    for path in guard(rm, pages):
+        delete(path)
     for path, parts in pages.items():
         write(root / path, markdown(parts))
+    for name in paths.FORMS:
+        folder = root / FOLDER / name
+        if name and folder.is_dir() and not any(folder.iterdir()):
+            folder.rmdir()
     return len(pages)
+
+
+def guard(rm: Roadmap, pages: dict) -> list[Path]:
+    """Before a write writes anything, the state included: refused when something stands in its way, or a folder of
+    the pages cannot be listed; else the leftovers `render` deletes."""
+    gone, unlisted = paths.leftovers(rm.root, list(pages))
+    if found := paths.in_the_way(rm, list(pages)) + unlisted:
+        raise Refused("nothing is written: something stands in the way of the pages or of the state:", found)
+    return gone
+
+
+def delete(path: Path) -> None:
+    path.unlink()
 
 
 def marks(root: Path) -> list[str]:
@@ -117,6 +135,7 @@ def step(root: Path, name: str, n: int, by: str, on: str | None = None, found_re
     """Ticks step n of an item's card, with the mark of what the step says now, and writes the pages again."""
     with locked(root):
         rm = sound(root)
+        guard(rm, build(rm))
         card, rec = rm.cards.get(name), record(rm, name)
         if card is None or not 1 <= n <= len(card["step"]):
             raise Refused(f"there is no step {n} in a card of {name}")
@@ -168,6 +187,7 @@ def close(root: Path, name: str, by: str | None, on: str | None, commits: list[s
     as it stands, open; a closing again judges only the record it leaves, so that it can settle an edit."""
     with locked(root):
         rm = sound(root)
+        guard(rm, build(rm))
         card, rec = rm.cards.get(name), record(rm, name)
         if why := unclosable(name, card, rec, (by, on, commits, again)):
             raise Refused(why)

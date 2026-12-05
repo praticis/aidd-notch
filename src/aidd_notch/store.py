@@ -44,9 +44,13 @@ class Roadmap:
         self.map = self.read(MAP_FILE, MAP) or {}
         for row in self.tables(self.map, "left"):
             self.found += shape(row, LEFT, MAP_FILE, {"left": f"{row.get('id', '?')}"})
+        files = set()
         for meta in self.tables(self.map, "family"):
-            self.found += shape(meta, FAMILY, MAP_FILE, {"family": f"{meta.get('file', '?')}"})
-            if isinstance(meta.get("file"), str) and re.fullmatch(FORMS["name"], meta["file"]):
+            at = {"family": f"{meta.get('file', '?')}"}
+            self.found += shape(meta, FAMILY, MAP_FILE, at)
+            if isinstance(meta.get("file"), str) and re.fullmatch(FORMS["family"], meta["file"]):
+                self.found += [Finding("family-twice", MAP_FILE, at)] if meta["file"] in files else []
+                files.add(meta["file"])
                 self.family(meta)
         for path in self.listing(CARDS):
             self.card(path)
@@ -133,7 +137,8 @@ def listed(folder: Path) -> tuple[list[Path], str | None]:
     A folder that does not exist is empty: a new project has no cards yet."""
     try:
         with os.scandir(folder) as entries:
-            return sorted((Path(entry.path) for entry in entries if entry.name.endswith(".toml")), key=lambda p: p.name), None
+            return sorted((Path(entry.path) for entry in entries if entry.name.endswith(".toml")
+                           and not entry.name.startswith(".")), key=lambda p: p.name), None
     except FileNotFoundError:
         return [], None
     except OSError as why:
@@ -205,10 +210,16 @@ def unwritten(state: dict, rel: str) -> Finding | None:
 
 
 def write(path: Path, content: str) -> None:
-    """A file written whole or not at all: a reader never sees half of it."""
+    """A file written whole or not at all: a reader never sees half of it. What stood at its `.partial` goes first (an
+    `unlink` follows no link, and takes a hard link's name, not its file), and the copy is made anew, never through a
+    link that appears there since."""
     path.parent.mkdir(parents=True, exist_ok=True)
     partial = path.with_name(path.name + ".partial")
-    partial.write_text(content, encoding="utf-8", newline="\n")
+    with contextlib.suppress(FileNotFoundError):
+        partial.unlink()
+    handle = os.open(partial, os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, "O_NOFOLLOW", 0), 0o666)
+    with os.fdopen(handle, "w", encoding="utf-8", newline="\n") as out:
+        out.write(content)
     os.replace(partial, path)
 
 

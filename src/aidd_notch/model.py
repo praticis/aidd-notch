@@ -11,13 +11,15 @@ from aidd_notch.findings import Finding
 # A date and a step number in ASCII digits only: `\d` would also take the digits of other scripts.
 FORMS ={"id": r"[A-Z]{1,2}[0-9]+(?:\.[0-9]+)*", "name": r"[\w.-]+", "path": r"[\w./-]+", "mark": r"[0-9a-f]{8}",
          "date": r"[0-9]{4}-[0-9]{2}-[0-9]{2}", "commit": r"[\w.-]+@[0-9a-f]{7,40}", "who": r"[a-z][a-z0-9-]{0,31}",
-         "number": r"[1-9][0-9]?"}
+         "number": r"[1-9][0-9]?", "family": r"[a-z0-9][a-z0-9_.-]*"}
 # what the data calls who verifies an item, and the words a page shows for it
 VERIFIERS = {"anyone": "anyone", "author": "the author"}
 # key: (kind, required, form of its text)
 MAP = {"title": ("str", True, None), "about": ("str", False, None), "family": ("tables", True, None),
        "left": ("tables", False, None)}
-FAMILY = {"file": ("str", True, "name"), "title": ("str", True, None), "about": ("str", False, None)}
+# A family's `file` names its TOML and its page: lowercase ASCII, so that no page is hidden by a dot, and no two differ
+# only by their case or their accents, which a disk that does not tell them apart keeps under the old name in git.
+FAMILY = {"file": ("str", True, "family"), "title": ("str", True, None), "about": ("str", False, None)}
 LEFT = {"id": ("str", True, "id"), "was": ("str", True, None), "went": ("str", True, None)}
 ITEM = {"id": ("str", True, "id"), "title": ("str", True, None), "done_when": ("strs", False, None),
         "sketch": ("strs", False, None), "first_step": ("str", False, None), "verified_by": ("str", True, None),

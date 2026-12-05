@@ -275,5 +275,5 @@ CAUSES = [
     ("a page that cannot be read", locked_away("pages/STANDING.md"), ["page-stale"], True, RULED),
     ("cards that cannot be listed", locked_away("cards"), ["folder-unreadable"], True, SHAPED),
     ("pages that cannot be listed", locked_away("pages/cards"),
-     ["page-stale", "page-stale", "page-stale", "pages-folder-unreadable"], True, (0, None, 0, None, None, None)),
+     ["page-stale", "page-stale", "page-stale", "pages-folder-unreadable"], True, (0, 2, 0, 2, 2, 0)),
 ]

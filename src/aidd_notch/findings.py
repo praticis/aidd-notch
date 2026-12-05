@@ -37,6 +37,7 @@ CATALOGUE = {
     "state-not-read-back": ("shape", "{where}: the text would not read back the same"),
     "file-unreadable": ("shape", "{where}: cannot be read as text: {detail}"),
     "folder-unreadable": ("shape", "{where}: the folder cannot be listed: {detail}"),
+    "family-twice": ("shape", "{where}: another family has the same `file`, and its page would be this one's"),
     "two-ends": ("rule", "{where}: has `done_when` and `sketch`: it is one or the other"),
     "no-end": ("rule", "{where}: has neither `done_when` nor `sketch`"),
     "sketch-without-first-step": ("rule", "{where}: `sketch` and `first_step` go together: a sketch says what is missing "
@@ -79,6 +80,11 @@ CATALOGUE = {
                            "by hand)"),
     "page-extra": ("page", "{where}: a page that no data generates"),
     "pages-folder-unreadable": ("page", "{where}: the folder cannot be listed: {detail}"),
+    "path-link": ("page", "{where}: stands in the way of a write: a symbolic link, which a write does not go through"),
+    "path-not-folder": ("page", "{where}: stands in the way of a write: a file where a folder should be"),
+    "path-folder": ("page", "{where}: stands in the way of a write: a folder where a file should be"),
+    "partial-in-the-way": ("page", "{where}: stands in the way of a write: a link or a folder where a write puts its "
+                                   "partial copy"),
     "value-raw-html": ("page", "{where}: holds raw HTML or a comment, which the page hides"),
     "value-struck": ("page", "{where}: holds struck text, which the page shows as no longer holding"),
     "value-not-paragraph": ("page", "{where}: is not one paragraph of text: the page would draw it as something else (a "
