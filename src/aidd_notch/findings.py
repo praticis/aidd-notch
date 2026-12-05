@@ -14,7 +14,8 @@ JOINS = {"cycle": " → "}
 
 # code: (kind, model of the sentence). A kind says what the finding does to the commands: `shape`, what reading the
 # files finds, stops `check` before the rules and the pages and has the other commands exit 2; `rule`, what the rules
-# find after, has `check` exit 1. A code is never reused for another meaning.
+# find after, has `check` exit 1; `page`, what the pages' phase finds; `commit`, why `close` refuses a commit given, which
+# `check` never gives. A code is never reused for another meaning.
 CATALOGUE = {
     "unknown-key": ("shape", "{where}: unknown key `{key}`"),
     "key-missing": ("shape", "{where}: `{key}` is missing"),
@@ -69,6 +70,36 @@ CATALOGUE = {
     "ticked-out-of-order": ("rule", "{where} ticked before step {first}"),
     "proof-missing": ("rule", "{where}: the proof {path} does not exist"),
     "proof-without-term": ("rule", "{where}: no proof holds `{term}`"),
+    "page-missing": ("page", "{where}: MISSING PAGE: run `render`"),
+    "page-stale": ("page", "{where}: STALE PAGE: it is not what the data generates (run `render`, or undo the edit made "
+                           "by hand)"),
+    "page-extra": ("page", "{where}: a page that no data generates"),
+    "value-raw-html": ("page", "{where}: holds raw HTML or a comment, which the page hides"),
+    "value-struck": ("page", "{where}: holds struck text, which the page shows as no longer holding"),
+    "value-not-paragraph": ("page", "{where}: is not one paragraph of text: the page would draw it as something else (a "
+                                    "list, a heading, a table, a block of code) or hide it"),
+    "value-image": ("page", "{where}: holds an image, which the page shows in place of text"),
+    "value-link-title": ("page", "{where}: holds a link's title, which the page shows only under the pointer"),
+    "value-empty-link": ("page", "{where}: holds a link with no text to read"),
+    "value-no-text": ("page", "{where}: shows no text"),
+    "value-unseen": ("page", "{where}: draws a control or invisible character (U+{char})"),
+    "value-code-changed": ("page", "{where}: is not drawn as code that holds the term as written: a backtick, or a space "
+                                   "at its ends, changes it"),
+    "value-count": ("page", "{where}: the page's skeleton does not show each value once"),
+    "value-changes-around": ("page", "{where}: on the page the value does not appear as written: it changes what stands "
+                                     "around it"),
+    "page-differs": ("page", "{where}: the generator's text: on the page the value does not appear as written: it "
+                             "changes what stands around it"),
+    "page-holds-more": ("page", "{where}: the page holds more than the skeleton and the values"),
+    "commit-elsewhere": ("commit", "{commit}: not this card's repository ({repos})"),
+    "commit-many-repositories": ("commit", "{commit}: its repository cannot be reached: a card of more than one "
+                                           "repository is closed by hand until the project says where each one is"),
+    "commit-no-git": ("commit", "{commit}: its repository cannot be reached: git cannot be asked from {root}"),
+    "commit-ambiguous": ("commit", "{commit}: more than one object begins so: give more digits"),
+    "commit-not-commit": ("commit", "{commit}: is a {object}, not a commit"),
+    "commit-shallow": ("commit", "{commit}: its repository cannot be reached: this clone of it is shallow, and the "
+                                 "commit may be older"),
+    "commit-missing": ("commit", "{commit}: no such commit in the root's git"),
 }
 
 
@@ -91,8 +122,12 @@ class Finding:
 
 
 def where(finding: Finding) -> str:
-    """The file and the place of a finding, in the words its sentence begins with."""
-    words = [finding.file] + [form.format(finding.place[key]) for key, form in WHERE if key in finding.place]
+    """The file and the place of a finding, in the words its sentence begins with. A page's finding is in the page, at
+    the place of a value, which it names by the value's own file, place and key."""
+    place = finding.place
+    words = [finding.file, place.get("source")] + [form.format(place[key]) for key, form in WHERE if key in place]
+    if finding.kind == "page" and "key" in place:
+        words.append(place["key"] + (f", {place['entry']}" if "entry" in place else ""))
     return ": ".join(word for word in words if word)
 
 

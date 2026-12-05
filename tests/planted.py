@@ -2,7 +2,7 @@
 a finding must keep, letter for letter, whatever carries it to the edge. A case is (id, edit, rendered, lines): with
 `rendered`, the pages are written again after the edit, as whoever edits the data does. A line ending in `…` is a
 prefix, for a text a library writes."""
-from conftest import B2_STATE, B2_STEP_1, put, swap
+from conftest import B1_STEP_1, B2_STATE, B2_STEP_1, put, swap
 
 B4_DEPENDS = 'depends_on = ["B2", "B3"]'
 B4_NOTE = 'note = "until this item is done, the desk lends on paper slips"'
@@ -121,6 +121,10 @@ RULES = [
     ("a file to read changed", edit("cards/B2.toml", 'mark = "155399d9"', 'mark = "00000000"'),
      ["cards/B2.toml: CONTEXT CHANGED: docs/architecture.md changed since the card was written (mark 00000000, now "
       "155399d9); reread the card against the new text and update the mark"]),
+    ("a step taken out under a tick that fits another", edit("cards/B1.toml", B1_STEP_1, ""),
+     ["cards/B1.toml: step 1: STEP CHANGED: it was edited after its tick, or it took the place of a ticked step taken "
+      "out; first put back the steps out of place: `close B1 --again` is refused while a tick fits another step",
+      "state/B1.toml: done 2: the card has no step 2; its tick fits step 1 now"]),
     ("a tick out of order", plant("state/B2.toml", '[done]\n2 = { on = "2026-11-25", by = "agent", mark = "f8017ece" }\n'),
      ["cards/B2.toml: step 2 ticked before step 1"]),
     ("a proof missing", gone("src/books/model.py"),

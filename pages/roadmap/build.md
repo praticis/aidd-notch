@@ -59,7 +59,7 @@
   - **Verified by:** anyone
   - **Depends on:** N4, P3
   - **Not to do:** let a project choose the form of a page: there is one format, and only its labels change
-  - **State:** in progress, 3 of 11 steps ([card](../cards/N5.md))
+  - **State:** in progress, 4 of 11 steps ([card](../cards/N5.md))
 - [ ] N6 The renderer frees the memory it is given
   - **Done when:**
     1. drawing a page 2,000 times in one process keeps its memory within a bound the test names

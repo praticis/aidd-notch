@@ -11,6 +11,7 @@ from aidd_notch import page_check, render as renderer, repos, rules
 from aidd_notch.marks import file_mark, mark, step_mark
 from aidd_notch.pages import FOLDER, build, markdown, stale
 from aidd_notch.state import progress, record, shifted, standing
+from aidd_notch.findings import Finding
 from aidd_notch.store import STATES, Refused, Roadmap, formed, locked, state_text, unwritten, write
 
 
@@ -22,11 +23,11 @@ def sound(root: Path) -> Roadmap:
     return rm
 
 
-def check(root: Path) -> tuple[Roadmap, list[str], str]:
-    """The project, its findings, and what was done about the pages."""
+def check(root: Path) -> tuple[Roadmap, list[Finding], int | None]:
+    """The project, its findings, and how many pages were checked: none when the data's shape kept them from it."""
     rm = Roadmap(root)
     if rm.found:
-        return rm, rm.found, "not looked at: fix the shape of the data first"
+        return rm, rm.found, None
     found = rules.check(rm)
     pages = build(rm)
     found += stale(rm, pages)
@@ -34,7 +35,7 @@ def check(root: Path) -> tuple[Roadmap, list[str], str]:
         raise Refused(why)
     for path, parts in pages.items():
         found += page_check.check_page(path, parts)
-    return rm, found, f"{len(pages)} generated, each checked against what the renderer draws"
+    return rm, found, len(pages)
 
 
 def status(root: Path) -> list[str]:
@@ -86,11 +87,10 @@ def refuse(name: str, found: list) -> None:
 def asked(root: Path, name: str, card: dict, commits: list[str]) -> None:
     """The commits given to a closing, last: each of the card's repository, and found by its git. A data error comes
     before an error of the machine."""
-    why = [f"{commit}: not this card's repository ({', '.join(card['repos'])})" for commit in commits
+    why = [Finding("commit-elsewhere", params={"commit": commit, "repos": card["repos"]}) for commit in commits
            if commit.split("@", 1)[0] not in card["repos"]] or repos.unfound(root, card["repos"], commits)
     if why:
-        lines = "\n".join(f"- {line}" for line in why)
-        raise Refused(f"the closing of {name} is not written:\n{lines}")
+        raise Refused(f"the closing of {name} is not written:", why)
 
 
 def save(root: Path, name: str, state: dict) -> None:

@@ -22,29 +22,26 @@ import time
 from pathlib import Path
 
 from aidd_notch import ops
-from aidd_notch.findings import Finding, say
+from aidd_notch.findings import say
 from aidd_notch.store import CARDS, ITEMS, STATES
 
 
 def check(root: Path) -> int:
     rm, found, pages = ops.check(root)
     print(f"{rm.map.get('title', 'roadmap')}: {len(rm.items)} items in {len(rm.families)} families, {len(rm.cards)} cards")
-    print(f"Pages: {pages}")
+    print("Pages: " + ("not looked at: fix the shape of the data first" if pages is None else
+                       f"{pages} generated, each checked against what the renderer draws"))
     print(f"{len(found)} finding(s):" if found else "No finding.")
     for line in found:
-        print(f"- {said(line)}")
+        print(f"- {say(line)}")
     return 1 if found else 0
-
-
-def said(finding) -> str:
-    return say(finding) if isinstance(finding, Finding) else finding
 
 
 def refused(why: ops.Refused) -> str:
     """A refusal as a person reads it: its sentence, then the findings that are why, each on a line of its own."""
     if why.inline:
-        return " ".join([str(why), *map(said, why.found)])
-    return "\n".join([str(why), *(f"- {said(line)}" for line in why.found)])
+        return " ".join([str(why), *map(say, why.found)])
+    return "\n".join([str(why), *(f"- {say(line)}" for line in why.found)])
 
 
 def stamp(root: Path) -> dict[str, int]:
