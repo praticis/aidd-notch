@@ -5,6 +5,8 @@ import datetime
 import json
 import os
 import re
+import shlex
+import shutil
 import subprocess
 import sys
 import tomllib
@@ -12,8 +14,8 @@ from pathlib import Path
 
 import pytest
 from codes import CODES, ELSEWHERE, KINDS
-from conftest import ask, git, prove, swap
-from planted import CASES
+from conftest import ASCII, EXAMPLE, as_json, ask, git, prove, said_in, script, swap, written
+from planted import CASES, CAUSES, KEYS, MISTAKEN, NAMED, OTHERS, TABLES, UNREACHED, dumped
 from test_example import MISTAKES
 
 import aidd_notch
@@ -44,16 +46,6 @@ def test_each_finding_has_its_lines(project, capsys, change, rendered, lines):
         assert line.startswith(expected[:-1]) if expected.endswith("…") else line == expected, out
 
 
-ONE = ["# Title\n\n- ", V("alpha", "x.toml", {"key": "a"}), "\n"]
-NONE = ["# Title\n\nSome text of the generator.\n"]
-UNREACHED = [
-    ("a token drawn away", lambda html, n: re.sub(r"VALUEQ*\d+ZZ", "", html, count=1), ONE, "value-count",
-     "p.md: the page's skeleton does not show each value once"),
-    ("text past the page's end", lambda html, n: html + "<p>more</p>\n" if n == 2 else html, NONE, "page-holds-more",
-     "p.md: the page holds more than the skeleton and the values"),
-    ("a page that differs at its start", lambda html, n: "<p>x</p>\n" + html if n == 2 else html, NONE, "page-differs",
-     "p.md: the generator's text: on the page the value does not appear as written: it changes what stands around it"),
-]
 
 
 @pytest.mark.parametrize("fake, parts, code, line", [case[1:] for case in UNREACHED], ids=[case[0] for case in UNREACHED])
@@ -130,7 +122,8 @@ def fielded(found):
 
 def test_the_catalogue_is_the_table():
     assert {code: kind for code, (kind, _) in CATALOGUE.items()} == KINDS
-    assert {code for codes in CODES.values() for code in codes} | set(ELSEWHERE) == set(KINDS)
+    reached = {code for codes in [*CODES.values(), *(cause[2] for cause in CAUSES)] for code in codes}
+    assert reached | set(ELSEWHERE) == set(KINDS)
     state = {"done": {"1": {"on": "2026-12-01", "by": "agent", "mark": "d91954a3", "found_ready": False}}}
     why = store.unwritten(state, "state/B3.toml")
     assert (why.code, say(why)) == ("state-not-read-back", "state/B3.toml: the text would not read back the same")
@@ -148,20 +141,6 @@ def test_each_code_is_planted(project, capsys, name, change, rendered):
         assert ask(project, capsys, "render")[0] == 2
 
 
-DO = 'do = "Model the reader: name and document, with no repeated document."'
-TITLE = 'title = "Base: the catalog and the loan"'
-LEFT = [("roadmap/map.toml", 'was = "a phone app for the readers"', 'was = "kept in roadmap/*.toml"'),
-        ("roadmap/map.toml", 'went = "withdrawn: the library serves at the desk, and the site already works well on a '
-                             'phone"', 'went = "and in cards/*.toml"')]
-NAMED = [
-    ("a family's title that escapes its link", [("roadmap/map.toml", TITLE, TITLE[:-1] + '\\\\"')], "pages/ROADMAP.md",
-     {"source": "roadmap/map.toml", "key": "about"}, {"file": "roadmap/map.toml", "place": {"family": "base", "key": "title"}}),
-    ("a step that takes the next term's code", [("cards/B3.toml", DO, 'do = "a ``b"')], "pages/cards/B3.md",
-     {"source": "cards/B3.toml", "step": "2", "key": "proof_has", "entry": "1"},
-     {"file": "cards/B3.toml", "place": {"step": "2", "key": "do"}}),
-    ("a delimiter dormant in another value", LEFT, "pages/ROADMAP.md", {"source": "roadmap/map.toml", "left": "X1", "key": "was"},
-     {"file": "roadmap/map.toml", "place": {"family": "delivery", "key": "about"}}),
-]
 
 
 @pytest.mark.parametrize("edits, page, place, other", [case[1:] for case in NAMED], ids=[case[0] for case in NAMED])
@@ -217,23 +196,8 @@ def test_a_sentence_is_made_only_in_findings():
     assert hits == []
 
 
-# The codes each mistake of `test_example.py` gives, in order.
-MISTAKEN = {"a key with the wrong name": ["unknown-key", "key-missing"],
-            "a dependency that is no item": ["depends-on-no-item"], "a cycle of dependencies": ["cycle", "stale-card", "started-before"],
-            "a page edited by hand": ["page-stale"], "an item changed after its card was written": ["stale-card"],
-            "a step ticked without its proof": ["proof-without-term"],
-            "a value that hides text on the page": ["value-raw-html"]}
 
 
-def as_json(root, capsys, *env):
-    """`check --json` on the root: in this process, or, with an environment, in one of its own."""
-    if not env:
-        code = cli.main(["--root", str(root), "check", "--json"])
-        said = capsys.readouterr()
-        return code, said.out.encode(), said.err
-    done = subprocess.run([sys.executable, "-m", "aidd_notch", "--root", str(root), "check", "--json"],
-                          env={**os.environ, **env[0]}, capture_output=True)
-    return done.returncode, done.stdout, done.stderr.decode()
 
 
 @pytest.mark.parametrize("rendered, edit", [m[1:2] + m[3:] for m in MISTAKES], ids=[m[0] for m in MISTAKES])
@@ -260,35 +224,6 @@ def test_json_says_nothing_when_check_cannot_run(project, capsys, monkeypatch):
     assert code == 2 and raw == b"" and "no renderer here" in err
 
 
-def dumped(table: dict) -> str:
-    """A table as TOML text, as the tests' files need it: values, then each table and each list of tables."""
-    def value(v):
-        if isinstance(v, bool):
-            return "true" if v else "false"
-        if isinstance(v, (int, float)):
-            return {"nan": "nan", "inf": "inf"}.get(repr(v), repr(v))
-        if isinstance(v, list):
-            return "[" + ", ".join(value(x) for x in v) + "]"
-        if isinstance(v, dict):
-            return "{ " + ", ".join(f'"{k}" = {value(x)}' for k, x in v.items()) + " }"
-        return json.dumps(v) if isinstance(v, str) else v.isoformat()
-    plain = [f'"{k}" = {value(v)}' for k, v in table.items() if not isinstance(v, dict) and not
-             (isinstance(v, list) and v and all(isinstance(x, dict) for x in v))]
-    tables = [f'\n["{k}"]\n' + "".join(f'"{n}" = {value(x)}\n' for n, x in v.items())
-              for k, v in table.items() if isinstance(v, dict)]
-    lists = [f'\n[["{k}"]]\n' + "".join(f'"{n}" = {value(x)}\n' for n, x in row.items())
-             for k, v in table.items() if isinstance(v, list) and v and all(isinstance(x, dict) for x in v) for row in v]
-    return "\n".join(plain) + "\n" + "".join(tables + lists)
-
-
-# Where each key of each specification lives in the example: the file, and the path to its table there.
-TABLES = [("roadmap/map.toml", ()), ("roadmap/map.toml", ("family", 0)), ("roadmap/map.toml", ("left", 0)),
-          ("roadmap/base.toml", ("item", 3)), ("roadmap/base.toml", ("item", 4)), ("cards/B2.toml", ()),
-          ("cards/B2.toml", ("read", 0)), ("cards/B2.toml", ("step", 0)), ("state/B2.toml", ()),
-          ("state/B2.toml", ("done", "1")), ("state/B1.toml", ("closed",))]
-KEYS = [model.MAP, model.FAMILY, model.LEFT, model.ITEM, model.ITEM, model.CARD, model.READ, model.STEP, model.STATE,
-        model.TICK, model.CLOSING]
-OTHERS = [[1], {"a": 1}, datetime.date(2026, 1, 1), 1, 1.5, float("nan"), float("inf"), True]
 
 
 def test_a_value_of_another_type_keeps_the_json(project, capsys):
@@ -312,15 +247,6 @@ def test_a_value_of_another_type_keeps_the_json(project, capsys):
         (project / rel).write_text(text, encoding="utf-8")
 
 
-ASCII = {"LC_ALL": "C", "LANG": "C", "PYTHONUTF8": "0", "PYTHONCOERCECLOCALE": "0"}
-
-
-def said_in(root, env, *args):
-    """A command in a process of its own, with the given environment and no encoding forced on its streams."""
-    mine = {key: value for key, value in os.environ.items() if key not in ("PYTHONIOENCODING", "LC_CTYPE")}
-    done = subprocess.run([sys.executable, "-m", "aidd_notch", "--root", str(root), *args], env={**mine, **env},
-                          capture_output=True)
-    return done.returncode, done.stdout, done.stderr
 
 
 @pytest.mark.parametrize("edit, args", [
@@ -337,3 +263,88 @@ def test_an_ascii_locale_breaks_nothing(project, edit, args):
     assert ascii_[0] == utf8[0] in (0, 1) and not ascii_[2], ascii_
     assert ascii_[1] == utf8[1].decode("utf-8").encode("ascii", "backslashreplace"), ascii_[1]
     assert not utf8[1].isascii()
+
+
+COMMANDS = [("status",), ("render",), ("marks",), ("step", "B3", "1", "--by", "agent"), ("close", "B1", "--again"),
+            ("watch", "--rounds", "1")]
+
+
+@pytest.mark.parametrize("setup, codes, unrooted, exits", [c[1:] for c in CAUSES], ids=[c[0] for c in CAUSES])
+def test_a_known_cause_is_a_finding(project, capsys, setup, codes, unrooted, exits):
+    """A file that cannot be read as text, or is not a regular file, is a finding in its place, in `check` and in its
+    JSON alike; each command then exits as before a finding, and one refused leaves the state as it was."""
+    if unrooted and os.geteuid() == 0:
+        pytest.skip("root reads a file whatever its mode")
+    prove(project, "B3", 1)
+    setup(project)
+    code, out = ask(project, capsys, "check")
+    assert code == 1 and "Traceback" not in out, out
+    json_code, raw, _ = as_json(project, capsys)
+    found = [Finding(**f) for f in json.loads(raw)["findings"]]
+    assert json_code == 1 and [f.code for f in found] == codes and [f"- {say(f)}" for f in found] == out.splitlines()[3:]
+    for args, exit in zip(COMMANDS, exits):
+        before = written(project)
+        code = cli.entry(["--root", str(project), *args])
+        out = capsys.readouterr()
+        assert exit is None or (code == exit and "Traceback" not in out.err), (args, code, out)
+        assert code != 2 or written(project) == before, args
+
+
+def test_a_new_project_with_no_folders_draws_its_pages(project, capsys):
+    for name in ("state", "cards", "pages"):
+        shutil.rmtree(project / name)
+    code, out = ask(project, capsys, "check")
+    assert code == 1 and "pages/ROADMAP.md: MISSING PAGE: run `render`" in out, out
+    assert ask(project, capsys, "status")[0] == 0 and ask(project, capsys, "render")[0] == 0
+    assert ask(project, capsys, "check")[0] == 0
+
+
+
+
+@pytest.mark.parametrize("args, boom, written_after", [
+    (("check",), "rules.check", False), (("status",), "ops.standing", False), (("render",), "ops.build", False),
+    (("marks",), "ops.mark", False), (("step", "B3", "1", "--by", "agent"), "ops.write_pages", True),
+    (("close", "B1", "--again"), "ops.remarked", False), (("watch", "--rounds", "1"), "ops.write_pages", False),
+], ids=["check", "status", "render", "marks", "step", "close", "watch"])
+def test_the_unexpected_exits_3(project, tmp_path, args, boom, written_after):
+    """A failure no one foresaw: exit 3, its traceback on stderr, nothing on stdout but what `watch` said before it, the
+    lock let go, and the state as it was when the failure came before the write, written when it came after."""
+    prove(project, "B3", 1)
+    before = written(project)
+    done = script(project, tmp_path, *args, boom=boom)
+    assert done.returncode == 3 and "an injected failure" in done.stderr and "Traceback" in done.stderr, done
+    assert done.stdout.startswith("watching ") if args[0] == "watch" else done.stdout == "", done.stdout
+    assert not (project / ".aidd-notch.lock").exists() and (written(project) != before) == written_after
+
+
+def test_what_is_no_failure_keeps_its_exit(project, tmp_path):
+    """An unknown command is argparse's 2, and Ctrl+C stops the command as it always did."""
+    assert script(project, tmp_path, "bogus").returncode == 2
+    assert script(project, tmp_path, "status", boom="ops.standing", boom_with="KeyboardInterrupt").returncode == 130
+
+
+BIG = "".join(f"key{n} = 1\n" for n in range(2000))
+
+
+def test_a_closed_stream_keeps_the_code(project, tmp_path):
+    """A reader that closes its end before the first write (`check | head`), and a stream closed before the command
+    starts (`>&-`, `2>&-`, both): each command exits with its code, and nothing that is stderr's comes to stdout."""
+    for setup, args, code in ((None, ("check",), 0), (None, ("status",), 0), (None, ("watch", "--rounds", "2"), 0),
+                              ("roadmap/base.toml", ("check",), 1), ("roadmap/map.toml", ("check",), 1)):
+        if setup:
+            (project / setup).write_text((project / setup).read_text(encoding="utf-8") + BIG, encoding="utf-8")
+        read, write = os.pipe()
+        os.close(read)
+        done = subprocess.run([shutil.which("aidd-notch"), "--root", str(project), *args], stdout=write,
+                              stderr=subprocess.PIPE, text=True)
+        os.close(write)
+        assert done.returncode == code and done.stderr == "", (args, done)
+    shutil.rmtree(project)
+    shutil.copytree(EXAMPLE, project)
+    for shell in (">&-", "2>&-", ">&- 2>&-"):
+        for args in (("check",), ("status",), ("marks",), ("render",), ("watch", "--rounds", "1")):
+            assert script(project, tmp_path, *args, shell=shell).returncode == 0, (shell, args)
+    for args, code, boom in ((("step", "Z9", "1", "--by", "agent"), 2, ""), (("bogus",), 2, ""), (("status",), 3, "ops.standing")):
+        done = script(project, tmp_path, *args, boom=boom, shell="2>&-")
+        assert done.returncode == code and done.stdout == "", (args, done)
+    assert json.loads(script(project, tmp_path, "check", "--json", shell="2>&-").stdout)["format"] == 1

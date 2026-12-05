@@ -16,7 +16,7 @@ dependencies = ["cmarkgfm==2025.10.22"]
 test = ["pytest>=8"]
 
 [project.scripts]
-aidd-notch = "aidd_notch.cli:main"
+aidd-notch = "aidd_notch.cli:entry"
 
 [tool.setuptools.packages.find]
 where = ["src"]

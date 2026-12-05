@@ -35,6 +35,8 @@ CATALOGUE = {
     "tick-not-number": ("shape", "{where}: done: `{key}` is not a step number"),
     "tick-not-table": ("shape", "{where}: is not a table"),
     "state-not-read-back": ("shape", "{where}: the text would not read back the same"),
+    "file-unreadable": ("shape", "{where}: cannot be read as text: {detail}"),
+    "folder-unreadable": ("shape", "{where}: the folder cannot be listed: {detail}"),
     "two-ends": ("rule", "{where}: has `done_when` and `sketch`: it is one or the other"),
     "no-end": ("rule", "{where}: has neither `done_when` nor `sketch`"),
     "sketch-without-first-step": ("rule", "{where}: `sketch` and `first_step` go together: a sketch says what is missing "
@@ -70,10 +72,13 @@ CATALOGUE = {
     "ticked-out-of-order": ("rule", "{where} ticked before step {first}"),
     "proof-missing": ("rule", "{where}: the proof {path} does not exist"),
     "proof-without-term": ("rule", "{where}: no proof holds `{term}`"),
+    "read-unreadable": ("rule", "{where}: tells to read {path}, which cannot be read as text: {detail}"),
+    "proof-unreadable": ("rule", "{where}: the proof {path} cannot be read: {detail}"),
     "page-missing": ("page", "{where}: MISSING PAGE: run `render`"),
     "page-stale": ("page", "{where}: STALE PAGE: it is not what the data generates (run `render`, or undo the edit made "
                            "by hand)"),
     "page-extra": ("page", "{where}: a page that no data generates"),
+    "pages-folder-unreadable": ("page", "{where}: the folder cannot be listed: {detail}"),
     "value-raw-html": ("page", "{where}: holds raw HTML or a comment, which the page hides"),
     "value-struck": ("page", "{where}: holds struck text, which the page shows as no longer holding"),
     "value-not-paragraph": ("page", "{where}: is not one paragraph of text: the page would draw it as something else (a "

@@ -8,11 +8,11 @@ import shutil
 from pathlib import Path
 
 from aidd_notch import page_check, render as renderer, repos, rules
-from aidd_notch.marks import file_mark, mark, step_mark
+from aidd_notch.marks import mark, step_mark, text_mark
 from aidd_notch.pages import FOLDER, build, markdown, stale
 from aidd_notch.state import progress, record, shifted, standing
 from aidd_notch.findings import Finding
-from aidd_notch.store import STATES, Refused, Roadmap, formed, locked, state_text, unwritten, write
+from aidd_notch.store import STATES, Refused, Roadmap, formed, locked, opened, state_text, unwritten, write
 
 
 def sound(root: Path) -> Roadmap:
@@ -62,7 +62,8 @@ def marks(root: Path) -> list[str]:
     rm = sound(root)
     lines = [f"{name} @ {mark(item)}  ({rm.where[name]})" for name, item in rm.items.items()]
     for path in sorted({read["path"] for card in rm.cards.values() for read in card.get("read", [])}):
-        lines.append(f"{path} @ {file_mark(root / path) if (root / path).is_file() else 'does not exist'}")
+        text, why = opened(root / path)
+        lines.append(f"{path} @ {text_mark(text) if text is not None else why or 'does not exist'}")
     return lines
 
 

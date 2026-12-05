@@ -3,10 +3,13 @@ a list of parts: text the generator writes, and values, the texts a person wrote
 apart is what lets a page be checked: it is the generator's skeleton with each value in its place."""
 from __future__ import annotations
 
+import os
+from pathlib import Path
+
 from aidd_notch.findings import Finding
 from aidd_notch.model import VERIFIERS
 from aidd_notch.state import by_kind, closed, next_step, progress, record, states, uncarded
-from aidd_notch.store import CARDS, ITEMS, MAP_FILE, STATES, Roadmap
+from aidd_notch.store import CARDS, ITEMS, MAP_FILE, NOT_REGULAR, STATES, Roadmap, opened
 
 FOLDER = "pages"
 NOTE = "Page generated from {source}. Do not edit it: change the TOML and run `render`."
@@ -193,14 +196,28 @@ def build(rm: Roadmap) -> dict[str, list]:
 
 
 def stale(rm: Roadmap, pages: dict[str, list]) -> list[Finding]:
-    """A page that is not what the data generates now: missing, edited by hand, left behind by a change of the data, or
-    one that no data generates."""
+    """A page that is not what the data generates now: missing, edited by hand, unreadable, left behind by a change of
+    the data, or one that no data generates; and a folder of the pages that cannot be listed."""
     found = []
     for path, parts in pages.items():
-        file = rm.root / path
-        if not file.is_file():
+        text, why = opened(rm.root / path)
+        if text is None and why in (None, NOT_REGULAR):
             found.append(Finding("page-missing", path))
-        elif file.read_text(encoding="utf-8") != markdown(parts):
+        elif text != markdown(parts):
             found.append(Finding("page-stale", path))
-    extra = [p.relative_to(rm.root).as_posix() for p in (rm.root / FOLDER).rglob("*") if p.is_file()]
-    return found + [Finding("page-extra", path) for path in sorted(set(extra) - set(pages))]
+    files, unlisted = walked(rm.root, FOLDER)
+    return found + [Finding("page-extra", path) for path in sorted(set(files) - set(pages))] + unlisted
+
+
+def walked(root: Path, folder: str) -> tuple[list[str], list[Finding]]:
+    """The files under a folder, by their path from the root, and each folder of it that cannot be listed. A folder
+    that does not exist is empty: a new project has no pages yet."""
+    files, unlisted = [], []
+
+    def error(why: OSError) -> None:
+        if not isinstance(why, FileNotFoundError):
+            unlisted.append(Finding("pages-folder-unreadable", Path(why.filename).relative_to(root).as_posix(),
+                                    params={"detail": why.strerror or str(why)}))
+    for top, _, names in os.walk(root / folder, onerror=error):
+        files += [(Path(top) / name).relative_to(root).as_posix() for name in names if (Path(top) / name).is_file()]
+    return files, unlisted

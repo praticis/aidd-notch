@@ -174,11 +174,22 @@ def contained(options: list[str]) -> int:
     given. What pip says goes to stderr, so that stdout holds only what `check` writes: its JSON, with `--json`."""
     deps = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))["project"]["dependencies"]
     pin = next(dep for dep in deps if dep.startswith("cmarkgfm"))
-    script = (f"pip install -q --root-user-action=ignore {shlex.quote(pin)} 1>&2 && python -m aidd_notch check "
+    script = (f"pip install -q --root-user-action=ignore {shlex.quote(pin)} 1>&2 || exit 69; python -m aidd_notch check "
               + " ".join(shlex.quote(option) for option in options)).rstrip()
-    return subprocess.run(["docker", "run", "--rm", "--memory", "1500m", "-v", f"{ROOT}:/w:ro", "-w", "/w",
-                           "-e", "PYTHONPATH=/w/src", "-e", "PYTHONDONTWRITEBYTECODE=1",
-                           "python:3.12-slim", "sh", "-c", script]).returncode
+    try:
+        code = subprocess.run(["docker", "run", "--rm", "--memory", "1500m", "-v", f"{ROOT}:/w:ro", "-w", "/w",
+                               "-e", "PYTHONPATH=/w/src", "-e", "PYTHONDONTWRITEBYTECODE=1",
+                               "python:3.12-slim", "sh", "-c", script]).returncode
+    except FileNotFoundError:
+        raise Refused("`check` needs `cmarkgfm` installed, or docker to run it in a container: there is neither") from None
+    if code == 69:
+        raise Refused(f"pip could not install {pin} in the container (no network?)")
+    if code in (125, 126, 127):
+        raise Refused(f"docker could not run the container (exit {code})")
+    if code not in (0, 1, 2):
+        print(f"notch: the container stopped with exit {code}: an unexpected failure", file=sys.stderr)
+        return 3
+    return code
 
 
 def main(args: list[str]) -> int:
@@ -190,7 +201,7 @@ def main(args: list[str]) -> int:
     except Refused as why:
         print(f"notch: {why}", file=sys.stderr)
         return 2
-    return cli.main(["--root", str(ROOT), *args])
+    return cli.entry(["--root", str(ROOT), *args])
 
 
 if __name__ == "__main__":

@@ -6,10 +6,10 @@ without its item and card, and the one form the tool writes)."""
 from __future__ import annotations
 
 from aidd_notch.findings import Finding
-from aidd_notch.marks import file_mark, mark, step_mark
+from aidd_notch.marks import mark, step_mark, text_mark
 from aidd_notch.model import VERIFIERS
 from aidd_notch.state import closed, held, moved, progress, record, shifted
-from aidd_notch.store import CARDS, STATES, Roadmap, state_text
+from aidd_notch.store import CARDS, NOT_REGULAR, STATES, Roadmap, opened, state_text
 
 
 def check(rm: Roadmap) -> list[Finding]:
@@ -157,12 +157,14 @@ def records(rm: Roadmap, name: str) -> list[Finding]:
 def context(rm: Roadmap, card: dict, at: str) -> list[Finding]:
     found = []
     for read in card.get("read", []):
-        path = rm.root / read["path"]
-        if not path.is_file():
+        text, why = opened(rm.root / read["path"])
+        if text is None and why in (None, NOT_REGULAR):
             found.append(Finding("read-missing", at, params={"path": read["path"]}))
-        elif file_mark(path) != read["mark"]:
+        elif why:
+            found.append(Finding("read-unreadable", at, params={"path": read["path"], "detail": why}))
+        elif text_mark(text) != read["mark"]:
             found.append(Finding("context-changed", at, params={"path": read["path"], "then": read["mark"],
-                                                                 "now": file_mark(path)}))
+                                                                 "now": text_mark(text)}))
     return found
 
 
@@ -177,10 +179,19 @@ def steps(rm: Roadmap, card: dict, rec: dict, at: str, opened: frozenset[int] = 
     for n, step in enumerate(card["step"], 1):
         if not ticked[n - 1] or ("closed" in rec and n not in opened):
             continue
-        files = [rm.root / path for path in step["proof"]]
-        found += [Finding("proof-missing", at, {"step": str(n)}, {"path": path}) for path, file in zip(step["proof"], files)
-                  if not file.is_file()]
-        held = "\n".join(file.read_text(encoding="utf-8", errors="replace") for file in files if file.is_file())
-        found += [Finding("proof-without-term", at, {"step": str(n)}, {"term": term})
-                  for term in step.get("proof_has", []) if term not in held]
+        unread, held = proofs(rm, step, at, n)
+        found += unread + [Finding("proof-without-term", at, {"step": str(n)}, {"term": term})
+                           for term in step.get("proof_has", []) if term not in held]
     return found
+
+
+def proofs(rm: Roadmap, step: dict, at: str, n: int) -> tuple[list[Finding], str]:
+    """Why a step's proofs fall short of being read, and the text of those that are."""
+    found, held = [], []
+    for path in step["proof"]:
+        text, why = opened(rm.root / path, errors="replace")
+        if text is None:
+            found.append(Finding("proof-missing", at, {"step": str(n)}, {"path": path}) if why in (None, NOT_REGULAR) else
+                         Finding("proof-unreadable", at, {"step": str(n)}, {"path": path, "detail": why}))
+        held.append(text or "")
+    return found, "\n".join(held)

@@ -18,30 +18,43 @@ from __future__ import annotations
 import argparse
 import datetime
 import json
+import os
 import sys
 import time
+import traceback
 from pathlib import Path
 
 from aidd_notch import ops
 from aidd_notch.findings import say
 from aidd_notch.store import CARDS, ITEMS, STATES
 
+# Set when the reader of stdout closed its end: what is left to say goes nowhere, and `watch` stops.
+GONE: list[bool] = []
+
+
+def out(*lines: str) -> None:
+    """Writes lines to stdout. A reader that closed its end (`check | head`) is no failure: stdout is pointed at
+    /dev/null, as Python's documentation says to, and the command goes on to its own exit."""
+    try:
+        print(*lines, sep="\n", flush=True)
+    except BrokenPipeError:
+        os.dup2(os.open(os.devnull, os.O_WRONLY), sys.stdout.fileno())
+        GONE.append(True)
+
 
 def check(root: Path, as_json: bool = False) -> int:
     rm, found, pages = ops.check(root)
     if as_json:
         title = rm.map.get("title")
-        print(json.dumps({"format": 1, "title": title if isinstance(title, str) else None, "items": len(rm.items),
+        out(json.dumps({"format": 1, "title": title if isinstance(title, str) else None, "items": len(rm.items),
                           "families": len(rm.families), "cards": len(rm.cards), "pages": pages,
                           "findings": [{"code": f.code, "file": f.file, "place": f.place, "params": f.params}
                                        for f in found]}, ensure_ascii=True, allow_nan=False))
         return 1 if found else 0
-    print(f"{rm.map.get('title', 'roadmap')}: {len(rm.items)} items in {len(rm.families)} families, {len(rm.cards)} cards")
-    print("Pages: " + ("not looked at: fix the shape of the data first" if pages is None else
-                       f"{pages} generated, each checked against what the renderer draws"))
-    print(f"{len(found)} finding(s):" if found else "No finding.")
-    for line in found:
-        print(f"- {say(line)}")
+    out(f"{rm.map.get('title', 'roadmap')}: {len(rm.items)} items in {len(rm.families)} families, {len(rm.cards)} cards",
+        "Pages: " + ("not looked at: fix the shape of the data first" if pages is None else
+                     f"{pages} generated, each checked against what the renderer draws"),
+        f"{len(found)} finding(s):" if found else "No finding.", *(f"- {say(line)}" for line in found))
     return 1 if found else 0
 
 
@@ -53,9 +66,21 @@ def refused(why: ops.Refused) -> str:
 
 
 def stamp(root: Path) -> dict[str, int]:
-    """When each TOML file of the roadmap, of the cards and of the state was last written: what `watch` compares."""
-    return {str(p): p.stat().st_mtime_ns for folder in (ITEMS, CARDS, STATES)
-            for p in sorted((root / folder).glob("*.toml"))}
+    """When each TOML file of the roadmap, of the cards and of the state was last written: what `watch` compares. A
+    folder that cannot be listed counts as empty, and a link whose target cannot be reached, by the link itself:
+    `check` says what each is."""
+    seen = {}
+    for folder in (ITEMS, CARDS, STATES):
+        try:
+            with os.scandir(root / folder) as entries:
+                for entry in (entry for entry in entries if entry.name.endswith(".toml")):
+                    try:
+                        seen[entry.path] = entry.stat().st_mtime_ns
+                    except OSError:
+                        seen[entry.path] = entry.stat(follow_symlinks=False).st_mtime_ns
+        except OSError:
+            continue
+    return seen
 
 
 def watch(root: Path, rounds: int | None) -> int:
@@ -63,19 +88,18 @@ def watch(root: Path, rounds: int | None) -> int:
     changes, is added or is removed, the pages are written again and `check` says what it finds. It looks twice a
     second."""
     seen: dict[str, int] | None = None
-    print(f"watching {ITEMS}/*.toml, {CARDS}/*.toml and {STATES}/*.toml; Ctrl+C to stop", flush=True)
+    out(f"watching {ITEMS}/*.toml, {CARDS}/*.toml and {STATES}/*.toml; Ctrl+C to stop")
     try:
-        while rounds is None or rounds > 0:
+        while (rounds is None or rounds > 0) and not GONE:
             now = stamp(root)
             if now != seen:
                 seen = now
-                print(f"\n[{datetime.datetime.now():%H:%M:%S}] the data changed")
+                out(f"\n[{datetime.datetime.now():%H:%M:%S}] the data changed")
                 try:
-                    print(f"{ops.render(root)} pages written")
+                    out(f"{ops.render(root)} pages written")
                 except ops.Refused as why:
-                    print(refused(why))
+                    out(refused(why))
                 check(root)
-                sys.stdout.flush()
             time.sleep(0.5)
             rounds = None if rounds is None else rounds - 1
     except KeyboardInterrupt:
@@ -90,17 +114,17 @@ def run(args) -> int:
     if args.command == "watch":
         return watch(root, args.rounds)
     if args.command == "status":
-        print("\n".join(ops.status(root)))
+        out(*ops.status(root))
     elif args.command == "marks":
-        print("\n".join(ops.marks(root)))
+        out(*ops.marks(root))
     elif args.command == "render":
-        print(f"{ops.render(root)} pages written")
+        out(f"{ops.render(root)} pages written")
     elif args.command == "step":
         proof = ops.step(root, args.id, args.n, args.by, args.on, args.found_ready, args.again)
-        print(f"{args.id}: step {args.n} ticked, with the proof {', '.join(proof)}")
+        out(f"{args.id}: step {args.n} ticked, with the proof {', '.join(proof)}")
     elif args.command == "close":
         ops.close(root, args.id, args.by, args.on, args.commit or [], args.again)
-        print(f"{args.id}: the closing is written in state/{args.id}.toml")
+        out(f"{args.id}: the closing is written in state/{args.id}.toml")
     return 0
 
 
@@ -138,3 +162,19 @@ def main(argv: list[str] | None = None) -> int:
 
 if __name__ == "__main__":
     sys.exit(main())
+
+
+def entry(argv: list[str] | None = None) -> int:
+    """The command line as a program runs it. A stream closed before the start (`>&-`, `2>&-`) is /dev/null, so that
+    what is stderr's never falls into stdout. A failure no one foresaw exits 3: a write may have been left half done,
+    and `check` says what stands; its traceback goes to stderr. Ctrl+C and argparse's exit pass as they always did."""
+    for name in ("stdout", "stderr"):
+        if getattr(sys, name) is None:
+            setattr(sys, name, open(os.devnull, "w", encoding="utf-8"))
+    try:
+        return main(argv)
+    except Exception:
+        traceback.print_exc()
+        print("aidd-notch: an unexpected failure stopped the command; a write may be half done: run `check`",
+              file=sys.stderr)
+        return 3

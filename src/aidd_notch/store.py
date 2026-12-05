@@ -9,6 +9,7 @@ import json
 import os
 import re
 import socket
+import stat
 import time
 import tomllib
 from collections.abc import Iterator
@@ -40,29 +41,41 @@ class Roadmap:
         self.families: list[tuple[dict, list[dict]]] = []
         self.cards: dict[str, dict] = {}
         self.states: dict[str, dict] = {}
-        self.map = self.read(MAP_FILE, MAP)
+        self.map = self.read(MAP_FILE, MAP) or {}
         for row in self.tables(self.map, "left"):
             self.found += shape(row, LEFT, MAP_FILE, {"left": f"{row.get('id', '?')}"})
         for meta in self.tables(self.map, "family"):
             self.found += shape(meta, FAMILY, MAP_FILE, {"family": f"{meta.get('file', '?')}"})
             if isinstance(meta.get("file"), str) and re.fullmatch(FORMS["name"], meta["file"]):
                 self.family(meta)
-        for path in sorted((root / CARDS).glob("*.toml")):
+        for path in self.listing(CARDS):
             self.card(path)
-        for path in sorted((root / STATES).glob("*.toml")):
+        for path in self.listing(STATES):
             rel = f"{STATES}/{path.name}"
-            self.states[path.stem] = self.read(rel, STATE)
-            self.found += state_shape(self.states[path.stem], rel)
+            if (state := self.read(rel, STATE, listed=True)) is not None:
+                self.states[path.stem] = state
+                self.found += state_shape(state, rel)
 
-    def read(self, rel: str, spec: dict) -> dict:
+    def listing(self, folder: str) -> list[Path]:
+        paths, why = listed(self.root / folder)
+        if why:
+            self.found.append(Finding("folder-unreadable", folder, params={"detail": why}))
+        return paths
+
+    def read(self, rel: str, spec: dict, listed: bool = False) -> dict | None:
+        """A file of the data, against its shape; none when it does not read. A file a folder lists exists: one that
+        is not found then, a link to nothing, does not read."""
+        text, why = opened(self.root / rel)
+        if text is None:
+            missing = why is None and not listed
+            self.found.append(Finding("file-missing", rel) if missing else
+                              Finding("file-unreadable", rel, params={"detail": why or "No such file or directory"}))
+            return None
         try:
-            table = tomllib.loads((self.root / rel).read_text(encoding="utf-8"))
-        except FileNotFoundError:
-            self.found.append(Finding("file-missing", rel))
-            return {}
-        except tomllib.TOMLDecodeError as error:
+            table = tomllib.loads(text)
+        except (tomllib.TOMLDecodeError, RecursionError) as error:
             self.found.append(Finding("not-toml", rel, params={"detail": str(error)}))
-            return {}
+            return None
         self.found += shape(table, spec, rel, {})
         return table
 
@@ -72,7 +85,7 @@ class Roadmap:
 
     def family(self, meta: dict) -> None:
         rel = f"{ITEMS}/{meta['file']}.toml"
-        items = self.tables(self.read(rel, {"item": ("tables", True, None)}), "item")
+        items = self.tables(self.read(rel, {"item": ("tables", True, None)}) or {}, "item")
         for item in items:
             name = f"{item.get('id', '?')}"
             self.found += shape(item, ITEM, rel, {"item": name})
@@ -84,7 +97,9 @@ class Roadmap:
 
     def card(self, path: Path) -> None:
         rel = f"{CARDS}/{path.name}"
-        card = self.read(rel, CARD)
+        card = self.read(rel, CARD, listed=True)
+        if card is None:
+            return
         for k, read in enumerate(self.tables(card, "read"), 1):
             self.found += shape(read, READ, rel, {"read": str(k)})
         for n, step in enumerate(self.tables(card, "step"), 1):
@@ -92,6 +107,37 @@ class Roadmap:
         if card.get("item") != path.stem:
             self.found.append(Finding("card-named-otherwise", rel, params={"name": path.stem, "item": f"{card.get('item', '?')}"}))
         self.cards[path.stem] = card
+
+
+# What `opened` says of a folder, a FIFO or a device: where a page, a proof or a file to read should be, it is one missing.
+NOT_REGULAR = "is not a regular file"
+
+
+def opened(path: Path, errors: str = "strict") -> tuple[str | None, str | None]:
+    """A file's text, or the reason it does not read as text; none for both when it does not exist. A file that is not a
+    regular one (a folder, a FIFO, whose read would wait for a writer) is said from its `stat`, before it is opened."""
+    try:
+        if not stat.S_ISREG(path.stat().st_mode):
+            return None, NOT_REGULAR
+        return path.read_text(encoding="utf-8", errors=errors), None
+    except FileNotFoundError:
+        return None, None
+    except UnicodeDecodeError as why:
+        return None, str(why)
+    except OSError as why:
+        return None, why.strerror or str(why)
+
+
+def listed(folder: Path) -> tuple[list[Path], str | None]:
+    """The TOML files of a folder of the data, by name, or the reason its listing fails, which `glob` would swallow.
+    A folder that does not exist is empty: a new project has no cards yet."""
+    try:
+        with os.scandir(folder) as entries:
+            return sorted((Path(entry.path) for entry in entries if entry.name.endswith(".toml")), key=lambda p: p.name), None
+    except FileNotFoundError:
+        return [], None
+    except OSError as why:
+        return [], why.strerror or str(why)
 
 
 def state_shape(state: dict, rel: str) -> list[Finding]:

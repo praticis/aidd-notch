@@ -2,7 +2,15 @@
 a finding must keep, letter for letter, whatever carries it to the edge. A case is (id, edit, rendered, lines): with
 `rendered`, the pages are written again after the edit, as whoever edits the data does. A line ending in `…` is a
 prefix, for a text a library writes."""
+import datetime
+import json
+import os
+import re
+
 from conftest import B1_STEP_1, B2_STATE, B2_STEP_1, put, swap
+
+from aidd_notch import model
+from aidd_notch.pages import V
 
 B4_DEPENDS = 'depends_on = ["B2", "B3"]'
 B4_NOTE = 'note = "until this item is done, the desk lends on paper slips"'
@@ -157,3 +165,115 @@ PAGES = [
 
 CASES = [(name, change, False, lines) for name, change, lines in SHAPE] + \
         [(name, change, True, lines) for name, change, lines in RULES] + PAGES
+
+
+ONE = ["# Title\n\n- ", V("alpha", "x.toml", {"key": "a"}), "\n"]
+NONE = ["# Title\n\nSome text of the generator.\n"]
+UNREACHED = [
+    ("a token drawn away", lambda html, n: re.sub(r"VALUEQ*\d+ZZ", "", html, count=1), ONE, "value-count",
+     "p.md: the page's skeleton does not show each value once"),
+    ("text past the page's end", lambda html, n: html + "<p>more</p>\n" if n == 2 else html, NONE, "page-holds-more",
+     "p.md: the page holds more than the skeleton and the values"),
+    ("a page that differs at its start", lambda html, n: "<p>x</p>\n" + html if n == 2 else html, NONE, "page-differs",
+     "p.md: the generator's text: on the page the value does not appear as written: it changes what stands around it"),
+]
+
+DO = 'do = "Model the reader: name and document, with no repeated document."'
+TITLE = 'title = "Base: the catalog and the loan"'
+LEFT = [("roadmap/map.toml", 'was = "a phone app for the readers"', 'was = "kept in roadmap/*.toml"'),
+        ("roadmap/map.toml", 'went = "withdrawn: the library serves at the desk, and the site already works well on a '
+                             'phone"', 'went = "and in cards/*.toml"')]
+NAMED = [
+    ("a family's title that escapes its link", [("roadmap/map.toml", TITLE, TITLE[:-1] + '\\\\"')], "pages/ROADMAP.md",
+     {"source": "roadmap/map.toml", "key": "about"}, {"file": "roadmap/map.toml", "place": {"family": "base", "key": "title"}}),
+    ("a step that takes the next term's code", [("cards/B3.toml", DO, 'do = "a ``b"')], "pages/cards/B3.md",
+     {"source": "cards/B3.toml", "step": "2", "key": "proof_has", "entry": "1"},
+     {"file": "cards/B3.toml", "place": {"step": "2", "key": "do"}}),
+    ("a delimiter dormant in another value", LEFT, "pages/ROADMAP.md", {"source": "roadmap/map.toml", "left": "X1", "key": "was"},
+     {"file": "roadmap/map.toml", "place": {"family": "delivery", "key": "about"}}),
+]
+
+# The codes each mistake of `test_example.py` gives, in order.
+MISTAKEN = {"a key with the wrong name": ["unknown-key", "key-missing"],
+            "a dependency that is no item": ["depends-on-no-item"], "a cycle of dependencies": ["cycle", "stale-card", "started-before"],
+            "a page edited by hand": ["page-stale"], "an item changed after its card was written": ["stale-card"],
+            "a step ticked without its proof": ["proof-without-term"],
+            "a value that hides text on the page": ["value-raw-html"]}
+
+def dumped(table: dict) -> str:
+    """A table as TOML text, as the tests' files need it: values, then each table and each list of tables."""
+    def value(v):
+        if isinstance(v, bool):
+            return "true" if v else "false"
+        if isinstance(v, (int, float)):
+            return {"nan": "nan", "inf": "inf"}.get(repr(v), repr(v))
+        if isinstance(v, list):
+            return "[" + ", ".join(value(x) for x in v) + "]"
+        if isinstance(v, dict):
+            return "{ " + ", ".join(f'"{k}" = {value(x)}' for k, x in v.items()) + " }"
+        return json.dumps(v) if isinstance(v, str) else v.isoformat()
+    plain = [f'"{k}" = {value(v)}' for k, v in table.items() if not isinstance(v, dict) and not
+             (isinstance(v, list) and v and all(isinstance(x, dict) for x in v))]
+    tables = [f'\n["{k}"]\n' + "".join(f'"{n}" = {value(x)}\n' for n, x in v.items())
+              for k, v in table.items() if isinstance(v, dict)]
+    lists = [f'\n[["{k}"]]\n' + "".join(f'"{n}" = {value(x)}\n' for n, x in row.items())
+             for k, v in table.items() if isinstance(v, list) and v and all(isinstance(x, dict) for x in v) for row in v]
+    return "\n".join(plain) + "\n" + "".join(tables + lists)
+
+
+# Where each key of each specification lives in the example: the file, and the path to its table there.
+TABLES = [("roadmap/map.toml", ()), ("roadmap/map.toml", ("family", 0)), ("roadmap/map.toml", ("left", 0)),
+          ("roadmap/base.toml", ("item", 3)), ("roadmap/base.toml", ("item", 4)), ("cards/B2.toml", ()),
+          ("cards/B2.toml", ("read", 0)), ("cards/B2.toml", ("step", 0)), ("state/B2.toml", ()),
+          ("state/B2.toml", ("done", "1")), ("state/B1.toml", ("closed",))]
+KEYS = [model.MAP, model.FAMILY, model.LEFT, model.ITEM, model.ITEM, model.CARD, model.READ, model.STEP, model.STATE,
+        model.TICK, model.CLOSING]
+OTHERS = [[1], {"a": 1}, datetime.date(2026, 1, 1), 1, 1.5, float("nan"), float("inf"), True]
+
+
+def raw(rel, data):
+    return lambda root: (root / rel).write_bytes(data)
+
+
+def folder(rel):
+    def make(root):
+        (root / rel).unlink(missing_ok=True)
+        (root / rel).mkdir()
+    return make
+
+
+def linked(rel, target):
+    return lambda root: (root / rel).symlink_to(target)
+
+
+def fifo(rel):
+    return lambda root: os.mkfifo(root / rel)
+
+
+def locked_away(rel):
+    return lambda root: (root / rel).chmod(0)
+
+
+# A cause the tool knows, which made `check` fall before: (id, setup, codes, whether it needs to run as another user than
+# root, and what status, render, marks, step B3 1 (proven), close B1 --again and watch --rounds 1 exit with).
+SHAPED, RULED = (2, 2, 2, 2, 2, 0), (0, 0, 0, 0, 0, 0)
+CAUSES = [
+    ("a TOML not in UTF-8", raw("roadmap/delivery.toml", b"\xff\n"), ["file-unreadable"], False, SHAPED),
+    ("a folder named as a card", folder("cards/B9.toml"), ["file-unreadable"], False, SHAPED),
+    ("the map as a folder", folder("roadmap/map.toml"), ["file-unreadable"], False, SHAPED),
+    ("a family as a folder", folder("roadmap/delivery.toml"), ["file-unreadable"], False, SHAPED),
+    ("a card that links to itself", linked("cards/B9.toml", "B9.toml"), ["file-unreadable"], False, SHAPED),
+    ("a card that links to nothing", linked("cards/B9.toml", "nowhere.toml"), ["file-unreadable"], False, SHAPED),
+    ("a FIFO for a card", fifo("cards/B9.toml"), ["file-unreadable"], False, SHAPED),
+    ("a TOML nested deep", raw("roadmap/delivery.toml", b"a = " + b"[" * 5000 + b"]" * 5000 + b"\n"), ["not-toml"],
+     False, SHAPED),
+    ("a file to read that is no text", raw("docs/architecture.md", b"\xff\xfe\n"), ["read-unreadable", "read-unreadable"],
+     False, (0, 0, 0, 2, 0, 0)),
+    ("a page not in UTF-8", raw("pages/STANDING.md", b"\xff\n"), ["page-stale"], False, RULED),
+    ("a proof that cannot be read", locked_away("src/books/model.py"), ["proof-unreadable", "proof-without-term"], True,
+     RULED),
+    ("a page that cannot be read", locked_away("pages/STANDING.md"), ["page-stale"], True, RULED),
+    ("cards that cannot be listed", locked_away("cards"), ["folder-unreadable"], True, SHAPED),
+    ("pages that cannot be listed", locked_away("pages/cards"),
+     ["page-stale", "page-stale", "page-stale", "pages-folder-unreadable"], True, (0, None, 0, None, None, None)),
+]
