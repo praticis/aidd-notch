@@ -108,6 +108,8 @@ project's own roadmap (`./notch status` says the same).
 
 Linux CI checks an 8 MiB limit on resident memory growth after warm-up, both for 2,000 draws of a fixed roadmap
 page and for 20,000 draws of an empty document. Memory release on macOS and Windows is best effort.
+The calibration's offline verifier checks its recorded input hashes, measurements and generated report. Compare
+the evidence files' SHA-256 hashes with the originating CI run to verify their provenance.
 
 What is known to be wrong or missing today:
 
@@ -143,7 +145,9 @@ What is known to be wrong or missing today:
 - **A pull request that changes only `state/` and `pages/`** needs no plan and no independent review, only the checks;
   one whose diff of a state file writes or rewrites a closing, or removes or rewrites a line, waits before its merge
   for the author to check what it names.
-- **Code shape:** complexity at most 9 per function, and at most 370 lines in each file of code.
+- **Code shape:** complexity at most 9 per function, measured with Ruff 0.17.6 C901
+  (`ruff check --select C901 --config "lint.mccabe.max-complexity=9" src tests tools notch`), and at most 370 lines
+  in each file of code.
 - **Comments say only why.** No reference to a plan, a decision or a step.
 - **`.local/` is private and git-ignored.** Nothing in the repository, the roadmap or a card depends on its content, so
   any file in it can be deleted without breaking `check` or CI. Each file there has a known end, and what must last is
