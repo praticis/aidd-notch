@@ -6,6 +6,7 @@ import shutil
 
 import pytest
 from conftest import EXAMPLE, ask, prove, put, swap
+from test_findings import fielded
 
 from aidd_notch import cli, ops, repos, store
 from aidd_notch.labels import LABELS
@@ -178,6 +179,7 @@ def test_another_language_gives_every_label(project, capsys, language):
     found = ops.check(project)[1]
     assert {f.code for f in found} == {"label-missing"} and len(found) == len(LABELS), found
     assert {f.place["label"] for f in found} == set(LABELS)
+    fielded(found)
     assert ask(project, capsys, "render")[0] == 0 and ask(project, capsys, "status")[0] == 0
     put(project, "notch.toml", f'language = "{language}"\n[labels]\n' + "".join(
         f'{key} = "{text}"\n' for key, text in LABELS.items()))
@@ -211,6 +213,7 @@ def test_a_wrong_notch_toml_is_a_finding(project, capsys, data, code):
     (project / "notch.toml").write_bytes(data)
     found = ops.check(project)[1]
     assert [f.code for f in found] == [code] and found[0].file == "notch.toml", found
+    fielded(found)
     assert ask(project, capsys, "render")[0] == 2
 
 

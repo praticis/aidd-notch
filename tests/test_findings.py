@@ -24,7 +24,7 @@ from aidd_notch.findings import CATALOGUE, Finding, say
 from aidd_notch.pages import V
 
 # the closed keys of a finding's place
-PLACES = {"family", "left", "item", "step", "read", "tick", "closed", "key", "entry", "source"}
+PLACES = {"family", "left", "item", "step", "read", "tick", "closed", "key", "entry", "source", "label", "table", "repo"}
 
 
 def findings(out):
