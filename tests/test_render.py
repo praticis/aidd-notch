@@ -132,19 +132,27 @@ def test_parser_and_renderer_receive_the_reference_options_and_extensions(monkey
 def native_calls(monkeypatch):
     from types import SimpleNamespace
     released = []
+    lifetime = [0]
+
+    class NewParser(Mock):
+        def __call__(self, *args):
+            lifetime[0] = len(released)
+            return super().__call__(*args)
+
     def using(*pointer_indices, result=None):
         class NativeCall(Mock):
             def __call__(self, *args):
                 for index in pointer_indices:
                     pointer = args[index]
                     assert pointer != 0, "used a NULL native pointer"
-                    assert pointer not in [p for _, p in released], "used a released native pointer"
+                    current = released[lifetime[0]:]
+                    assert pointer not in [p for _, p in current], "used a released native pointer"
                     if pointer == 3:
-                        assert ("parser", 1) not in released, "used the extension list after its parser"
+                        assert ("parser", 1) not in current, "used the extension list after its parser"
                 return super().__call__(*args)
         return NativeCall(return_value=result)
 
-    binding = SimpleNamespace(parser_new=Mock(return_value=1), parser_feed=using(0),
+    binding = SimpleNamespace(parser_new=NewParser(return_value=1), parser_feed=using(0),
                               parser_finish=using(0, result=2), parser_get_syntax_extensions=using(0, result=3))
     native = SimpleNamespace(CMARK_NODE_NONE=0, cmark_node_get_type=using(0, result=1),
                              cmark_parser_free=lambda p: released.append(("parser", p)),
