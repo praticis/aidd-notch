@@ -67,17 +67,23 @@ def refused(why: ops.Refused) -> str:
     return "\n".join([str(why), *(f"- {say(line)}" for line in why.found)])
 
 
+def watched(root: Path) -> tuple[str, ...]:
+    """The folders of the data `watch` looks in: none while `notch.toml` has a finding, as no folder is read then."""
+    given, found = settings(root)
+    return () if found else (given.layout.roadmap, given.layout.cards, given.layout.state)
+
+
 def stamp(root: Path) -> dict[str, int]:
     """When the `notch.toml` and each TOML file of the roadmap, of the cards and of the state was last written: what
     `watch` compares. A name that starts with a dot is no data, as everywhere the folders are read. A folder that cannot
     be listed counts as empty, and a link whose target cannot be reached, by the link itself: `check` says what each
     is."""
-    seen, layout = {}, settings(root)[0].layout
+    seen = {}
     try:
         seen[SETTINGS] = (root / SETTINGS).stat().st_mtime_ns
     except OSError:
         pass
-    for folder in (layout.roadmap, layout.cards, layout.state):
+    for folder in watched(root):
         try:
             with os.scandir(root / folder) as entries:
                 for entry in (entry for entry in entries if entry.name.endswith(".toml")
@@ -96,8 +102,9 @@ def watch(root: Path, rounds: int | None) -> int:
     changes, is added or is removed, the pages are written again and `check` says what it finds. It looks twice a
     second."""
     seen: dict[str, int] | None = None
-    layout = settings(root)[0].layout
-    out(f"watching {layout.roadmap}/*.toml, {layout.cards}/*.toml and {layout.state}/*.toml; Ctrl+C to stop")
+    folders = watched(root)
+    what = f"{folders[0]}/*.toml, {folders[1]}/*.toml and {folders[2]}/*.toml" if folders else SETTINGS
+    out(f"watching {what}; Ctrl+C to stop")
     try:
         while (rounds is None or rounds > 0) and not GONE:
             now = stamp(root)

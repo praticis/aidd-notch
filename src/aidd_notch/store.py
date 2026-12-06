@@ -64,7 +64,8 @@ class Settings:
 
 def settings(root: Path) -> tuple[Settings, list[Finding]]:
     """The project's settings, from its `notch.toml`, and what is wrong in that file, a finding of shape each. While
-    there is one, the settings are today's: a folder that is not one the file meant is never read nor written."""
+    there is one, the settings are today's, and no folder is read by them: a folder that is not one the file meant is
+    never read nor written."""
     text, why = opened(root / SETTINGS)
     if text is None:
         return Settings(), [] if why is None else [Finding("file-unreadable", SETTINGS, params={"detail": why})]
@@ -131,6 +132,9 @@ class Roadmap:
         self.families: list[tuple[dict, list[dict]]] = []
         self.cards: dict[str, dict] = {}
         self.states: dict[str, dict] = {}
+        self.map: dict = {}
+        if self.found:
+            return
         self.map = self.read(layout.map_file, MAP) or {}
         for row in self.tables(self.map, "left"):
             self.found += shape(row, LEFT, layout.map_file, {"left": f"{row.get('id', '?')}"})

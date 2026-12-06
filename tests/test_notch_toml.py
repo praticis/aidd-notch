@@ -217,6 +217,18 @@ def test_a_wrong_notch_toml_is_a_finding(project, capsys, data, code):
     assert ask(project, capsys, "render")[0] == 2
 
 
+def test_a_wrong_notch_toml_leaves_every_folder_unread(moved, capsys):
+    """While `notch.toml` has a finding, no folder is read, neither those it gives nor today's: every command says only
+    its findings, and nothing names one of today's folders."""
+    put(moved, "notch.toml", SETTINGS + '\n[labels]\ncard = "card*"\n')
+    for args, code in ((("check",), 1), (("check", "--json"), 1), (("render",), 2), (("status",), 2),
+                       (("watch", "--rounds", "1"), 0)):
+        done, out = said(moved, capsys, *args)
+        assert done == code and not TODAY.search(out) and not re.search(r"\b(roadmap|cards|state)/\*", out), (args, out)
+    assert [(f.code, f.file) for f in ops.check(moved)[1]] == [("label-character", "notch.toml")]
+    assert all((moved / rel).read_text(encoding="utf-8") == text for rel, text in DECOYS.items())
+
+
 def test_the_second_example_reads_only_its_folders(tmp_path, capsys):
     """The second example's folders have other names than today's: with a decoy at each of today's, every command
     reads and writes its own, and nothing names one of today's."""
