@@ -76,7 +76,7 @@ def settings(root: Path) -> tuple[Settings, list[Finding]]:
     given = table.get("paths") if isinstance(table.get("paths"), dict) else {}
     labels = table.get("labels") if isinstance(table.get("labels"), dict) else {}
     rows = Roadmap.tables(table, "repo")
-    found += (shape(given, PATHS, SETTINGS, {}) if given else []) + labelled(labels) + declared(rows)
+    found += (shape(given, PATHS, SETTINGS, {"table": "paths"}) if given else []) + labelled(labels) + declared(rows)
     found += [] if found else overlaps({**{key: key for key in PATHS}, **given})
     if found:
         return Settings(), found
@@ -102,10 +102,11 @@ def labelled(labels: dict) -> list[Finding]:
 
 
 def declared(rows: list[dict]) -> list[Finding]:
-    """The repositories a project declares: each with its name, once, and its path, never absolute."""
+    """The repositories a project declares: each with its name, once, and its path, never absolute. A finding says which
+    by its number among them, from 1, since a row without its name has nothing else to be told by."""
     found, names = [], set()
-    for row in rows:
-        found += shape(row, REPO, SETTINGS, {})
+    for n, row in enumerate(rows, 1):
+        found += shape(row, REPO, SETTINGS, {"repo": str(n)})
         if isinstance(row.get("name"), str):
             found += [Finding("repo-twice", SETTINGS, params={"name": row["name"]})] if row["name"] in names else []
             names.add(row["name"])

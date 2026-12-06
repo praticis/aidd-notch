@@ -8,7 +8,7 @@ from dataclasses import dataclass, field
 # The words of a place, in the order a sentence writes them after the file. A key or an entry is no part of them: a
 # sentence names a key in its own words.
 WHERE = (("family", "family {}"), ("left", "left {}"), ("item", "{}"), ("step", "step {}"), ("read", "read"),
-         ("tick", "done {}"), ("closed", "closed"))
+         ("tick", "done {}"), ("closed", "closed"), ("table", "[{}]"), ("repo", "repo {}"))
 # How a list among the parameters is written in its sentence, when not with ", ".
 JOINS = {"cycle": " → "}
 

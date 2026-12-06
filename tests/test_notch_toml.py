@@ -239,3 +239,12 @@ def test_a_label_is_placed_and_said_alike(project):
         ("wrong-kind", {"label": "done_on"}, "notch.toml: `labels.done_on` is not of the expected kind (str)"),
         ("text-empty", {"label": "can_start"}, "notch.toml: `labels.can_start` is empty"),
         ("label-unknown", {"label": "colour"}, "notch.toml: labels.colour: is no label of the catalogue")]
+
+
+def test_a_finding_on_a_repository_or_a_path_says_which(project):
+    """A finding on a repository says which, by its number among them; one on a path says its table."""
+    put(project, "notch.toml", '[paths]\nnotes = "n"\n\n[[repo]]\npath = "."\n\n[[repo]]\npath = "x"\n')
+    assert [(f.code, f.place, say(f)) for f in store.settings(project)[1]] == [
+        ("unknown-key", {"table": "paths", "key": "notes"}, "notch.toml: [paths]: unknown key `notes`"),
+        ("key-missing", {"repo": "1", "key": "name"}, "notch.toml: repo 1: `name` is missing"),
+        ("key-missing", {"repo": "2", "key": "name"}, "notch.toml: repo 2: `name` is missing")]
