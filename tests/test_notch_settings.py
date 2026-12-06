@@ -2,6 +2,7 @@
 installed, which takes the options it is given and writes only what `check` writes."""
 import json
 import os
+import shlex
 import shutil
 import subprocess
 import sys
@@ -57,6 +58,18 @@ def test_check_in_a_container_keeps_its_options(tmp_path):
                        ({"DOCKER_EXIT": "127"}, 2), ({"DOCKER_EXIT": "137"}, 3), ({"PATH": str(tmp_path / "none")}, 2)):
         done = run(**more)
         assert done.returncode == code and done.stdout == "" and "\nnotch: " in f"\n{done.stderr}", (more, done)
+
+
+def test_check_in_a_container_quotes_each_option(tmp_path):
+    """Each option reaches the container's command as one word, whatever it holds: none runs as a command of its own."""
+    root, env = launcher(tmp_path)
+    planted = tmp_path / "planted"
+    option = f"--json; touch {planted}"
+    done = subprocess.run([sys.executable, "-S", str(root / "notch"), "check", option], env=env, capture_output=True,
+                          text=True)
+    script = (tmp_path / "docker.log").read_text(encoding="utf-8").splitlines()[-1]
+    assert script.endswith(f"python -m aidd_notch check {shlex.quote(option)}"), script
+    assert done.returncode == 2 and not planted.exists(), done
 
 
 def test_the_launcher_refuses_other_paths(repo):
