@@ -39,7 +39,7 @@ def pages_of(root) -> dict:
 
 def scenarios(tmp_path) -> list:
     """The example, and copies of it that draw what it does not: a tick found ready, an open card with every step done,
-    an item ready without a card, and the lists left empty."""
+    an item ready without a card, the lists left empty, and items ready with a card and without, in both orders."""
     def found_ready(root):
         prove(root, "B3", 1)
         run(root, "step", "B3", "1", "--by", "agent", "--found-ready")
@@ -48,9 +48,17 @@ def scenarios(tmp_path) -> list:
         prove(root, "B2", 3, 4)
         run(root, "step", "B2", "3", "--by", "agent")
         run(root, "step", "B2", "4", "--by", "agent")
+    def with_and_without(root):
+        (root / "state" / "B2.toml").unlink()
+        with (root / "roadmap" / "base.toml").open("a", encoding="utf-8") as file:
+            file.writelines(f'\n[[item]]\nid = "{name}"\ntitle = "{name}"\ndone_when = ["{name}"]\nverified_by = "anyone"\n'
+                            f'depends_on = ["B1"]\n' for name in ("B6", "B7", "B8"))
+        card = (root / "cards" / "B3.toml").read_text(encoding="utf-8")
+        put(root, "cards/B8.toml", card.replace('item = "B3"', 'item = "B8"'))
     setups = {"the shelf": lambda root: None, "found ready": found_ready, "every step done": every_step_done,
               "ready without a card": lambda root: (root / "cards" / "B3.toml").unlink(),
-              "empty lists": lambda root: (root / "state" / "B2.toml").unlink()}
+              "empty lists": lambda root: (root / "state" / "B2.toml").unlink(),
+              "ready with and without cards": with_and_without}
     out = []
     for name, setup in setups.items():
         root = shutil.copytree(EXAMPLE, tmp_path / name)
@@ -67,6 +75,15 @@ def second(tmp_path) -> list:
         (roots[1] / "estado" / f"{name}.toml").unlink()
     run(roots[1], "render")
     return roots
+
+
+def test_a_scenario_draws_the_ready_with_and_without_cards_in_both_orders(tmp_path, capsys):
+    """Each label beside itself and beside the other, in each order: with, with, without, without, with."""
+    root = next(root for root in scenarios(tmp_path) if root.name == "ready with and without cards")
+    assert run(root, "render") == 0
+    capsys.readouterr()
+    assert "- **Can start:** B2 (with a card), B3 (with a card), B6 (without a card), B7 (without a card), B8 (with a " \
+           "card)\n" in (root / "pages" / "STANDING.md").read_text(encoding="utf-8")
 
 
 def test_every_label_is_drawn_by_a_scenario(tmp_path, capsys):
@@ -210,7 +227,7 @@ def test_the_ignorable_table_holds_letters_and_marks():
 
 
 @pytest.mark.parametrize("source", ["the shelf", "found ready", "every step done", "ready without a card", "empty lists",
-                                    "the second example", "its empty lists"])
+                                    "ready with and without cards", "the second example", "its empty lists"])
 def test_a_label_of_the_form_changes_no_page(tmp_path, source):
     root = next(root for root in scenarios(tmp_path) + second(tmp_path) if root.name == source)
     calls, broken, cost = sweep(root)
