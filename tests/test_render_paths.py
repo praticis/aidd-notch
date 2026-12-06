@@ -76,6 +76,25 @@ def test_render_deletes_only_its_pages(project, capsys, tmp_path, rel, what):
     assert {p.name: p.read_bytes() for p in outside.iterdir()} == beyond
 
 
+def test_a_project_without_a_card_refuses_a_link_at_the_folder_of_the_cards(project, capsys, tmp_path):
+    """With no card, no page goes under the cards' folder of the pages, and a link there still stands in a write's way:
+    through it, `render` would list another folder and delete a file of a page's form there."""
+    for folder in ("cards", "state"):
+        for path in (project / folder).iterdir():
+            path.unlink()
+    assert ask(project, capsys, "render")[0] == 0
+    outside = tmp_path / "outside"
+    outside.mkdir()
+    (outside / "B9.md").write_text("someone else's\n", encoding="utf-8")
+    obstacle(project, outside, "pages/cards", "a link out")
+    assert not [page for page in build(store.Roadmap(project)) if page.startswith("pages/cards/")]
+    assert [(f.code, f.file) for f in ops.check(project)[1] if f.code in WAY] == [("path-link", "pages/cards")]
+    before = snapshot(project)
+    code, out = ask(project, capsys, "render")
+    assert code == 2 and "- pages/cards: stands in the way of a write" in out and snapshot(project) == before, out
+    assert (outside / "B9.md").read_text(encoding="utf-8") == "someone else's\n"
+
+
 @pytest.mark.parametrize("rel", ["pages", "pages/roadmap"])
 def test_a_file_where_a_folder_of_the_pages_should_be_is_said_once(project, capsys, tmp_path, rel):
     """A file where a folder of the pages should be is said once, by `check` and by the refusal alike: the folders it
