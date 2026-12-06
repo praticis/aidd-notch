@@ -52,7 +52,7 @@ def test_changed_fixture_is_rejected_before_drawing(monkeypatch, tmp_path):
 
 def test_resident_reads_current_pages_in_bytes(monkeypatch):
     def read_statm(path):
-        assert str(path) == "/proc/self/statm"
+        assert path == Path("/proc/self/statm")
         return "215 7 3 1 0 4 0\n"
 
     monkeypatch.setattr(Path, "read_text", read_statm)
@@ -66,7 +66,7 @@ def test_child_reports_the_measurement_and_enforces_eight_mib(monkeypatch, capsy
     resident_pages = iter([10, 2058, 10, 2059])
 
     def read_statm(path):
-        assert str(path) == "/proc/self/statm"
+        assert path == Path("/proc/self/statm")
         return f"5000 {next(resident_pages)} 0 0 0 0 0"
 
     monkeypatch.setattr(Path, "read_text", read_statm)
