@@ -60,7 +60,7 @@
   - **Depends on:** N4, P3
   - **Not to do:** let a project choose the form of a page: there is one format, and only its labels change
   - **State:** can start (no card)
-- [ ] N6 The renderer frees the memory it is given
+- [x] N6 The renderer frees the memory it is given
   - **Done when:**
     1. drawing a page 2,000 times in one process keeps its memory within a bound the test names
     2. the document's tree and the HTML text are both freed, through `ctypes`
@@ -68,7 +68,7 @@
   - **Verified by:** anyone
   - **Depends on:** N1
   - **Not to do:** change the renderer or its version: the pinned one is what the pages are compared with
-  - **State:** in progress, 3 of 3 steps ([card](../cards/N6.md))
+  - **State:** done on 2026-12-06 ([card](../cards/N6.md))
 - [ ] N7 What the first client cannot do without
   - **Done when:**
     1. a proof and a commit may be in a second repository, declared in `notch.toml`; `..` in a proof is refused
@@ -88,7 +88,7 @@
     5. `docs/` states the contract from what ran: the formats, the mark's algorithm, the finding codes, the commands
   - **Verified by:** the author (the tag and the release are the author's)
   - **Depends on:** N6, N7
-  - **State:** waits for N6, N7 (no card)
+  - **State:** waits for N7 (no card)
 - [ ] N9 One item executed from its card and `AGENTS.md`
   - **Done when:**
     1. `check` of the released tool, pinned by hash, passes on this roadmap in CI

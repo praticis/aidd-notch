@@ -2,3 +2,9 @@
 1 = { on = "2026-12-05", by = "agent", mark = "f75e91bd" }
 2 = { on = "2026-12-05", by = "agent", mark = "6686134e" }
 3 = { on = "2026-12-05", by = "agent", mark = "43fde0b1" }
+
+[closed]
+on = "2026-12-06"
+by = "author"
+item_mark = "379d43e7"
+commits = ["aidd-notch@8fedef37c9f6c2768fda71ead6c01b2f1612c32f"]
