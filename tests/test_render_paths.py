@@ -9,7 +9,8 @@ from conftest import EXAMPLE, ask, prove, put, swap
 from aidd_notch import ops, store
 from aidd_notch.pages import build
 
-WAY = {"path-link", "path-not-folder", "path-folder", "partial-in-the-way", "pages-folder-unreadable"}
+WAY = {"path-link", "path-not-folder", "path-folder", "partial-in-the-way", "pages-folder-unreadable",
+       "pages-entry-unreadable"}
 WRITES = [("render",), ("step", "B3", "1", "--by", "agent"), ("close", "B1", "--again")]
 
 

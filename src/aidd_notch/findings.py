@@ -95,6 +95,7 @@ CATALOGUE = {
     "page-extra": ("page", "{where}: a page that no data generates"),
     "file-not-page": ("page", "{where}: is no page: `render` keeps it"),
     "pages-folder-unreadable": ("page", "{where}: the folder cannot be listed: {detail}"),
+    "pages-entry-unreadable": ("page", "{where}: whether it is a file cannot be told: {detail}"),
     "path-link": ("page", "{where}: stands in the way of a write: a symbolic link, which a write does not go through"),
     "path-not-folder": ("page", "{where}: stands in the way of a write: a file where a folder should be"),
     "path-folder": ("page", "{where}: stands in the way of a write: a folder where a file should be"),

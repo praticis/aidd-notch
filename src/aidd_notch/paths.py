@@ -36,6 +36,22 @@ def goes(root: Path, pages: str, rel: str) -> bool:
     return False
 
 
+def regular(root: Path, rels: list[str]) -> tuple[list[str], list[Finding]]:
+    """Of entries of the pages' folder, by their path from the root, those that are regular files, their link followed,
+    and a finding in the place of each that cannot be told one or not: what `check` and `render` both go by. A link to
+    nothing is no file, and nothing to say."""
+    files, untold = [], []
+    for rel in rels:
+        try:
+            if stat.S_ISREG((root / rel).stat().st_mode):
+                files.append(rel)
+        except FileNotFoundError:
+            continue
+        except OSError as why:
+            untold.append(Finding("pages-entry-unreadable", rel, params={"detail": why.strerror or str(why)}))
+    return files, untold
+
+
 def same(a: Path, b: Path) -> bool:
     try:
         return os.path.samefile(a, b)
@@ -87,20 +103,22 @@ def in_the_way(rm: Roadmap, pages: list[str]) -> list[Finding]:
 
 def leftovers(rm: Roadmap, pages: list[str]) -> tuple[list[Path], list[Finding]]:
     """The files `render` deletes: in each folder of the pages, one of a page's form, or its `.partial`, that the data
-    does not generate now; and each folder it cannot list, but for a file in its place, which `in_the_way` says once. A
-    name that starts with a dot is never a page."""
+    does not generate now; and each folder it cannot list, but for a file in its place, which `in_the_way` says once,
+    and each entry there that cannot be told a file or not. A name that starts with a dot is never a page."""
     gone, unlisted, root = [], [], rm.root
     for name in FORMS:
         folder = root / rm.layout.pages / name
         try:
             with os.scandir(folder) as entries:
-                listed = [entry for entry in entries if not entry.name.startswith(".") and entry.is_file()]
+                listed = [Path(entry.path).relative_to(root).as_posix() for entry in entries
+                          if not entry.name.startswith(".")]
         except (FileNotFoundError, NotADirectoryError):
             continue
         except OSError as why:
             unlisted.append(Finding("pages-folder-unreadable", folder.relative_to(root).as_posix(),
                                     params={"detail": why.strerror or str(why)}))
             continue
-        gone += [Path(entry.path) for entry in listed if page_form(name, entry.name)
-                 and Path(entry.path).relative_to(root).as_posix() not in pages]
+        files, untold = regular(root, [rel for rel in listed if rel not in pages])
+        gone += [root / rel for rel in files if page_form(name, Path(rel).name)]
+        unlisted += untold
     return sorted(gone), unlisted

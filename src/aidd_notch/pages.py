@@ -9,7 +9,7 @@ from pathlib import Path
 from aidd_notch.findings import Finding
 from aidd_notch.labels import LABELS, SLOT
 from aidd_notch.model import VERIFIERS
-from aidd_notch.paths import goes
+from aidd_notch.paths import goes, regular
 from aidd_notch.state import by_kind, closed, next_step, progress, record, states, uncarded
 from aidd_notch.store import NOT_REGULAR, Roadmap, opened
 
@@ -254,14 +254,15 @@ def stale(rm: Roadmap, pages: dict[str, list]) -> list[Finding]:
             found.append(Finding("page-stale", path))
     files, unlisted = walked(rm.root, rm.layout.pages)
     return found + [Finding("page-extra" if goes(rm.root, rm.layout.pages, path) else "file-not-page", path)
-                    for path in sorted(set(files) - set(pages))] + unlisted
+                    for path in sorted(set(files) - set(pages))] + [f for f in unlisted if f.file not in pages]
 
 
 def walked(root: Path, folder: str) -> tuple[list[str], list[Finding]]:
-    """The files under a folder, by their path from the root, and each folder of it that cannot be listed. A folder
-    that does not exist is empty: a new project has no pages yet; a file in a folder's place is said once, as what
-    stands in a write's way. A name that starts with a dot (a `.DS_Store` the Finder leaves, an editor's swap copy, the
-    `._` copy macOS writes on exFAT or SMB) is never a page, nor named."""
+    """The files under a folder, by their path from the root, and each folder of it that cannot be listed, and each
+    entry that cannot be told a file or not. A folder that does not exist is empty: a new project has no pages yet; a
+    file in a folder's place is said once, as what stands in a write's way. A name that starts with a dot (a
+    `.DS_Store` the Finder leaves, an editor's swap copy, the `._` copy macOS writes on exFAT or SMB) is never a page,
+    nor named."""
     files, unlisted = [], []
 
     def error(why: OSError) -> None:
@@ -270,6 +271,8 @@ def walked(root: Path, folder: str) -> tuple[list[str], list[Finding]]:
                                     params={"detail": why.strerror or str(why)}))
     for top, folders, names in os.walk(root / folder, onerror=error):
         folders[:] = [name for name in folders if not name.startswith(".")]
-        files += [(Path(top) / name).relative_to(root).as_posix() for name in names
-                  if not name.startswith(".") and (Path(top) / name).is_file()]
+        found, untold = regular(root, [(Path(top) / name).relative_to(root).as_posix() for name in names
+                                       if not name.startswith(".")])
+        files += found
+        unlisted += untold
     return files, unlisted
