@@ -5,6 +5,7 @@ of the item's branch, once it holds the tip of `origin/main`, unless the card is
 or on `main` with the merge that completed the card; `./notch close ID --again`, as given. A `--by` or a `--commit`
 given wins. It never fetches, commits or pushes; in a partial clone, git fetches the objects it reads."""
 import importlib.util
+import os
 import shlex
 import subprocess
 import sys
@@ -161,14 +162,19 @@ def close(rest: list[str]) -> list[str]:
 
 
 def today() -> None:
-    """On the route that reads the folders, refused when a `notch.toml` gives other ones than today's, or is no TOML:
-    this launcher reads the history by today's names, and a closing taken before a folder moved would be lost."""
+    """On the route that reads the folders, refused when a `notch.toml` gives other ones than today's, is no TOML, or
+    is there and does not read, a link to nothing included: this launcher reads the history by today's names, and a
+    closing taken before a folder moved would be lost."""
     settings = ROOT / store.SETTINGS
-    if not settings.is_file():
+    if not os.path.lexists(settings):
         return
+    text, why = store.opened(settings)
+    if text is None:
+        raise Refused(f"{store.SETTINGS} cannot be read ({why or 'No such file or directory'}): fix it, or close with "
+                      "--commit")
     try:
-        given = tomllib.loads(settings.read_text(encoding="utf-8")).get("paths", {})
-    except (tomllib.TOMLDecodeError, UnicodeDecodeError) as error:
+        given = tomllib.loads(text).get("paths", {})
+    except tomllib.TOMLDecodeError as error:
         raise Refused(f"{store.SETTINGS} is no TOML ({error}): fix it, or close with --commit") from None
     if not isinstance(given, dict) or any(given.get(key, key) != key for key in ("roadmap", "cards", "state", "pages")):
         raise Refused(f"{store.SETTINGS} gives other folders than today's, which this launcher reads by name: "

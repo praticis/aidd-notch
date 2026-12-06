@@ -74,13 +74,26 @@ def test_check_in_a_container_quotes_each_option(tmp_path):
 
 def test_the_launcher_refuses_other_paths(repo):
     """The launcher reads the folders by today's names on `close`'s route that reads them, and refuses there a
-    `notch.toml` that gives other ones, or that is no TOML; with `--again`, `--commit` or on `step` it goes to the
-    package as it is, which reads the folders given."""
+    `notch.toml` that gives other ones, that is no TOML, or that is there and does not read, before it reads a card;
+    with `--again`, `--commit` or on `step` it goes to the package as it is, which reads the folders given."""
     alone = notch(repo, "close", "B2")
     for text in ('[paths]\ncards = "fichas"\n', "not TOML [\n"):
         (repo / "notch.toml").write_text(text, encoding="utf-8")
         done = notch(repo, "close", "B2")
         assert done.returncode == 2 and "notch.toml" in done.stderr and not (repo / "state" / "B2.toml.partial").exists()
+    settings = repo / "notch.toml"
+    unread = [lambda: settings.symlink_to("shared/notch.toml"), settings.mkdir]
+    unread += [lambda: (settings.write_text("", encoding="utf-8"), settings.chmod(0))] if os.geteuid() else []
+    for make in [*unread, None]:
+        if settings.is_dir() and not settings.is_symlink():
+            settings.rmdir()
+        else:
+            settings.unlink()
+        if make is None:
+            break
+        make()
+        done = notch(repo, "close", "B2")
+        assert done.returncode == 2 and "notch.toml cannot be read" in done.stderr and "Traceback" not in done.stderr, done
     for text in ('[paths]\ncards = "cards"\n', ""):
         (repo / "notch.toml").write_text(text, encoding="utf-8")
         git(repo, "add", "notch.toml")
