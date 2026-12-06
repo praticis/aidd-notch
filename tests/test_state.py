@@ -3,6 +3,7 @@ commands that write it, and the example's own state. The rules that compare it w
 `test_state_rules.py`."""
 import re
 import tomllib
+from pathlib import Path
 
 import pytest
 from conftest import B1_STATE, B1_STEP_1, B2_STATE, ask, cards, proven, put, state, swap, written
@@ -57,7 +58,7 @@ PLANTED = [
      "state/B3.toml: closed: `item_mark` is missing"),
     ("a who of two lines", '[done]\n1 = { on = "2026-12-01", by = "a\\ngent", mark = "d91954a3" }\n',
      "state/B3.toml: done 1: `by`: holds more than one line"),
-    ("a closing with no commit", '[closed]\non = "2026-12-01"\nby = "author"\nitem_mark = "6b14745d"\ncommits = []\n',
+    ("a closing with no commit", '[closed]\non = "2026-12-01"\nby = "author"\nitem_mark = "f1d2bf2a"\ncommits = []\n',
      "state/B3.toml: closed: `commits` is empty"),
 ]
 
@@ -220,6 +221,13 @@ def test_watch_looks_at_the_state(project, capsys, monkeypatch):
     out = capsys.readouterr().out
     assert out.count("the data changed") == 2 and (project / "pages" / "cards" / "B3.md").read_text(
         encoding="utf-8").count("done on 2026-12-01") == 1, out
+
+
+def test_watch_looks_at_no_name_that_starts_with_a_dot(project):
+    """A name that starts with a dot is no data (the `._` copy macOS writes on exFAT or SMB): `watch` never looks at it."""
+    for rel in ("roadmap/._base.toml", "cards/._B2.toml", "state/._B2.toml"):
+        put(project, rel, "x\n")
+    assert [path for path in cli.stamp(project) if Path(path).name.startswith(".")] == []
 
 
 def test_fmt_is_gone(project, capsys):

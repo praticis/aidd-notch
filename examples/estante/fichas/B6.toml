@@ -1,0 +1,10 @@
+item = "B6"
+item_mark = "eab728ef"
+executes = "un modelo mediano"
+repos = ["estante"]
+ordered = true
+
+[[step]]
+do = "Imprimir una etiqueta por estante, con su número y su tema."
+proof = ["src/etiquetas.py"]
+proof_has = ["def imprimir"]

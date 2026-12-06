@@ -48,7 +48,7 @@
   - **Verified by:** anyone
   - **Depends on:** N3
   - **State:** done on 2026-12-02 ([card](../cards/N4.md))
-- [ ] N5 A finding as data, and the project's `notch.toml`
+- [x] N5 A finding as data, and the project's `notch.toml`
   - **Done when:**
     1. a finding is a stable code, the file, the place and its parameters; its sentence is made at the edge
     2. `notch.toml` gives the paths, the language, the labels and the repositories
@@ -59,7 +59,7 @@
   - **Verified by:** anyone
   - **Depends on:** N4, P3
   - **Not to do:** let a project choose the form of a page: there is one format, and only its labels change
-  - **State:** can start (no card)
+  - **State:** done on 2026-12-06 ([card](../cards/N5.md))
 - [ ] N6 The renderer frees the memory it is given
   - **Done when:**
     1. drawing a page 2,000 times in one process keeps its memory within a bound the test names
@@ -78,7 +78,7 @@
   - **Verified by:** anyone
   - **Depends on:** N5
   - **Not to do:** add a field that a project names: a new field enters the core, in a release
-  - **State:** waits for N5 (no card)
+  - **State:** can start (no card)
 - [ ] N8 A release pinned by hash, and the contract written
   - **Done when:**
     1. a throwaway repository installs the wheel with `--require-hashes` and runs `check` in its CI

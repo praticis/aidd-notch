@@ -7,6 +7,7 @@ import tomllib
 from pathlib import Path
 
 import pytest
+from conftest import folder
 
 ROOT = Path(__file__).resolve().parents[1]
 PLACES = ("roadmap", "cards", "pages", "state")
@@ -32,11 +33,13 @@ def outside(root: Path, path: str) -> bool:
 
 
 def leaks(root: Path) -> list[str]:
-    """Where the roadmap names the private folder, in its raw text or in a value, or a path of it leaves the root."""
+    """Where the roadmap names the private folder, in its raw text or in a value, or a path of it leaves the root. The
+    folders are the layout's; one missing is said, since a sweep of nothing would find nothing."""
     root = root.resolve()
-    files = [f for place in PLACES for f in sorted((root / place).rglob("*")) if f.is_file()]
-    files += [f for f in [root / "notch"] if f.is_file()]
-    found = []
+    places = [folder(root, key) for key in PLACES]
+    found = [f"{place}: is no folder" for place in places if not (root / place).is_dir()]
+    files = [f for place in places for f in sorted((root / place).rglob("*")) if f.is_file()]
+    files += [f for f in [root / "notch", root / "notch.toml"] if f.is_file()]
     for file in files:
         at = file.relative_to(root).as_posix()
         text = file.read_text(encoding="utf-8", errors="replace")
@@ -61,14 +64,15 @@ PLANTED = {
     "an absolute proof": ("cards/N4.toml", step("/etc/hosts")),
     "a read path that climbs out": ("cards/N4.toml", '\n[[read]]\npath = "../x.md"\nmark = "00000000"\n'),
     "a stray file in the pages": ("pages/notes.txt", "see .local/x\n"),
-    "a state file": ("state/N1.toml", 'by = ".local"\n'),
+    "a state file": ("state/Z9.toml", 'by = ".local"\n'),
     "the launcher": ("notch", "# reads .local/roadmap\n"),
+    "the settings": ("notch.toml", "# the plans are in .local\n"),
 }
 
 
 def plant(tmp_path: Path, rel: str, text: str) -> Path:
     root = tmp_path / "copy"
-    for place in ("roadmap", "cards", "pages"):
+    for place in PLACES:
         shutil.copytree(ROOT / place, root / place)
     file = root / rel
     file.parent.mkdir(parents=True, exist_ok=True)
@@ -85,3 +89,14 @@ def test_the_roadmap_names_no_private_folder_and_keeps_its_paths_in():
 def test_a_planted_leak_is_found(tmp_path, rel, text):
     found = leaks(plant(tmp_path, rel, text))
     assert found and all(f.startswith(f"{rel}: ") for f in found), found
+
+
+def test_the_sweep_reads_the_folders_of_the_layout(tmp_path):
+    """The folders swept are those of the project's layout, each of which must exist: a folder moved is swept where it
+    went, and one missing is said rather than swept as empty."""
+    root = plant(tmp_path, "pages/notes.txt", "see .local/x\n")
+    (root / "pages").rename(root / "site")
+    (root / "notch.toml").write_text('[paths]\npages = "site"\n', encoding="utf-8")
+    assert leaks(root) == ["site/notes.txt: names the private folder"]
+    shutil.rmtree(root / "state")
+    assert leaks(root) == ["state: is no folder", "site/notes.txt: names the private folder"]

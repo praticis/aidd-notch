@@ -1,0 +1,4 @@
+# An example file: the proof of step 1 of B1's card.
+on: push
+steps:
+  - run: python -m pytest src

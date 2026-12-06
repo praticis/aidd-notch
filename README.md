@@ -20,7 +20,8 @@ and what comes next.
 | **The pages** | `pages/` | nobody: they are generated |
 
 An item keeps no state, and neither does its card: the state file says which steps are ticked and whether the item is
-closed. People write the items and the cards; only the tool writes the state.
+closed. People write the items and the cards; only the tool writes the state. The folders are these unless the project's
+`notch.toml` gives others (below).
 
 ## Try it
 
@@ -33,18 +34,61 @@ aidd-notch --root examples/shelf check
 ```
 
 `examples/shelf` is a made-up project: eight items in two families, and three cards (one closed, one in progress, one
-written and not started). Its `pages/` folder holds what `render` generates. In a checkout of this repository,
+written and not started). Its `pages/` folder holds what `render` generates. `examples/estante` is its twin in Spanish,
+with folders of other names and its own labels, given in its `notch.toml`. In a checkout of this repository,
 `./notch status` runs the checkout's tool on this project's own roadmap, with nothing installed.
 
 | Command | What it does |
 |---|---|
-| `check` | the shape of the data, the rules, the cards and the pages; exit 1 with a finding |
+| `check` | the shape of the data, the rules, the cards and the pages; exit 1 with a finding; `--json` gives the findings as data |
 | `status` | where the work stands: done, in progress with its next step, what can start, what waits |
 | `render` | writes the pages again from the data |
 | `watch` | writes the pages again whenever a TOML file is saved |
 | `step ID N --by WHO` | ticks a step in `state/<ID>.toml`, and writes the pages again; `--again` ticks again a step of an open item edited after its tick |
 | `close ID --by WHO --commit REPO@HASH` | closes an item, once git has each commit given; `close ID --again` records a correction made after closing |
 | `marks` | the mark of each item and of each file a card tells to read |
+
+Each command exits 0 with nothing to say, 1 with a finding, 2 when what was asked cannot be done (nothing is written),
+and 3 when an unexpected failure stopped it: a write may have been left half done, and `check` says what stands. A
+reader that closes its end of stdout (`check | head`), and a stream closed before the start, stop nothing. `watch`
+writes the pages and says what `check` finds whenever the data or `notch.toml` changes, and exits 0 when it is
+stopped.
+
+## A project's `notch.toml`
+
+Optional, at the project's root; without it, everything is as above. While it has a finding, no folder is read: `check`
+counts no item and says only what is wrong in it, and a command that reads the data refuses. Its keys are closed: a
+project names no key, code, slot or page of its own.
+
+- `[paths]`: `roadmap`, `cards`, `state` and `pages`, each a folder relative to the root, in ASCII, no part of it hidden
+  by a dot, none the same as another or inside another. The map is `<roadmap>/map.toml`.
+- `language`: a language tag such as `es` or `pt-BR`; `en` by default, and any tag whose first part is `en`, in any
+  case, is English.
+- `[labels]`: the words of the pages, by key: the catalogue is `src/aidd_notch/labels.py`, with the English and the
+  slots of each (`{done} of {total} steps`). In English a project changes the labels it wants; in another language it
+  gives every label. A label missing then is a finding that stops nothing, and the page draws the English until it
+  comes: a release that adds a label names it. A slot is filled with a count, a date or ids, never with a text a person
+  wrote. A label does not agree with its count: `{n} items` says `1 items`, and a label in another language is best
+  worded so as not to need it (`ítems: {n}`).
+- `[[repo]]`: each repository a card may name, with its `name` and its `path` from the root (`.` for the root's own).
+  With them declared, a card naming another one is a finding, and `close` refuses a commit of one whose path is not
+  `.`, until a later release reaches it.
+
+A label is the generator's text, not a value: it is checked when it is read, against a form, and never drawn by
+`check`.
+
+- **The form:** letters of any script and their marks, digits and single spaces, never at the ends; of the ASCII
+  punctuation only `,.;:'()?!-`, and any punctuation that is not ASCII; it starts with a letter, `(` or such
+  punctuation; no `www`, in any case; none of the letters and marks that a page does not show (Unicode 15.0's
+  `Default_Ignorable_Code_Point`, such as the variation selectors and the Hangul filler); at most 160 characters; read
+  with its slots as digits, it does not open as a list would (`{n}. {done}`). The rule on a list is wider than the harm
+  on purpose: it refuses `{n}.º` too.
+- **What is promised:** a sweep in the tests puts each candidate of the form, in each place the generator puts a label,
+  and finds no page changed, against the pinned cmark-gfm; the other letters, and the punctuation that is not ASCII
+  beyond `¡ ¿ « » — … “ ”`, are best effort; GitHub's emoji shortcodes (`:ok:`) and math, which cmark-gfm does not
+  draw, are not checked, in a label or in a value.
+- **The language:** `status`, the findings and the refusals speak English, whatever the language: only the labels
+  change, and `check --json` is what a machine reads.
 
 ## What `check` finds
 
@@ -58,6 +102,18 @@ written and not started). Its `pages/` folder holds what `render` generates. In 
   that is no day of the calendar (`2026-02-30`), and a file not in the one form the tool writes.
 - **The pages:** a page that is not what the data generates now, and a page that would not show what the data says. Each
   page is drawn by GitHub's renderer and must be the generator's text with each value in its place, and nothing else.
+  A page's finding names where the page first differs, not who broke it: when one value changes, it is the value named,
+  or the neighbour the JSON gives as `other`; a delimiter left dormant in another value may make it a third.
+- **A file that cannot be read** as text, or that is not a regular file (a folder, a FIFO, a link to nothing), is a
+  finding in its place, and so is a folder that cannot be listed.
+- **What stands in a write's way:** below, under the pages' folder.
+- **As data:** `check --json` prints `{"format": 1, "title", "items", "families", "cards", "pages", "findings"}`, each
+  finding a stable `code`, its `file`, its `place` and its `params`, in the order of the text, in ASCII. Each value of a
+  `place` is a text: the one the finding's sentence writes, but for `read`, the number of the `[[read]]` from 1, and
+  for `closed`, which is empty; best effort when the value in the data is no text (an `id` given as a list). A code is
+  never reused; each has a kind (`shape`, `rule`, `page`, `commit`), given in `src/aidd_notch/findings.py`. From the
+  first release on, the codes and the keys of `[labels]` keep their names. A new code or parameter is an addition;
+  `format` changes only when a field changes its meaning or goes.
 
 ## The state
 
@@ -104,6 +160,28 @@ written and not started). Its `pages/` folder holds what `render` generates. In 
 - What is promised: the lock is checked on a local disk, and best effort on a network one; a date after today is best
   effort; the calendar and git's answer are checked; that a commit given holds the tree that was judged is not.
 
+## The pages' folder
+
+The pages' folder is the tool's. `render` deletes only the files that have the form of a page (`ROADMAP.md`,
+`STANDING.md`, `roadmap/<file>.md`, `cards/<ID>.md`, in any case of letters, and their `.partial`) and that the data
+does not generate now, then writes each page whole; any other file stays. `check` names each regular file there that
+the data does not generate, and says which `render` deletes and which it keeps. An entry there that cannot be told a
+file or not, a link that loops or one into a folder locked away, is a finding in its place, and `render`, `step` and
+`close` refuse while one is in a folder `render` lists. A name that starts with a dot (a `.DS_Store`) stays and is not
+named. **A file written by hand with a page's form is deleted:** a `pages/roadmap/README.md` is the page of a family
+`readme`. Even with no `notch.toml`, `render` no longer deletes a file that is no page, and `check` no longer names a
+hidden one.
+
+`render`, `step` and `close` write nothing, the state included, and exit 2 naming the path, when something stands in
+their way, which `check` says first: a symbolic link anywhere in the path of a page or of a state, from the root in; a
+file where a folder of the pages should be; a folder where a page should be; a link or a folder where a write puts its
+partial copy. A folder swapped for a link while a write runs is best effort. A folder where a state should be is first
+a state that does not read, a finding of shape: `check` names it, and they refuse as for any.
+
+A family's `file` is lowercase ASCII: on a disk that does not tell `Base.md` from `base.md` (macOS, Windows), git keeps
+the old name of a file renamed only in case, and CI sees another page. A project that had an uppercase `file` renames
+it once with `git mv`.
+
 ## What a value may hold
 
 - Every text is one line: no line break, and no control or invisible character (the Unicode 15.0 categories Cc, Cf, Zl
@@ -112,6 +190,9 @@ written and not started). Its `pages/` folder holds what `render` generates. In 
   written, Markdown included.
 - A list holds at most 6 entries in `done_when` and in `sketch`, 12 steps, and 5 in `do_not` and in `stop_if`.
   `done_when`, `sketch`, `step` and a step's `proof` are never empty.
+- `done_when` is always a list, even of one condition: a text there is a finding of shape. Write `done_when = ["…"]`;
+  a closed item so converted records it with `close ID --again`. The `about` of the map and of a family is optional, and
+  a page without one draws no line for it.
 - A text out of these limits is a finding of shape: `check` exits 1 without looking at the pages, and `render`,
   `status`, `step` and `close` exit 2 until it is fixed.
 - On the page, a value is inline text that shows what it says: no HTML or comment, no struck text, no image, no link

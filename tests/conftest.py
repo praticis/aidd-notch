@@ -1,6 +1,7 @@
 """What the tests share: a copy of the example project for each case, so the example itself is never touched, and the
 command line run on it."""
 import os
+import shlex
 import shutil
 import subprocess
 import sys
@@ -109,17 +110,24 @@ def written(root):
     """Every file of the cards and of the state, as bytes: what a refused command must leave as it found, a file left
     half written included."""
     return {p.relative_to(root).as_posix(): p.read_bytes() for folder in ("cards", "state")
-            for p in sorted((root / folder).glob("*"))}
+            for p in sorted((root / folder).glob("*")) if p.is_file()}
 
 
 def git(root, *args):
     return subprocess.run(["git", "-C", str(root), *args], env=ENV, check=True, capture_output=True, text=True).stdout
 
 
+def folder(root, key):
+    """A folder of the project, as its `notch.toml` gives it, or today's."""
+    settings = root / "notch.toml"
+    given = tomllib.loads(settings.read_text(encoding="utf-8")).get("paths", {}) if settings.is_file() else {}
+    return given.get(key, key)
+
+
 def prove(root, name, *steps):
     """Writes in the copy what each given step of a card asks of its proof, as its work would: each file, and each term
     added to the first one. The example leaves these steps undone, and a tick without its proof is refused."""
-    card = tomllib.loads((root / "cards" / f"{name}.toml").read_text(encoding="utf-8"))
+    card = tomllib.loads((root / folder(root, "cards") / f"{name}.toml").read_text(encoding="utf-8"))
     for n in steps:
         step = card["step"][n - 1]
         for i, rel in enumerate(step["proof"]):
@@ -142,3 +150,44 @@ def known(monkeypatch):
     """Every commit given to a closing taken as found: the copy has no git, and what a test asks is not git's answer."""
     from aidd_notch import repos
     monkeypatch.setattr(repos, "unfound", lambda root, names, commits: [])
+
+
+def as_json(root, capsys, *env):
+    """`check --json` on the root: in this process, or, with an environment, in one of its own."""
+    if not env:
+        code = cli.main(["--root", str(root), "check", "--json"])
+        said = capsys.readouterr()
+        return code, said.out.encode(), said.err
+    done = subprocess.run([sys.executable, "-m", "aidd_notch", "--root", str(root), "check", "--json"],
+                          env={**os.environ, **env[0]}, capture_output=True)
+    return done.returncode, done.stdout, done.stderr.decode()
+
+
+ASCII = {"LC_ALL": "C", "LANG": "C", "PYTHONUTF8": "0", "PYTHONCOERCECLOCALE": "0"}
+
+
+def said_in(root, env, *args):
+    """A command in a process of its own, with the given environment and no encoding forced on its streams."""
+    mine = {key: value for key, value in os.environ.items() if key not in ("PYTHONIOENCODING", "LC_CTYPE")}
+    done = subprocess.run([sys.executable, "-m", "aidd_notch", "--root", str(root), *args], env={**mine, **env},
+                          capture_output=True)
+    return done.returncode, done.stdout, done.stderr
+
+
+# A module Python loads at start, from the PYTHONPATH a test gives: it has the function `BOOM` names raise `BOOM_WITH`.
+BOOM = """import importlib, os
+if os.environ.get("BOOM"):
+    module, name = os.environ["BOOM"].rsplit(".", 1)
+    def boom(*args, **kwargs):
+        raise {"KeyboardInterrupt": KeyboardInterrupt}.get(os.environ.get("BOOM_WITH"), RuntimeError)("an injected failure")
+    setattr(importlib.import_module(f"aidd_notch.{module}"), name, boom)
+"""
+
+
+def script(root, tmp_path, *args, boom="", boom_with="", shell=""):
+    """The package's script on the root, in a process of its own, with a failure injected and the shell's redirections."""
+    (tmp_path / "boot").mkdir(exist_ok=True)
+    (tmp_path / "boot" / "sitecustomize.py").write_text(BOOM, encoding="utf-8")
+    env = {**os.environ, "PYTHONPATH": str(tmp_path / "boot"), "BOOM": boom, "BOOM_WITH": boom_with}
+    command = " ".join(shlex.quote(part) for part in [shutil.which("aidd-notch"), "--root", str(root), *args])
+    return subprocess.run(["sh", "-c", f"{command} {shell}"], env=env, capture_output=True, text=True)

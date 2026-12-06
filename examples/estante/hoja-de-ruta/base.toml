@@ -1,0 +1,62 @@
+[[item]]
+id = "B1"
+title = "El repositorio con pruebas e integración continua"
+done_when = ["`ci/pipeline.yml` corre las pruebas en cada push", "una prueba de ejemplo pasa"]
+verified_by = "anyone"
+depends_on = []
+output = "`ci/pipeline.yml` y la carpeta `src/`"
+
+[[item]]
+id = "B2"
+title = "El catálogo de libros: agregar, listar y retirar"
+done_when = [
+  "un libro se agrega con un título, un autor y un número de estante, y el número no se repite",
+  "la lista de libros dice, de cada uno, si está en el estante o prestado",
+  "retirar un libro lo saca de la lista sin borrar su historia",
+]
+verified_by = "anyone"
+depends_on = ["B1"]
+not_to_do = "guardar la portada del libro: las imágenes vienen después"
+
+[[item]]
+id = "B3"
+title = "El registro de lectores, con un documento por lector"
+done_when = ["un lector se agrega con un nombre y un documento, y el mismo documento no entra dos veces"]
+verified_by = "author"
+verified_why = "quién puede registrarse es una regla de la biblioteca, y solo el autor la conoce"
+depends_on = ["B1"]
+
+[[item]]
+id = "B4"
+title = "Préstamo y devolución: un libro sale con un lector y vuelve"
+done_when = [
+  "un libro que está en el estante sale con un lector registrado, con la fecha en que debe volver",
+  "un libro prestado no sale de nuevo antes de volver",
+  "la devolución pone el libro en el estante y cierra el préstamo",
+]
+verified_by = "anyone"
+depends_on = ["B2", "B3"]
+not_to_do = "calcular una multa o avisar de un atraso: eso es de E3"
+note = "hasta que este ítem esté hecho, el mostrador presta con papeletas"
+
+[[item]]
+id = "B5"
+title = "Buscar por título y por autor"
+sketch = ["no está decidido si la búsqueda perdona un error de tipeo, ni qué mide que encontró el libro correcto"]
+first_step = "diez búsquedas reales desde el mostrador, cada una con el libro que debería encontrar"
+verified_by = "anyone"
+depends_on = ["B2"]
+
+[[item]]
+id = "B6"
+title = "Las etiquetas de los estantes, impresas"
+done_when = ["cada estante tiene una etiqueta con su número y su tema"]
+verified_by = "anyone"
+depends_on = ["B1"]
+
+[[item]]
+id = "B7"
+title = "El horario de la biblioteca en el sitio"
+done_when = ["el sitio muestra el horario de la semana"]
+verified_by = "anyone"
+depends_on = ["B1"]

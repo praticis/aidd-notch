@@ -51,6 +51,30 @@ def test_a_mistake_is_found(project, capsys, rendered, finding, edit):
     assert code == 1 and finding in out
 
 
+B3_DONE = "a reader is added with a name and a document, and the same document does not enter twice"
+MAP_ABOUT = ("Shelf is a made-up lending system for a neighborhood library. It exists only as an example: what matters "
+             "here is the shape of the roadmap, not the product.")
+BASE_ABOUT = "What must exist for a book to leave with a reader and come back."
+
+
+def test_a_done_when_text_is_a_finding(project, capsys):
+    swap(project, "roadmap/base.toml", f'done_when = ["{B3_DONE}"]', f'done_when = "{B3_DONE}"')
+    code, out = run(project, capsys, "check")
+    assert code == 1 and "roadmap/base.toml: B3: `done_when` is not of the expected kind (strs)" in out, out
+
+
+def test_a_page_without_about_draws_no_line(project, capsys):
+    pages = project / "pages"
+    roadmap = (pages / "ROADMAP.md").read_text(encoding="utf-8")
+    base = (pages / "roadmap" / "base.md").read_text(encoding="utf-8")
+    swap(project, "roadmap/map.toml", f'about = "{MAP_ABOUT}"\n', "")
+    swap(project, "roadmap/map.toml", f'about = "{BASE_ABOUT}"\n', "")
+    assert run(project, capsys, "render")[0] == 0
+    assert (pages / "ROADMAP.md").read_text(encoding="utf-8") == roadmap.replace(f"> {MAP_ABOUT}\n>\n", "").replace(
+        f"(roadmap/base.md): {BASE_ABOUT} *(", "(roadmap/base.md) *(")
+    assert (pages / "roadmap" / "base.md").read_text(encoding="utf-8") == base.replace(f"> {BASE_ABOUT}\n>\n", "")
+    assert run(project, capsys, "check")[0] == 0
+
 def test_a_step_is_ticked_by_the_tool_and_the_pages_follow(project, capsys):
     api = project / "src" / "books" / "api.py"
     api.write_text(api.read_text(encoding="utf-8") + "\n\ndef withdraw(number):\n    BOOKS[number].on_shelf = False\n",

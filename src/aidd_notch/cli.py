@@ -1,7 +1,8 @@
 """The command line. The data are the TOML files of roadmap/ and cards/, and the state of state/, which only `step` and
-`close` write; the pages of pages/ are generated.
+`close` write; the pages of pages/ are generated. Those are the folders by default: a project's notch.toml may give
+others.
 
-    aidd-notch check                 the data, the cards and the pages; exit 1 with a finding
+    aidd-notch check [--json]        the data, the cards and the pages; exit 1 with a finding; --json: as data
     aidd-notch status                where the work stands
     aidd-notch render                writes the pages again from the data
     aidd-notch watch                 writes the pages again whenever a file of the data is saved
@@ -11,34 +12,89 @@
     aidd-notch close ID --by WHO --commit REPO@HASH [--commit ...]
     aidd-notch close ID --again [--commit ...]  records an item or a step edited after closing; keeps when and by whom
 
-Exit 0 with nothing to say, 1 with a finding, 2 when what was asked could not be done.
+Exit 0 with nothing to say, 1 with a finding, 2 when what was asked could not be done, 3 when a failure no one
+foresaw stopped it.
 """
 from __future__ import annotations
 
 import argparse
 import datetime
+import json
+import os
 import sys
 import time
+import traceback
 from pathlib import Path
 
 from aidd_notch import ops
-from aidd_notch.store import CARDS, ITEMS, STATES
+from aidd_notch.findings import say
+from aidd_notch.store import SETTINGS, settings
+
+# Set when the reader of stdout closed its end: what is left to say goes nowhere, and `watch` stops.
+GONE: list[bool] = []
 
 
-def check(root: Path) -> int:
+def out(*lines: str) -> None:
+    """Writes lines to stdout. A reader that closed its end (`check | head`) is no failure: stdout is pointed at
+    /dev/null, as Python's documentation says to, and the command goes on to its own exit."""
+    try:
+        print(*lines, sep="\n", flush=True)
+    except BrokenPipeError:
+        os.dup2(os.open(os.devnull, os.O_WRONLY), sys.stdout.fileno())
+        GONE.append(True)
+
+
+def check(root: Path, as_json: bool = False) -> int:
     rm, found, pages = ops.check(root)
-    print(f"{rm.map.get('title', 'roadmap')}: {len(rm.items)} items in {len(rm.families)} families, {len(rm.cards)} cards")
-    print(f"Pages: {pages}")
-    print(f"{len(found)} finding(s):" if found else "No finding.")
-    for line in found:
-        print(f"- {line}")
+    if as_json:
+        title = rm.map.get("title")
+        out(json.dumps({"format": 1, "title": title if isinstance(title, str) else None, "items": len(rm.items),
+                          "families": len(rm.families), "cards": len(rm.cards), "pages": pages,
+                          "findings": [{"code": f.code, "file": f.file, "place": f.place, "params": f.params}
+                                       for f in found]}, ensure_ascii=True, allow_nan=False))
+        return 1 if found else 0
+    out(f"{rm.map.get('title', 'roadmap')}: {len(rm.items)} items in {len(rm.families)} families, {len(rm.cards)} cards",
+        "Pages: " + ("not looked at: fix the shape of the data first" if pages is None else
+                     f"{pages} generated, each checked against what the renderer draws"),
+        f"{len(found)} finding(s):" if found else "No finding.", *(f"- {say(line)}" for line in found))
     return 1 if found else 0
 
 
+def refused(why: ops.Refused) -> str:
+    """A refusal as a person reads it: its sentence, then the findings that are why, each on a line of its own."""
+    if why.inline:
+        return " ".join([str(why), *map(say, why.found)])
+    return "\n".join([str(why), *(f"- {say(line)}" for line in why.found)])
+
+
+def watched(root: Path) -> tuple[str, ...]:
+    """The folders of the data `watch` looks in: none while `notch.toml` has a finding, as no folder is read then."""
+    given, found = settings(root)
+    return () if found else (given.layout.roadmap, given.layout.cards, given.layout.state)
+
+
 def stamp(root: Path) -> dict[str, int]:
-    """When each TOML file of the roadmap, of the cards and of the state was last written: what `watch` compares."""
-    return {str(p): p.stat().st_mtime_ns for folder in (ITEMS, CARDS, STATES)
-            for p in sorted((root / folder).glob("*.toml"))}
+    """When the `notch.toml` and each TOML file of the roadmap, of the cards and of the state was last written: what
+    `watch` compares. A name that starts with a dot is no data, as everywhere the folders are read. A folder that cannot
+    be listed counts as empty, and a link whose target cannot be reached, by the link itself: `check` says what each
+    is."""
+    seen = {}
+    try:
+        seen[SETTINGS] = (root / SETTINGS).stat().st_mtime_ns
+    except OSError:
+        pass
+    for folder in watched(root):
+        try:
+            with os.scandir(root / folder) as entries:
+                for entry in (entry for entry in entries if entry.name.endswith(".toml")
+                              and not entry.name.startswith(".")):
+                    try:
+                        seen[entry.path] = entry.stat().st_mtime_ns
+                    except OSError:
+                        seen[entry.path] = entry.stat(follow_symlinks=False).st_mtime_ns
+        except OSError:
+            continue
+    return seen
 
 
 def watch(root: Path, rounds: int | None) -> int:
@@ -46,19 +102,20 @@ def watch(root: Path, rounds: int | None) -> int:
     changes, is added or is removed, the pages are written again and `check` says what it finds. It looks twice a
     second."""
     seen: dict[str, int] | None = None
-    print(f"watching {ITEMS}/*.toml, {CARDS}/*.toml and {STATES}/*.toml; Ctrl+C to stop", flush=True)
+    folders = watched(root)
+    what = f"{folders[0]}/*.toml, {folders[1]}/*.toml and {folders[2]}/*.toml" if folders else SETTINGS
+    out(f"watching {what}; Ctrl+C to stop")
     try:
-        while rounds is None or rounds > 0:
+        while (rounds is None or rounds > 0) and not GONE:
             now = stamp(root)
             if now != seen:
                 seen = now
-                print(f"\n[{datetime.datetime.now():%H:%M:%S}] the data changed")
+                out(f"\n[{datetime.datetime.now():%H:%M:%S}] the data changed")
                 try:
-                    print(f"{ops.render(root)} pages written")
+                    out(f"{ops.render(root)} pages written")
                 except ops.Refused as why:
-                    print(why)
+                    out(refused(why))
                 check(root)
-                sys.stdout.flush()
             time.sleep(0.5)
             rounds = None if rounds is None else rounds - 1
     except KeyboardInterrupt:
@@ -69,21 +126,21 @@ def watch(root: Path, rounds: int | None) -> int:
 def run(args) -> int:
     root = args.root
     if args.command == "check":
-        return check(root)
+        return check(root, args.json)
     if args.command == "watch":
         return watch(root, args.rounds)
     if args.command == "status":
-        print("\n".join(ops.status(root)))
+        out(*ops.status(root))
     elif args.command == "marks":
-        print("\n".join(ops.marks(root)))
+        out(*ops.marks(root))
     elif args.command == "render":
-        print(f"{ops.render(root)} pages written")
+        out(f"{ops.render(root)} pages written")
     elif args.command == "step":
         proof = ops.step(root, args.id, args.n, args.by, args.on, args.found_ready, args.again)
-        print(f"{args.id}: step {args.n} ticked, with the proof {', '.join(proof)}")
+        out(f"{args.id}: step {args.n} ticked, with the proof {', '.join(proof)}")
     elif args.command == "close":
         ops.close(root, args.id, args.by, args.on, args.commit or [], args.again)
-        print(f"{args.id}: the closing is written in state/{args.id}.toml")
+        out(f"{args.id}: the closing is written in {settings(root)[0].layout.state}/{args.id}.toml")
     return 0
 
 
@@ -91,7 +148,8 @@ def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(prog="aidd-notch", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--root", type=Path, default=Path.cwd(), help="the project's folder (default: the current one)")
     sub = ap.add_subparsers(dest="command", required=True)
-    for name in ("check", "status", "render", "marks"):
+    sub.add_parser("check").add_argument("--json", action="store_true", help="the findings as data, in ASCII")
+    for name in ("status", "render", "marks"):
         sub.add_parser(name)
     sub.add_parser("watch").add_argument("--rounds", type=int, help="stop after this many looks at the files")
     one = sub.add_parser("step")
@@ -106,13 +164,39 @@ def main(argv: list[str] | None = None) -> int:
     for parser in (one, shut):
         parser.add_argument("--on", help="the date, today by default")
         parser.add_argument("--again", action="store_true", help="write the record again, after an edit")
+    # What the terminal cannot show is written escaped rather than failing the command: a locale of ASCII only.
+    for stream in (sys.stdout, sys.stderr):
+        if hasattr(stream, "reconfigure"):
+            stream.reconfigure(errors="backslashreplace")
     args = ap.parse_args(argv)
     try:
         return run(args)
     except ops.Refused as why:
-        print(why, file=sys.stderr)
+        print(refused(why), file=sys.stderr)
         return 2
 
 
+def guarded(command, *args) -> int:
+    """A command as a program runs it, the launcher's too. A stream closed before the start (`>&-`, `2>&-`) is
+    /dev/null, so that what is stderr's never falls into stdout. A failure no one foresaw exits 3: a write may have been
+    left half done, and `check` says what stands; its traceback goes to stderr. Ctrl+C and argparse's exit pass as they
+    always did."""
+    for name in ("stdout", "stderr"):
+        if getattr(sys, name) is None:
+            setattr(sys, name, open(os.devnull, "w", encoding="utf-8"))
+    try:
+        return command(*args)
+    except Exception:
+        traceback.print_exc()
+        print("aidd-notch: an unexpected failure stopped the command; a write may be half done: run `check`",
+              file=sys.stderr)
+        return 3
+
+
+def entry(argv: list[str] | None = None) -> int:
+    """The command line as the package's script, `python -m aidd_notch` and `python -m aidd_notch.cli` run it."""
+    return guarded(main, argv)
+
+
 if __name__ == "__main__":
-    sys.exit(main())
+    sys.exit(entry())

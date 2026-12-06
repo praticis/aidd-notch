@@ -1,5 +1,5 @@
 import sys
 
-from aidd_notch.cli import main
+from aidd_notch.cli import entry
 
-sys.exit(main())
+sys.exit(entry())
