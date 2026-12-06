@@ -41,6 +41,7 @@ two clients differ on purpose, one written in English and one in another languag
 | `roadmap/`, `cards/`, `state/`, `pages/` | this project's own roadmap, kept by the tool: its items, their cards, their state, and the pages generated from them |
 | `notch` | runs this checkout's tool with nothing installed, and fills in who ticked a step and which commit a closing names |
 | `tests/` | the example through the command line, one mistake at a time; the guarded writes; this roadmap, which never names the private folder; the launcher |
+| `tools/` | scripts for checking CI results and calibrating the renderer's memory |
 | `.github/workflows/ci.yml` | installs the package, runs the tests against the installed copy, checks the example and this roadmap |
 
 ## How to run and test
@@ -54,6 +55,12 @@ aidd-notch check
 
 The tests run against the installed package, which is what a client installs: after a change, install again. The
 launcher's tests, and those of a closing's commits, need git.
+
+Linux CI checks an 8 MiB limit on resident memory growth after warm-up, both for 2,000 draws of a fixed roadmap
+page and for 20,000 draws of an empty document. Memory release on macOS and Windows is best effort.
+The calibration's offline verifier checks its recorded input hashes, measurements and generated report. Verifying
+the evidence files' provenance against the originating CI run's SHA-256 hashes is best effort, while those hashes
+remain available in the run.
 
 With nothing installed, run any command as `./notch` from the root: `./notch step ID N` ticks by `agent` (`--author`
 for `author`), `./notch close ID` as below, and `./notch check` runs in a container when `cmarkgfm` is missing. It
@@ -105,11 +112,6 @@ never fetches, commits or pushes; in a partial clone, git fetches the objects it
 
 Where the work stands, and what comes next, is in [`pages/STANDING.md`](pages/STANDING.md), generated from this
 project's own roadmap (`./notch status` says the same).
-
-Linux CI checks an 8 MiB limit on resident memory growth after warm-up, both for 2,000 draws of a fixed roadmap
-page and for 20,000 draws of an empty document. Memory release on macOS and Windows is best effort.
-The calibration's offline verifier checks its recorded input hashes, measurements and generated report. Compare
-the evidence files' SHA-256 hashes with the originating CI run to verify their provenance.
 
 What is known to be wrong or missing today:
 
