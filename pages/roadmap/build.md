@@ -97,3 +97,10 @@
   - **Verified by:** the author (the author judges whether the card was enough)
   - **Depends on:** N8
   - **State:** waits for N8 (no card)
+- [ ] N11 Status in the project's language
+  - **Sketch:**
+    - missing the status labels and slots, and how STANDING and status agree
+  - **First step:** list the status lines and the labels and slots they need
+  - **Verified by:** anyone
+  - **Depends on:** N5
+  - **State:** a sketch: it has no end yet

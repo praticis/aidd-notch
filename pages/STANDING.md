@@ -6,5 +6,5 @@
 - **In progress:** none
 - **Can start:** N7 (without a card)
 - **Waiting:** N8 ← N7; N9 ← N8; A1 ← N9
-- **Sketches:** A2, A3, A4, A5
+- **Sketches:** N11, A2, A3, A4, A5
 - **No card:** N7, N8, N9, A1
