@@ -67,36 +67,53 @@ def test_healthy_page_draw_count(monkeypatch):
 
 
 @pytest.mark.parametrize("blocked", ["cmarkgfm", "ctypes", "_ctypes", "cmark_node_free",
-                                     "cmark_get_default_mem_allocator", "wheel-load-error", "tasklist", "wheel-path"])
+                                     "cmark_get_default_mem_allocator", "wheel-load-error", "tasklist", "wheel-path",
+                                     "wheel-open-error", "null-allocator", "null-callback"])
 def test_renderer_import_contract(project, blocked):
     prove(project, "B2", 3)
+    status = subprocess.run([sys.executable, "-I", "-m", "aidd_notch", "--root", str(project), "status"],
+                            check=True, capture_output=True, text=True)
     child = Path(__file__).with_name("render_import.py")
     result = subprocess.run([sys.executable, "-I", str(child), blocked, str(project)], capture_output=True, text=True)
     if blocked == "wheel-path":
         assert result.returncode == 0, result.stderr
     else:
-        assert result.returncode == 2 and blocked in result.stderr and "Traceback" not in result.stderr, result.stderr
+        assert status.stdout.strip() and result.stdout.startswith(status.stdout)
+        reason = "HTML allocator" if blocked.startswith("null-") else blocked
+        assert result.returncode == 2 and reason in result.stderr and "Traceback" not in result.stderr, result.stderr
         assert "3" in state(project, "B2")["done"]
 
 
+DYNAMIC_IMPORTS = {"importlib": "import_module", "builtins": "__import__"}
+
+
+def dynamic_import_names(node):
+    if isinstance(node, ast.Import):
+        return {f"{a.asname or a.name}.{DYNAMIC_IMPORTS[a.name]}" for a in node.names if a.name in DYNAMIC_IMPORTS}
+    if isinstance(node, ast.ImportFrom):
+        return {a.asname or a.name for a in node.names if a.name == DYNAMIC_IMPORTS.get(node.module)}
+    return set()
+
+
+def literal_import_argument(call):
+    name = next((kw.value for kw in call.keywords if kw.arg == "name"), None)
+    arg = call.args[0] if call.args else name
+    return arg.value if isinstance(arg, ast.Constant) else None
+
+
 def renderer_imports(source):
-    tree = ast.parse(source)
+    nodes = list(ast.walk(ast.parse(source)))
+    calls = {"__import__", "import_module", "importlib.import_module", "builtins.__import__"}
     names = []
-    dynamic = {"__import__", "import_module"}
-    modules = {"importlib"}
-    for node in ast.walk(tree):
+    for node in nodes:
+        calls.update(dynamic_import_names(node))
         if isinstance(node, ast.Import):
             names.extend(alias.name for alias in node.names)
-            modules.update(alias.asname for alias in node.names if alias.name == "importlib" and alias.asname)
         if isinstance(node, ast.ImportFrom):
-            names.append(node.module or "")
-            if node.module == "importlib":
-                dynamic.update(alias.asname or alias.name for alias in node.names if alias.name == "import_module")
-    for node in ast.walk(tree):
-        if isinstance(node, ast.Call) and node.args and isinstance(node.args[0], ast.Constant):
-            fn = ast.unparse(node.func)
-            if fn in dynamic or fn in {name + ".import_module" for name in modules}:
-                names.append(node.args[0].value)
+            names.append(node.module)
+    for node in nodes:
+        if isinstance(node, ast.Call) and ast.unparse(node.func) in calls:
+            names.append(literal_import_argument(node))
     return [n for n in names if isinstance(n, str) and n.split(".")[0] in {"cmarkgfm", "ctypes"}]
 
 
@@ -111,11 +128,17 @@ def test_only_render_imports_the_pinned_binding_and_ctypes():
         if path != ROOT / "src/aidd_notch/render.py":
             assert not renderer_imports(path.read_text(encoding="utf-8")), path
     assert renderer_imports("import ctypes as ct; from cmarkgfm import cmark") == ["ctypes", "cmarkgfm"]
-    assert renderer_imports("from importlib import import_module as load; load('ctypes.util')") == ["ctypes.util"]
+    assert renderer_imports("from importlib import import_module as load; load(name='ctypes.util')") == ["ctypes.util"]
+    assert renderer_imports("from builtins import __import__ as load; load('cmarkgfm')") == ["cmarkgfm"]
+    assert renderer_imports("import builtins as b; b.__import__(name='ctypes')") == ["ctypes"]
 
 
 def test_parser_and_renderer_receive_the_reference_options_and_extensions(monkeypatch):
     options = render.cmark.Options.CMARK_OPT_FOOTNOTES
+    render.cmark.core_extensions_ensure_registered()
+    expected = [render.cmark.find_syntax_extension(name) for name in EXTENSIONS]
+    assert all(handle is not None for handle in expected)
+    assert list(render.syntax) == expected
     binding = Mock(wraps=render.cmark)
     native = Mock(wraps=render.native)
     native.CMARK_NODE_NONE = render.native.CMARK_NODE_NONE
@@ -124,7 +147,6 @@ def test_parser_and_renderer_receive_the_reference_options_and_extensions(monkey
     assert render.draw("hello") == "<p>hello</p>\n"
     binding.parser_new.assert_called_once_with(options)
     assert native.cmark_render_html.call_args.args[1] == options
-    expected = [binding.find_syntax_extension(name) for name in EXTENSIONS]
     assert [call.args[1] for call in native.cmark_parser_attach_syntax_extension.call_args_list] == expected
 
 
@@ -247,3 +269,42 @@ def test_programming_fault_is_not_refused(native_calls):
     with pytest.raises(TypeError, match="unexpected fault"):
         render.draw("text")
     assert native_calls == [("html", 4), ("tree", 2), ("parser", 1)]
+
+
+def challenged(project, mode, injection):
+    probe = Path(__file__).with_name("render_import.py")
+    source = injection + "\nimport runpy, sys\nsys.argv = sys.argv[1:]\nrunpy.run_path(sys.argv[0], run_name='__main__')"
+    return subprocess.run([sys.executable, "-I", "-c", source, probe, mode, project], capture_output=True, text=True)
+
+
+@pytest.mark.parametrize(("extra_call", "marker"), [
+    ("sys.audit('ctypes.dlopen', '/second-library.so')", "second-library.so"),
+    ("sys.modules['ctypes'].CDLL(None)", "None"),
+    ("sys.modules['ctypes.util'].find_library('cmark-gfm')", "cmark-gfm"),
+])
+def test_wheel_probe_detects_a_second_load(project, extra_call, marker):
+    injection = f"""import sys
+add = sys.addaudithook
+def add_and_notice(callback):
+    add(callback)
+    {extra_call}
+sys.addaudithook = add_and_notice
+"""
+    child = challenged(project, "wheel-path", injection)
+    assert child.returncode == 1 and marker in child.stderr, "probe accepted a second library"
+
+
+def test_direct_draw_probe_detects_silent_fallback(project):
+    prove(project, "B2", 3)
+    injection = """import builtins
+original = builtins.__import__
+def load(name, globals=None, locals=None, fromlist=(), level=0):
+    mod = original(name, globals, locals, fromlist, level)
+    if name == 'aidd_notch' and fromlist == ('cli', 'page_check', 'render'):
+        mod.render.draw = lambda text: ''
+    return mod
+builtins.__import__ = load
+"""
+    child = challenged(project, "ctypes", injection)
+    assert child.returncode == 1 and "draw must refuse an unavailable renderer" in child.stderr, (
+        "probe accepted an invalid direct draw", child.stderr)
