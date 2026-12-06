@@ -160,6 +160,24 @@ def test_labels_add_no_draw(project, capsys, monkeypatch):
     assert counts[0] == counts[1]
 
 
+def test_a_label_whose_filling_forms_a_token_draws_once_more(tmp_path, capsys, monkeypatch):
+    """A label that, filled, holds the form of a value's token (`VALU{deps}ZZ`, with an item E1234) is no finding, and
+    `check` draws once more than each page twice and each value once: the page's skeleton, drawn again with a prefix."""
+    root = shutil.copytree(EXAMPLE, tmp_path / "shelf")
+    for path in list(root.rglob("*.toml")):
+        text = path.read_text(encoding="utf-8")
+        path.write_text(re.sub(r"\bE1\b", "E1234", text), encoding="utf-8")
+    given(root, {"waits_for": "VALU{deps}ZZ"})
+    assert run(root, "render") == 0
+    capsys.readouterr()
+    assert "VALUE1234ZZ" in "".join(pages_of(root).values())
+    calls, real = [], page_check.draw
+    monkeypatch.setattr(page_check, "draw", lambda text: (calls.append(text), real(text))[1])
+    built = build(Roadmap(root))
+    assert ops.check(root)[1] == []
+    assert len(calls) == 2 * len(built) + sum(isinstance(part, V) for parts in built.values() for part in parts) + 1
+
+
 BLOCKED = """import sys
 class Blocked:
     def find_spec(self, name, path=None, target=None):
