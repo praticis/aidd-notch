@@ -217,16 +217,25 @@ def test_a_wrong_notch_toml_is_a_finding(project, capsys, data, code):
     assert ask(project, capsys, "render")[0] == 2
 
 
-def test_a_wrong_notch_toml_leaves_every_folder_unread(moved, capsys):
+def unreached(root):
+    """A `notch.toml` that links to a file not there, as one in a submodule not fetched."""
+    (root / "notch.toml").unlink()
+    (root / "notch.toml").symlink_to("shared/notch.toml")
+
+
+@pytest.mark.parametrize("wrong, kind", [
+    (lambda root: put(root, "notch.toml", SETTINGS + '\n[labels]\ncard = "card*"\n'), "label-character"),
+    (unreached, "file-unreadable")], ids=["a label out of its form", "a link to nothing"])
+def test_a_wrong_notch_toml_leaves_every_folder_unread(moved, capsys, wrong, kind):
     """While `notch.toml` has a finding, no folder is read, neither those it gives nor today's: every command says only
     its findings, and nothing names one of today's folders."""
-    put(moved, "notch.toml", SETTINGS + '\n[labels]\ncard = "card*"\n')
+    wrong(moved)
     for args, code in ((("check",), 1), (("check", "--json"), 1), (("render",), 2), (("status",), 2),
                        (("watch", "--rounds", "1"), 0)):
         done, out = said(moved, capsys, *args)
         assert done == code and not TODAY.search(out) and not re.search(r"\b(roadmap|cards|state)/\*", out), (args, out)
     rm, found, pages = ops.check(moved)
-    assert [(f.code, f.file) for f in found] == [("label-character", "notch.toml")] and pages is None
+    assert [(f.code, f.file) for f in found] == [(kind, "notch.toml")] and pages is None
     assert not (rm.map or rm.items or rm.cards or rm.states)
     assert all((moved / rel).read_text(encoding="utf-8") == text for rel, text in DECOYS.items())
 

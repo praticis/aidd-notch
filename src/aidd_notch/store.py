@@ -65,10 +65,13 @@ class Settings:
 def settings(root: Path) -> tuple[Settings, list[Finding]]:
     """The project's settings, from its `notch.toml`, and what is wrong in that file, a finding of shape each. While
     there is one, the settings are today's, and no folder is read by them: a folder that is not one the file meant is
-    never read nor written."""
+    never read nor written. A `notch.toml` that is there and not found, a link to nothing, does not read: today's
+    folders are not the ones it means."""
     text, why = opened(root / SETTINGS)
+    if text is None and why is None and not os.path.lexists(root / SETTINGS):
+        return Settings(), []
     if text is None:
-        return Settings(), [] if why is None else [Finding("file-unreadable", SETTINGS, params={"detail": why})]
+        return Settings(), [Finding("file-unreadable", SETTINGS, params={"detail": why or "No such file or directory"})]
     try:
         table = tomllib.loads(text)
     except (tomllib.TOMLDecodeError, RecursionError) as error:
