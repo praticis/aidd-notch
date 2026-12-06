@@ -225,7 +225,9 @@ def test_a_wrong_notch_toml_leaves_every_folder_unread(moved, capsys):
                        (("watch", "--rounds", "1"), 0)):
         done, out = said(moved, capsys, *args)
         assert done == code and not TODAY.search(out) and not re.search(r"\b(roadmap|cards|state)/\*", out), (args, out)
-    assert [(f.code, f.file) for f in ops.check(moved)[1]] == [("label-character", "notch.toml")]
+    rm, found, pages = ops.check(moved)
+    assert [(f.code, f.file) for f in found] == [("label-character", "notch.toml")] and pages is None
+    assert not (rm.map or rm.items or rm.cards or rm.states)
     assert all((moved / rel).read_text(encoding="utf-8") == text for rel, text in DECOYS.items())
 
 
