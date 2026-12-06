@@ -16,13 +16,17 @@ from aidd_notch.store import Roadmap
 # punctuation it takes, and one that is not ASCII.
 ALPHABET = ["a", "é", "ж", "́", "1", " ", ",", ".", ";", ":", "'", "(", ")", "?", "!", "-", "¿"]
 # The common punctuation that is not ASCII, swept beside each symbol rather than in the alphabet, which would cost five
-# times as much.
+# times as much; and so the digits of other scripts, which the form takes as it takes `1`.
 MARKS = ["¡", "¿", "«", "»", "—", "…", "“", "”"]
+DIGITS = ["٣", "１"]
 WORDS = ["www", "http", "mailto", "xmpp", "ftp", "https", "Done", "ok", "x", "item", "for", "ñandú", "über", "çà", "Ω",
          "日本", "a.b", "a-b", "a'b", "(a)", "a, b", "a: b", "a; b", "¿a?", "«a»", "a…"]
 WORDS = list(dict.fromkeys(WORDS + [m + x for m in MARKS for x in ALPHABET + MARKS]
                            + [x + m for m in MARKS for x in ALPHABET + MARKS] + [f"a{m}a" for m in MARKS]
-                           + [f"a {m} a" for m in MARKS]))
+                           + [f"a {m} a" for m in MARKS]
+                           + [d + x for d in DIGITS for x in ALPHABET + MARKS]
+                           + [x + d for d in DIGITS for x in ALPHABET + MARKS]
+                           + [f"a {d}. a" for d in DIGITS] + [f"a {d}) a" for d in DIGITS]))
 
 
 def candidates() -> list[str]:

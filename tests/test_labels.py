@@ -8,10 +8,10 @@ import unicodedata
 
 import pytest
 from conftest import EXAMPLE, prove, put
-from sweep import places, sweep
+from sweep import CANDIDATES, MARKS, places, sweep
 
 from aidd_notch import cli, ops, page_check, pages
-from aidd_notch.labels import IGNORABLE, LABELS, SLOTS, refused
+from aidd_notch.labels import ASCII_MARKS, IGNORABLE, LABELS, SLOTS, refused
 from aidd_notch.page_check import alone, check_page
 from aidd_notch.pages import V, build
 from aidd_notch.store import Roadmap
@@ -216,6 +216,20 @@ def test_a_label_of_the_form_changes_no_page(tmp_path, source):
     calls, broken, cost = sweep(root)
     print(f"{source}: {cost}")
     assert calls > 1000 and broken == [], broken
+
+
+def test_the_sweep_holds_each_class_the_form_takes():
+    """Each class of character the form takes, but those the README calls best effort (the other letters and marks,
+    and the punctuation that is not ASCII beyond the eight marks): a candidate of the sweep holds one of it."""
+    held = set("".join(CANDIDATES))
+    classes = {"a Latin letter": lambda c: c.isascii() and c.isalpha(),
+               "a letter of another script": lambda c: not c.isascii() and unicodedata.category(c)[0] == "L",
+               "a mark": lambda c: unicodedata.category(c)[0] == "M",
+               "an ASCII digit": lambda c: c.isascii() and c.isdigit(),
+               "a digit of another script": lambda c: not c.isascii() and unicodedata.category(c) == "Nd",
+               "a space": lambda c: c == " ",
+               **{f"the mark {mark}": (lambda c, mark=mark: c == mark) for mark in sorted(ASCII_MARKS | set(MARKS))}}
+    assert [name for name, holds in classes.items() if not any(holds(c) for c in held)] == []
 
 
 # Out of the form, each: a case that breaks a real place, or that a page draws as something else than its text.
