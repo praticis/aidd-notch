@@ -1,0 +1,433 @@
+{
+  "attempt": "1",
+  "baseline": "98ba21cdf3cb3ae4e43bd6a12a4efd7c98abba91",
+  "bound": 8388608,
+  "cmarkgfm": "2025.10.22",
+  "commit": "a16db716dc3dcb121946bb7a067cde11f7de3c87",
+  "head": "a9eec68787bebf89afb2491adf49a864e9275aab",
+  "inputs": {
+    "pyproject.toml": "0ed208bd695830375546fe7961d9cdbf4b131ca6e226d8f23bcddb5517bfa9b2",
+    "src/aidd_notch/render.py": "8fbc19e1195f4b7694629694d3646c5d291ed502e7cf3f492936150258e7146c",
+    "tests/fixtures/renderer-build.md": "d7b55120d999f504ba6c08b9531fa40bb19cbf505bc2598e6514d4dbd64ca148",
+    "tests/render_rss.py": "ae5badbd315e4a593d4853a56dd88542ec4b197c2cad32f7c33b32db2162d011",
+    "tests/test_render_memory.py": "49f55f94aa37c1eeead61b8d5b416045219c2613545170d99ae4534723e5128e",
+    "tools/calibrate_renderer.py": "045ea26ad6ff243ab59c50d77126982be9398b0b18cac4b2c4739f0330fca814"
+  },
+  "installed": {
+    "intact": "8fbc19e1195f4b7694629694d3646c5d291ed502e7cf3f492936150258e7146c",
+    "omit-html": "d9d9575b757fd36a2d7826bcee3a30b29ab2ea8772452c679ba1c82754079ab6",
+    "omit-parser": "567cd62d58b93613756465f7d531223b812a6a4916bf97a571228e0fd16a6f3c",
+    "omit-tree": "e09596490514017c57a0895a509b8da8c981916add2eddb44c451d108c697871"
+  },
+  "python": "3.12.16",
+  "rss": {
+    "intact/empty": [
+      {
+        "bytes": 0,
+        "exit": 0,
+        "hash": "8fbc19e1195f4b7694629694d3646c5d291ed502e7cf3f492936150258e7146c",
+        "load": "empty",
+        "path": "/tmp/tmpcra48qo7/intact/venv/lib/python3.12/site-packages/aidd_notch/render.py",
+        "pid": 6570,
+        "sample": 1,
+        "stderr": ""
+      },
+      {
+        "bytes": 0,
+        "exit": 0,
+        "hash": "8fbc19e1195f4b7694629694d3646c5d291ed502e7cf3f492936150258e7146c",
+        "load": "empty",
+        "path": "/tmp/tmpcra48qo7/intact/venv/lib/python3.12/site-packages/aidd_notch/render.py",
+        "pid": 6571,
+        "sample": 2,
+        "stderr": ""
+      },
+      {
+        "bytes": 0,
+        "exit": 0,
+        "hash": "8fbc19e1195f4b7694629694d3646c5d291ed502e7cf3f492936150258e7146c",
+        "load": "empty",
+        "path": "/tmp/tmpcra48qo7/intact/venv/lib/python3.12/site-packages/aidd_notch/render.py",
+        "pid": 6572,
+        "sample": 3,
+        "stderr": ""
+      },
+      {
+        "bytes": 0,
+        "exit": 0,
+        "hash": "8fbc19e1195f4b7694629694d3646c5d291ed502e7cf3f492936150258e7146c",
+        "load": "empty",
+        "path": "/tmp/tmpcra48qo7/intact/venv/lib/python3.12/site-packages/aidd_notch/render.py",
+        "pid": 6573,
+        "sample": 4,
+        "stderr": ""
+      },
+      {
+        "bytes": 0,
+        "exit": 0,
+        "hash": "8fbc19e1195f4b7694629694d3646c5d291ed502e7cf3f492936150258e7146c",
+        "load": "empty",
+        "path": "/tmp/tmpcra48qo7/intact/venv/lib/python3.12/site-packages/aidd_notch/render.py",
+        "pid": 6574,
+        "sample": 5,
+        "stderr": ""
+      }
+    ],
+    "intact/page": [
+      {
+        "bytes": 8192,
+        "exit": 0,
+        "hash": "8fbc19e1195f4b7694629694d3646c5d291ed502e7cf3f492936150258e7146c",
+        "load": "page",
+        "path": "/tmp/tmpcra48qo7/intact/venv/lib/python3.12/site-packages/aidd_notch/render.py",
+        "pid": 6564,
+        "sample": 1,
+        "stderr": ""
+      },
+      {
+        "bytes": 8192,
+        "exit": 0,
+        "hash": "8fbc19e1195f4b7694629694d3646c5d291ed502e7cf3f492936150258e7146c",
+        "load": "page",
+        "path": "/tmp/tmpcra48qo7/intact/venv/lib/python3.12/site-packages/aidd_notch/render.py",
+        "pid": 6565,
+        "sample": 2,
+        "stderr": ""
+      },
+      {
+        "bytes": 8192,
+        "exit": 0,
+        "hash": "8fbc19e1195f4b7694629694d3646c5d291ed502e7cf3f492936150258e7146c",
+        "load": "page",
+        "path": "/tmp/tmpcra48qo7/intact/venv/lib/python3.12/site-packages/aidd_notch/render.py",
+        "pid": 6566,
+        "sample": 3,
+        "stderr": ""
+      },
+      {
+        "bytes": 8192,
+        "exit": 0,
+        "hash": "8fbc19e1195f4b7694629694d3646c5d291ed502e7cf3f492936150258e7146c",
+        "load": "page",
+        "path": "/tmp/tmpcra48qo7/intact/venv/lib/python3.12/site-packages/aidd_notch/render.py",
+        "pid": 6567,
+        "sample": 4,
+        "stderr": ""
+      },
+      {
+        "bytes": 8192,
+        "exit": 0,
+        "hash": "8fbc19e1195f4b7694629694d3646c5d291ed502e7cf3f492936150258e7146c",
+        "load": "page",
+        "path": "/tmp/tmpcra48qo7/intact/venv/lib/python3.12/site-packages/aidd_notch/render.py",
+        "pid": 6568,
+        "sample": 5,
+        "stderr": ""
+      }
+    ],
+    "omit-html/page": [
+      {
+        "bytes": 22503424,
+        "exit": 1,
+        "hash": "d9d9575b757fd36a2d7826bcee3a30b29ab2ea8772452c679ba1c82754079ab6",
+        "load": "page",
+        "path": "/tmp/tmpcra48qo7/omit-html/venv/lib/python3.12/site-packages/aidd_notch/render.py",
+        "pid": 6733,
+        "sample": 1,
+        "stderr": "current RSS growth exceeded bound"
+      },
+      {
+        "bytes": 22503424,
+        "exit": 1,
+        "hash": "d9d9575b757fd36a2d7826bcee3a30b29ab2ea8772452c679ba1c82754079ab6",
+        "load": "page",
+        "path": "/tmp/tmpcra48qo7/omit-html/venv/lib/python3.12/site-packages/aidd_notch/render.py",
+        "pid": 6734,
+        "sample": 2,
+        "stderr": "current RSS growth exceeded bound"
+      },
+      {
+        "bytes": 22503424,
+        "exit": 1,
+        "hash": "d9d9575b757fd36a2d7826bcee3a30b29ab2ea8772452c679ba1c82754079ab6",
+        "load": "page",
+        "path": "/tmp/tmpcra48qo7/omit-html/venv/lib/python3.12/site-packages/aidd_notch/render.py",
+        "pid": 6735,
+        "sample": 3,
+        "stderr": "current RSS growth exceeded bound"
+      },
+      {
+        "bytes": 22503424,
+        "exit": 1,
+        "hash": "d9d9575b757fd36a2d7826bcee3a30b29ab2ea8772452c679ba1c82754079ab6",
+        "load": "page",
+        "path": "/tmp/tmpcra48qo7/omit-html/venv/lib/python3.12/site-packages/aidd_notch/render.py",
+        "pid": 6736,
+        "sample": 4,
+        "stderr": "current RSS growth exceeded bound"
+      },
+      {
+        "bytes": 22503424,
+        "exit": 1,
+        "hash": "d9d9575b757fd36a2d7826bcee3a30b29ab2ea8772452c679ba1c82754079ab6",
+        "load": "page",
+        "path": "/tmp/tmpcra48qo7/omit-html/venv/lib/python3.12/site-packages/aidd_notch/render.py",
+        "pid": 6737,
+        "sample": 5,
+        "stderr": "current RSS growth exceeded bound"
+      }
+    ],
+    "omit-parser/empty": [
+      {
+        "bytes": 22401024,
+        "exit": 1,
+        "hash": "567cd62d58b93613756465f7d531223b812a6a4916bf97a571228e0fd16a6f3c",
+        "load": "empty",
+        "path": "/tmp/tmpcra48qo7/omit-parser/venv/lib/python3.12/site-packages/aidd_notch/render.py",
+        "pid": 6820,
+        "sample": 1,
+        "stderr": "current RSS growth exceeded bound"
+      },
+      {
+        "bytes": 22401024,
+        "exit": 1,
+        "hash": "567cd62d58b93613756465f7d531223b812a6a4916bf97a571228e0fd16a6f3c",
+        "load": "empty",
+        "path": "/tmp/tmpcra48qo7/omit-parser/venv/lib/python3.12/site-packages/aidd_notch/render.py",
+        "pid": 6821,
+        "sample": 2,
+        "stderr": "current RSS growth exceeded bound"
+      },
+      {
+        "bytes": 22401024,
+        "exit": 1,
+        "hash": "567cd62d58b93613756465f7d531223b812a6a4916bf97a571228e0fd16a6f3c",
+        "load": "empty",
+        "path": "/tmp/tmpcra48qo7/omit-parser/venv/lib/python3.12/site-packages/aidd_notch/render.py",
+        "pid": 6822,
+        "sample": 3,
+        "stderr": "current RSS growth exceeded bound"
+      },
+      {
+        "bytes": 22401024,
+        "exit": 1,
+        "hash": "567cd62d58b93613756465f7d531223b812a6a4916bf97a571228e0fd16a6f3c",
+        "load": "empty",
+        "path": "/tmp/tmpcra48qo7/omit-parser/venv/lib/python3.12/site-packages/aidd_notch/render.py",
+        "pid": 6823,
+        "sample": 4,
+        "stderr": "current RSS growth exceeded bound"
+      },
+      {
+        "bytes": 22401024,
+        "exit": 1,
+        "hash": "567cd62d58b93613756465f7d531223b812a6a4916bf97a571228e0fd16a6f3c",
+        "load": "empty",
+        "path": "/tmp/tmpcra48qo7/omit-parser/venv/lib/python3.12/site-packages/aidd_notch/render.py",
+        "pid": 6824,
+        "sample": 5,
+        "stderr": "current RSS growth exceeded bound"
+      }
+    ],
+    "omit-parser/page": [
+      {
+        "bytes": 2301952,
+        "exit": 0,
+        "hash": "567cd62d58b93613756465f7d531223b812a6a4916bf97a571228e0fd16a6f3c",
+        "load": "page",
+        "path": "/tmp/tmpcra48qo7/omit-parser/venv/lib/python3.12/site-packages/aidd_notch/render.py",
+        "pid": 6815,
+        "sample": 1,
+        "stderr": ""
+      },
+      {
+        "bytes": 2301952,
+        "exit": 0,
+        "hash": "567cd62d58b93613756465f7d531223b812a6a4916bf97a571228e0fd16a6f3c",
+        "load": "page",
+        "path": "/tmp/tmpcra48qo7/omit-parser/venv/lib/python3.12/site-packages/aidd_notch/render.py",
+        "pid": 6816,
+        "sample": 2,
+        "stderr": ""
+      },
+      {
+        "bytes": 2301952,
+        "exit": 0,
+        "hash": "567cd62d58b93613756465f7d531223b812a6a4916bf97a571228e0fd16a6f3c",
+        "load": "page",
+        "path": "/tmp/tmpcra48qo7/omit-parser/venv/lib/python3.12/site-packages/aidd_notch/render.py",
+        "pid": 6817,
+        "sample": 3,
+        "stderr": ""
+      },
+      {
+        "bytes": 2301952,
+        "exit": 0,
+        "hash": "567cd62d58b93613756465f7d531223b812a6a4916bf97a571228e0fd16a6f3c",
+        "load": "page",
+        "path": "/tmp/tmpcra48qo7/omit-parser/venv/lib/python3.12/site-packages/aidd_notch/render.py",
+        "pid": 6818,
+        "sample": 4,
+        "stderr": ""
+      },
+      {
+        "bytes": 2301952,
+        "exit": 0,
+        "hash": "567cd62d58b93613756465f7d531223b812a6a4916bf97a571228e0fd16a6f3c",
+        "load": "page",
+        "path": "/tmp/tmpcra48qo7/omit-parser/venv/lib/python3.12/site-packages/aidd_notch/render.py",
+        "pid": 6819,
+        "sample": 5,
+        "stderr": ""
+      }
+    ],
+    "omit-tree/page": [
+      {
+        "bytes": 239550464,
+        "exit": 1,
+        "hash": "e09596490514017c57a0895a509b8da8c981916add2eddb44c451d108c697871",
+        "load": "page",
+        "path": "/tmp/tmpcra48qo7/omit-tree/venv/lib/python3.12/site-packages/aidd_notch/render.py",
+        "pid": 6651,
+        "sample": 1,
+        "stderr": "current RSS growth exceeded bound"
+      },
+      {
+        "bytes": 239550464,
+        "exit": 1,
+        "hash": "e09596490514017c57a0895a509b8da8c981916add2eddb44c451d108c697871",
+        "load": "page",
+        "path": "/tmp/tmpcra48qo7/omit-tree/venv/lib/python3.12/site-packages/aidd_notch/render.py",
+        "pid": 6652,
+        "sample": 2,
+        "stderr": "current RSS growth exceeded bound"
+      },
+      {
+        "bytes": 239550464,
+        "exit": 1,
+        "hash": "e09596490514017c57a0895a509b8da8c981916add2eddb44c451d108c697871",
+        "load": "page",
+        "path": "/tmp/tmpcra48qo7/omit-tree/venv/lib/python3.12/site-packages/aidd_notch/render.py",
+        "pid": 6653,
+        "sample": 3,
+        "stderr": "current RSS growth exceeded bound"
+      },
+      {
+        "bytes": 239550464,
+        "exit": 1,
+        "hash": "e09596490514017c57a0895a509b8da8c981916add2eddb44c451d108c697871",
+        "load": "page",
+        "path": "/tmp/tmpcra48qo7/omit-tree/venv/lib/python3.12/site-packages/aidd_notch/render.py",
+        "pid": 6654,
+        "sample": 4,
+        "stderr": "current RSS growth exceeded bound"
+      },
+      {
+        "bytes": 239550464,
+        "exit": 1,
+        "hash": "e09596490514017c57a0895a509b8da8c981916add2eddb44c451d108c697871",
+        "load": "page",
+        "path": "/tmp/tmpcra48qo7/omit-tree/venv/lib/python3.12/site-packages/aidd_notch/render.py",
+        "pid": 6655,
+        "sample": 5,
+        "stderr": "current RSS growth exceeded bound"
+      }
+    ]
+  },
+  "run": "47562587604",
+  "runner": "Linux-7.0.0-1020-azure-x86_64-with-glibc2.43",
+  "timings": {
+    "roadmap": {
+      "base": [
+        81.593166,
+        81.22811,
+        81.699796,
+        82.72936,
+        81.901968,
+        82.243559,
+        81.504844,
+        82.055987,
+        81.290005,
+        82.386987,
+        80.835747,
+        84.609131,
+        82.0165,
+        82.116614,
+        81.850507,
+        82.383778,
+        82.162126,
+        83.302124,
+        82.666483,
+        82.520443
+      ],
+      "current": [
+        83.85069,
+        83.76977,
+        83.734137,
+        83.516639,
+        83.677207,
+        83.959268,
+        82.990316,
+        84.322868,
+        82.814908,
+        83.085628,
+        84.648968,
+        84.62422,
+        83.809023,
+        84.394572,
+        84.631119,
+        84.093647,
+        84.889331,
+        84.644869,
+        84.771891,
+        83.913868
+      ]
+    },
+    "shelf": {
+      "base": [
+        63.816073,
+        64.392763,
+        64.156246,
+        63.29374,
+        63.603673,
+        64.569353,
+        64.234709,
+        64.580958,
+        64.676231,
+        63.709001,
+        63.038772,
+        62.238743,
+        63.213842,
+        74.605649,
+        71.721974,
+        64.100157,
+        63.608744,
+        64.142436,
+        65.142867,
+        64.152138
+      ],
+      "current": [
+        66.281699,
+        66.474095,
+        65.487172,
+        66.729374,
+        65.462085,
+        65.214661,
+        65.998898,
+        66.231547,
+        66.726115,
+        66.407029,
+        64.983603,
+        65.320122,
+        65.691173,
+        65.209663,
+        69.459838,
+        66.588573,
+        65.159396,
+        66.671274,
+        66.369633,
+        66.454959
+      ]
+    }
+  }
+}
