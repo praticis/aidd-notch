@@ -69,9 +69,9 @@ def refused(why: ops.Refused) -> str:
 
 def stamp(root: Path) -> dict[str, int]:
     """When the `notch.toml` and each TOML file of the roadmap, of the cards and of the state was last written: what
-    `watch` compares. A
-    folder that cannot be listed counts as empty, and a link whose target cannot be reached, by the link itself:
-    `check` says what each is."""
+    `watch` compares. A name that starts with a dot is no data, as everywhere the folders are read. A folder that cannot
+    be listed counts as empty, and a link whose target cannot be reached, by the link itself: `check` says what each
+    is."""
     seen, layout = {}, settings(root)[0].layout
     try:
         seen[SETTINGS] = (root / SETTINGS).stat().st_mtime_ns
@@ -80,7 +80,8 @@ def stamp(root: Path) -> dict[str, int]:
     for folder in (layout.roadmap, layout.cards, layout.state):
         try:
             with os.scandir(root / folder) as entries:
-                for entry in (entry for entry in entries if entry.name.endswith(".toml")):
+                for entry in (entry for entry in entries if entry.name.endswith(".toml")
+                              and not entry.name.startswith(".")):
                     try:
                         seen[entry.path] = entry.stat().st_mtime_ns
                     except OSError:

@@ -3,6 +3,7 @@ commands that write it, and the example's own state. The rules that compare it w
 `test_state_rules.py`."""
 import re
 import tomllib
+from pathlib import Path
 
 import pytest
 from conftest import B1_STATE, B1_STEP_1, B2_STATE, ask, cards, proven, put, state, swap, written
@@ -220,6 +221,13 @@ def test_watch_looks_at_the_state(project, capsys, monkeypatch):
     out = capsys.readouterr().out
     assert out.count("the data changed") == 2 and (project / "pages" / "cards" / "B3.md").read_text(
         encoding="utf-8").count("done on 2026-12-01") == 1, out
+
+
+def test_watch_looks_at_no_name_that_starts_with_a_dot(project):
+    """A name that starts with a dot is no data (the `._` copy macOS writes on exFAT or SMB): `watch` never looks at it."""
+    for rel in ("roadmap/._base.toml", "cards/._B2.toml", "state/._B2.toml"):
+        put(project, rel, "x\n")
+    assert [path for path in cli.stamp(project) if Path(path).name.startswith(".")] == []
 
 
 def test_fmt_is_gone(project, capsys):
