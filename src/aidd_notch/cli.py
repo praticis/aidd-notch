@@ -1,5 +1,6 @@
 """The command line. The data are the TOML files of roadmap/ and cards/, and the state of state/, which only `step` and
-`close` write; the pages of pages/ are generated.
+`close` write; the pages of pages/ are generated. Those are the folders by default: a project's notch.toml may give
+others.
 
     aidd-notch check [--json]        the data, the cards and the pages; exit 1 with a finding; --json: as data
     aidd-notch status                where the work stands
@@ -11,7 +12,8 @@
     aidd-notch close ID --by WHO --commit REPO@HASH [--commit ...]
     aidd-notch close ID --again [--commit ...]  records an item or a step edited after closing; keeps when and by whom
 
-Exit 0 with nothing to say, 1 with a finding, 2 when what was asked could not be done.
+Exit 0 with nothing to say, 1 with a finding, 2 when what was asked could not be done, 3 when a failure no one
+foresaw stopped it.
 """
 from __future__ import annotations
 
@@ -166,10 +168,6 @@ def main(argv: list[str] | None = None) -> int:
         return 2
 
 
-if __name__ == "__main__":
-    sys.exit(main())
-
-
 def guarded(command, *args) -> int:
     """A command as a program runs it, the launcher's too. A stream closed before the start (`>&-`, `2>&-`) is
     /dev/null, so that what is stderr's never falls into stdout. A failure no one foresaw exits 3: a write may have been
@@ -188,5 +186,9 @@ def guarded(command, *args) -> int:
 
 
 def entry(argv: list[str] | None = None) -> int:
-    """The command line as the package's script, and `python -m aidd_notch` run it."""
+    """The command line as the package's script, `python -m aidd_notch` and `python -m aidd_notch.cli` run it."""
     return guarded(main, argv)
+
+
+if __name__ == "__main__":
+    sys.exit(entry())

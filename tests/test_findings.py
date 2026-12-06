@@ -14,7 +14,7 @@ from pathlib import Path
 
 import pytest
 from codes import CODES, ELSEWHERE, KINDS
-from conftest import ASCII, EXAMPLE, as_json, ask, git, prove, said_in, script, swap, written
+from conftest import ASCII, BOOM, EXAMPLE, as_json, ask, git, prove, said_in, script, swap, written
 from planted import CASES, CAUSES, KEYS, MISTAKEN, NAMED, OTHERS, TABLES, UNREACHED, dumped
 from test_example import MISTAKES
 
@@ -319,6 +319,19 @@ def test_the_unexpected_exits_3(project, tmp_path, args, boom, written_after):
     assert done.returncode == 3 and "an injected failure" in done.stderr and "Traceback" in done.stderr, done
     assert done.stdout.startswith("watching ") if args[0] == "watch" else done.stdout == "", done.stdout
     assert not (project / ".aidd-notch.lock").exists() and (written(project) != before) == written_after
+
+
+def test_each_way_to_run_the_package_exits_3(project, tmp_path):
+    """`python -m aidd_notch` and `python -m aidd_notch.cli` exit 3 on a failure no one foresaw, as the script does, and
+    the help says what 3 means."""
+    (tmp_path / "boot").mkdir()
+    (tmp_path / "boot" / "sitecustomize.py").write_text(BOOM, encoding="utf-8")
+    env = {**os.environ, "PYTHONPATH": str(tmp_path / "boot"), "BOOM": "ops.standing"}
+    for module in ("aidd_notch", "aidd_notch.cli"):
+        done = subprocess.run([sys.executable, "-m", module, "--root", str(project), "status"], env=env,
+                              capture_output=True, text=True)
+        assert done.returncode == 3 and "an injected failure" in done.stderr, (module, done)
+    assert "3 when a failure no one foresaw stopped it" in " ".join(script(project, tmp_path, "--help").stdout.split())
 
 
 def test_what_is_no_failure_keeps_its_exit(project, tmp_path):
