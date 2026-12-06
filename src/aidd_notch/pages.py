@@ -256,12 +256,13 @@ def stale(rm: Roadmap, pages: dict[str, list]) -> list[Finding]:
 
 def walked(root: Path, folder: str) -> tuple[list[str], list[Finding]]:
     """The files under a folder, by their path from the root, and each folder of it that cannot be listed. A folder
-    that does not exist is empty: a new project has no pages yet. A name that starts with a dot (a `.DS_Store` the
-    Finder leaves, an editor's swap copy, the `._` copy macOS writes on exFAT or SMB) is never a page, nor named."""
+    that does not exist is empty: a new project has no pages yet; a file in a folder's place is said once, as what
+    stands in a write's way. A name that starts with a dot (a `.DS_Store` the Finder leaves, an editor's swap copy, the
+    `._` copy macOS writes on exFAT or SMB) is never a page, nor named."""
     files, unlisted = [], []
 
     def error(why: OSError) -> None:
-        if not isinstance(why, FileNotFoundError):
+        if not isinstance(why, (FileNotFoundError, NotADirectoryError)):
             unlisted.append(Finding("pages-folder-unreadable", Path(why.filename).relative_to(root).as_posix(),
                                     params={"detail": why.strerror or str(why)}))
     for top, folders, names in os.walk(root / folder, onerror=error):

@@ -76,6 +76,17 @@ def test_render_deletes_only_its_pages(project, capsys, tmp_path, rel, what):
     assert {p.name: p.read_bytes() for p in outside.iterdir()} == beyond
 
 
+@pytest.mark.parametrize("rel", ["pages", "pages/roadmap"])
+def test_a_file_where_a_folder_of_the_pages_should_be_is_said_once(project, capsys, tmp_path, rel):
+    """A file where a folder of the pages should be is said once, by `check` and by the refusal alike: the folders it
+    keeps from being listed add nothing."""
+    obstacle(project, tmp_path, rel, "a file")
+    assert [(f.code, f.file) for f in ops.check(project)[1] if f.code in WAY] == [("path-not-folder", rel)]
+    code, out = ask(project, capsys, "render")
+    assert code == 2 and [line for line in out.splitlines() if line.startswith("- ")] == [
+        f"- {rel}: stands in the way of a write: a file where a folder should be"], out
+
+
 def test_render_leaves_what_is_no_page(project, capsys):
     """A file that is no page stays, and `check` names it as before; a name that starts with a dot stays unnamed."""
     planted = ["pages/notes.txt", "pages/.DS_Store", "pages/.x/y", "pages/cards/._B2.md", "cards/._B2.toml",

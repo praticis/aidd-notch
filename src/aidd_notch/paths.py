@@ -65,14 +65,15 @@ def in_the_way(rm: Roadmap, pages: list[str]) -> list[Finding]:
 
 def leftovers(rm: Roadmap, pages: list[str]) -> tuple[list[Path], list[Finding]]:
     """The files `render` deletes: in each folder of the pages, one of a page's form, or its `.partial`, that the data
-    does not generate now; and each folder it cannot list. A name that starts with a dot is never a page."""
+    does not generate now; and each folder it cannot list, but for a file in its place, which `in_the_way` says once. A
+    name that starts with a dot is never a page."""
     gone, unlisted, root = [], [], rm.root
     for name, form in FORMS.items():
         folder = root / rm.layout.pages / name if name else root / rm.layout.pages
         try:
             with os.scandir(folder) as entries:
                 listed = [entry for entry in entries if not entry.name.startswith(".") and entry.is_file()]
-        except FileNotFoundError:
+        except (FileNotFoundError, NotADirectoryError):
             continue
         except OSError as why:
             unlisted.append(Finding("pages-folder-unreadable", folder.relative_to(root).as_posix(),
