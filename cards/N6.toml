@@ -1,0 +1,34 @@
+item = "N6"
+item_mark = "379d43e7"
+executes = "one agent in a separate clone, after the author approves the plan"
+repos = ["aidd-notch"]
+ordered = true
+do_not = [
+  "Do not change the pin, load another cmark binary, change the options or reorder the extensions.",
+  "Do not fall back to the leaking wrapper when native symbols are unavailable.",
+  "Do not free borrowed extensions or use a system allocator for the HTML.",
+  "Do not change a reference result or raise the RSS bound to pass a test.",
+  "Do not run calibration in the regular test suite.",
+]
+stop_if = [
+  "A single output byte differs from the pinned reference on the differential corpus.",
+  "An intact or targeted mutant range crosses the RSS bound, touches it, or is no farther from it than its own observed spread.",
+  "Removing one release fails to trip its predicted RSS assertion, or a mutant crashes instead.",
+  "A returned pointer has unclear ownership, is freed twice, or is used after release.",
+  "A blocked renderer import breaks status or step, check bypasses unready(), or the draw count changes on a valid page.",
+]
+
+[[step]]
+do = "Pin the reference corpus, Linux RSS loads and import boundaries. Test blocked cmarkgfm, ctypes and _ctypes, draw counts and missing native symbols."
+proof = ["tests/test_render.py", "tests/test_render_memory.py", "tests/fixtures/renderer-build.md"]
+proof_has = ["markdown_to_html_with_extensions", "/proc/self/statm", "skipif"]
+
+[[step]]
+do = "Free the HTML, tree and parser in render.py. Test native failures and run the calibration once in the existing CI tests job."
+proof = ["src/aidd_notch/render.py", "tests/test_render.py", "tools/calibrate_renderer.py"]
+proof_has = ["cmark_get_default_mem_allocator", "cmark_node_free", "cmark_parser_free"]
+
+[[step]]
+do = "Verify the CI hashes, regenerate the report from raw data and commit both. Remove the temporary CI steps and run the suite and both checks."
+proof = ["tests/evidence/renderer-memory.json", "tests/evidence/renderer-memory.md", "AGENTS.md"]
+proof_has = ["Calibration commit", "RSS margin", "Check duration"]

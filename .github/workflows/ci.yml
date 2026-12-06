@@ -18,7 +18,9 @@ jobs:
       - name: Install the package and the tests' needs
         run: pip install ".[test]"
       - name: Tests
-        run: pytest
+        run: |
+          pytest --junitxml=pytest-results.xml
+          python tools/check_rss_report.py pytest-results.xml
       - name: The example project has no finding
         run: aidd-notch --root examples/shelf check
       - name: The second example, in Spanish with its own folders, has no finding
