@@ -132,3 +132,11 @@ done_when = [
 verified_by = "author"
 verified_why = "the author judges whether the card was enough"
 depends_on = ["N8"]
+
+[[item]]
+id = "N11"
+title = "Status in the project's language"
+sketch = ["missing the status labels and slots, and how STANDING and status agree"]
+first_step = "list the status lines and the labels and slots they need"
+verified_by = "anyone"
+depends_on = ["N5"]
