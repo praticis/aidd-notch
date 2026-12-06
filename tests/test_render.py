@@ -62,7 +62,7 @@ def test_healthy_page_draw_count(monkeypatch):
         calls += 1
         return render.draw(text)
     monkeypatch.setattr(page_check, "draw", counted)
-    assert page_check.check_page("page.md", ["# ", V("First title", "title"), "\n"]) == []
+    assert page_check.check_page("page.md", ["# ", V("First title", "roadmap/map.toml", {"key": "title"}), "\n"]) == []
     assert calls == 3
 
 
