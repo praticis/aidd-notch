@@ -155,14 +155,18 @@ def test_a_page_finding_names_a_place_and_its_neighbour(project, capsys, edits, 
     assert [(f.code, f.file, f.place, f.params) for f in found] == [("value-changes-around", page, place, {"other": other})]
 
 
-def test_a_token_shaped_datum_breaks_no_page(project, capsys):
+def test_a_token_shaped_datum_breaks_no_page(project, capsys, monkeypatch):
     swap(project, "cards/B3.toml", 'proof = ["docs/readers.md"]', 'proof = ["VALUE0000ZZ"]')
     assert ask(project, capsys, "render")[0] == 0
     assert ops.check(project)[1] == []
     two = ["# Title\n\nVerified by VALUE0000ZZ VALUEQ0000ZZ (", V("alpha", "x.toml", {"key": "a"}), ")\n"]
     assert page_check.check_page("p.md", two) == []
     many = ["# Title\n\n"] + [part for n in range(10001) for part in ("- ", V("alpha", "x.toml", {"key": "a"}), "\n")]
+    calls, real = [], page_check.draw
+    monkeypatch.setattr(page_check, "draw", lambda text: (calls.append(1), real(text))[1])
     assert page_check.check_page("p.md", many) == []
+    # Each value once, the skeleton and the page once: a token of five digits is a token, not a cause to draw again.
+    assert len(calls) == 10001 + 2
 
 
 # Texts of the package that hold a fixed part of a sentence of the catalogue, and why each is no sentence of a finding.
