@@ -279,7 +279,7 @@ def challenged(project, mode, injection):
 
 @pytest.mark.parametrize(("extra_call", "marker"), [
     ("sys.audit('ctypes.dlopen', '/second-library.so')", "second-library.so"),
-    ("sys.modules['ctypes'].CDLL(None)", "None"),
+    ("sys.audit('ctypes.dlopen', None)", "None"),
     ("sys.modules['ctypes.util'].find_library('cmark-gfm')", "cmark-gfm"),
 ])
 def test_wheel_probe_detects_a_second_load(project, extra_call, marker):
