@@ -115,8 +115,13 @@ def test_missing_ruff_is_an_error(project, tmp_path):
     assert result.returncode != 0 and "ruff" in (result.stdout + result.stderr).lower()
 
 
-def test_ci_runs_gate_and_test_extra_pins_ruff():
+def test_ci_runs_gate():
     workflow = (ROOT / ".github/workflows/ci.yml").read_text(encoding="utf-8")
-    project = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))
     assert "run: python tools/check_code_shape.py" in workflow
+
+
+def test_test_extra_pins_the_installed_ruff():
+    project = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))
     assert "ruff==0.17.6" in project["project"]["optional-dependencies"]["test"]
+    version = subprocess.run([sys.executable, "-m", "ruff", "--version"], capture_output=True, text=True, check=True)
+    assert version.stdout.strip() == "ruff 0.17.6"

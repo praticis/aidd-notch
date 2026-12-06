@@ -38,4 +38,4 @@
     4. CI accepts functions and files at their limits and the current code
   - **Verified by:** anyone
   - **Depends on:** P3
-  - **State:** in progress, 1 of 3 steps ([card](../cards/P5.md))
+  - **State:** in progress, 2 of 3 steps ([card](../cards/P5.md))
