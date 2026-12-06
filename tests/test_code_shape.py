@@ -54,7 +54,7 @@ def test_C901_accepts_nine_and_rejects_ten_including_launcher(project, name):
     assert "C901" in result.stdout + result.stderr and name in result.stdout + result.stderr
 
 
-@pytest.mark.parametrize("name", ["src/space name.py", "tests/file.py", "tools/file.py", "notch"])
+@pytest.mark.parametrize("name", ["src/space name.py", "src/café.py", "tests/file.py", "tools/file.py", "notch"])
 def test_370_lines_pass_and_371_fail_for_each_scope(project, name):
     plant(project, name, b"# line\n" * 370)
     result = gate(project)
@@ -87,6 +87,12 @@ def test_examples_are_outside_both_rules(project):
     assert result.returncode == 0, result.stdout + result.stderr
 
 
+def test_non_python_data_are_not_counted(project):
+    plant(project, "src/data.txt", b"line\n" * 371)
+    result = gate(project)
+    assert result.returncode == 0, result.stdout + result.stderr
+
+
 def test_command_from_subdirectory_checks_repository_root(project):
     plant(project, "src/bad.py", b"# line\n" * 371)
     result = gate(project / "tests")
@@ -100,11 +106,37 @@ def test_missing_tracked_file_is_an_error(project):
     assert result.returncode != 0 and "src/missing.py" in result.stdout + result.stderr
 
 
+def test_untracked_launcher_is_an_error(project):
+    git(project, "rm", "--cached", "notch")
+    result = gate(project)
+    assert result.returncode != 0 and "notch" in result.stdout + result.stderr
+
+
+def test_tracked_symlink_is_an_error(project):
+    target = project / "examples" / "target.py"
+    target.write_text("# target\n", encoding="utf-8")
+    link = project / "src" / "link.py"
+    try:
+        link.symlink_to(target)
+    except OSError:
+        pytest.skip("creating symbolic links is unavailable")
+    git(project, "add", "src/link.py")
+    result = gate(project)
+    assert result.returncode != 0 and "src/link.py" in result.stdout + result.stderr
+
+
 def test_missing_git_is_an_error(project, tmp_path):
     env = os.environ.copy()
     env["PATH"] = str(tmp_path / "empty-path")
     result = gate(project, env=env)
     assert result.returncode != 0 and "git" in (result.stdout + result.stderr).lower()
+    assert "Traceback" not in result.stderr
+
+
+def test_outside_a_git_repository_is_an_error(tmp_path):
+    result = gate(tmp_path)
+    assert result.returncode != 0 and "git" in (result.stdout + result.stderr).lower()
+    assert "Traceback" not in result.stderr
 
 
 def test_missing_ruff_is_an_error(project, tmp_path):
@@ -113,11 +145,12 @@ def test_missing_ruff_is_an_error(project, tmp_path):
     python = env / ("Scripts/python.exe" if os.name == "nt" else "bin/python")
     result = gate(project, python=python)
     assert result.returncode != 0 and "ruff" in (result.stdout + result.stderr).lower()
+    assert "Traceback" not in result.stderr
 
 
 def test_ci_runs_gate():
     workflow = (ROOT / ".github/workflows/ci.yml").read_text(encoding="utf-8")
-    assert "run: python tools/check_code_shape.py" in workflow
+    assert "run: python tools/check_code_shape.py" in {line.strip() for line in workflow.splitlines()}
 
 
 def test_test_extra_pins_the_installed_ruff():
