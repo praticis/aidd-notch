@@ -20,7 +20,7 @@ two clients differ on purpose, one written in English and one in another languag
 - **The machine reads data, never prose.** What a person wrote in the data goes into a page as a value, and the page is
   checked as the generator's text with each value in its place. A label of `notch.toml` is the generator's text: its
   form is checked when it is read, and a sweep in the tests proves that form, against the pinned renderer, in each
-  place a label takes; the rest of the form is best effort, as the README says.
+  place a label takes.
 - **An item keeps no state, and neither does its card.** It is done when its state file closes it. Working on an item
   does not change its text.
 - **Only the tool writes the state** (`step`, `close`, in `state/<ID>.toml`), in one form, so that a tick is a one-line
