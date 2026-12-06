@@ -136,15 +136,15 @@ def test_a_missing_label_is_a_finding_drawn_in_english(project, capsys):
 
 
 def test_a_slot_holds_counts_dates_and_ids(tmp_path, capsys, monkeypatch):
-    """A slot is filled with a count, a date, or ids joined by the generator's own separators: never empty, and never
-    a text a person wrote."""
+    """A slot is filled, in each scenario and in the second example, with a count, a date, or ids joined by the
+    generator's own separators: never empty, and never a text a person wrote."""
     fills, made = [], pages.label
 
     def label(rm, key, **slots):
         fills.extend(str(value) for value in slots.values())
         return made(rm, key, **slots)
     monkeypatch.setattr(pages, "label", label)
-    for root in scenarios(tmp_path):
+    for root in scenarios(tmp_path) + second(tmp_path):
         assert run(root, "render") == 0
     capsys.readouterr()
     ids = r"[A-Z]{1,2}[0-9]+(\.[0-9]+)*"
