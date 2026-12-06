@@ -19,7 +19,8 @@ two clients differ on purpose, one written in English and one in another languag
   release. That is what keeps the tool from becoming the union of its clients' formats.
 - **The machine reads data, never prose.** What a person wrote in the data goes into a page as a value, and the page is
   checked as the generator's text with each value in its place. A label of `notch.toml` is the generator's text: its
-  form is checked when it is read, and a sweep in the tests proves that form in each place a label takes.
+  form is checked when it is read, and a sweep in the tests proves that form, against the pinned renderer, in each
+  place a label takes; the rest of the form is best effort, as the README says.
 - **An item keeps no state, and neither does its card.** It is done when its state file closes it. Working on an item
   does not change its text.
 - **Only the tool writes the state** (`step`, `close`, in `state/<ID>.toml`), in one form, so that a tick is a one-line
@@ -110,8 +111,8 @@ project's own roadmap (`./notch status` says the same).
 
 What is known to be wrong or missing today:
 
-- GitHub draws `$…$` as math, which the pinned renderer shows as text: a value or a label can hide its text through
-  math, and `check` finds nothing;
+- GitHub draws `$…$` as math and `:ok:` as an emoji, which the pinned renderer shows as text: a value or a label can
+  hide its text through them, and `check` finds nothing;
 - a page's finding names where the page first differs, not the value that broke it;
 - `status` speaks English whatever the project's language, and STANDING says it is what `status` prints, which is not
   word for word;

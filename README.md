@@ -50,7 +50,7 @@ with folders of other names and its own labels, given in its `notch.toml`. In a 
 
 Each command exits 0 with nothing to say, 1 with a finding, 2 when what was asked cannot be done (nothing is written),
 and 3 when a failure no one foresaw stopped it: a write may have been left half done, and `check` says what stands. A
-reader that closes its end (`check | head`) and a stream closed before the start stop nothing.
+reader that closes its end of stdout (`check | head`), and a stream closed before the start, stop nothing.
 
 ## A project's `notch.toml`
 
@@ -65,7 +65,8 @@ slot or page of its own.
   slots of each (`{done} of {total} steps`). In English a project changes the labels it wants; in another language it
   gives every label. A label missing then is a finding that stops nothing, and the page draws the English until it
   comes: a release that adds a label names it. A slot is filled with a count, a date or ids, never with a text a person
-  wrote.
+  wrote. A label does not agree with its count: `{n} items` says `1 items`, and a label in another language is best
+  worded so as not to need it (`ítems: {n}`).
 - `[[repo]]`: each repository a card may name, with its `name` and its `path` from the root (`.` for the root's own).
   With them declared, a card naming another one is a finding, and `close` refuses a commit of one whose path is not
   `.`, until a later release reaches it.
@@ -79,7 +80,8 @@ its slots as digits, it does not open as a list would (`{n}. {done}`). The rule 
 purpose: it refuses `{n}.º` too. What is promised: a sweep in the tests puts each candidate of the form, in each place
 the generator puts a label, and finds no page changed, against the pinned cmark-gfm; the other letters, and the
 punctuation that is not ASCII beyond `¡ ¿ « » — … “ ”`, are best effort; GitHub's emoji shortcodes (`:ok:`) and math,
-which cmark-gfm does not draw, are not checked, in a label or in a value. `status` speaks English, whatever the language.
+which cmark-gfm does not draw, are not checked, in a label or in a value. `status`, the findings and the refusals speak
+English, whatever the language: only the labels change, and `check --json` is what a machine reads.
 
 ## What `check` finds
 
@@ -99,9 +101,11 @@ which cmark-gfm does not draw, are not checked, in a label or in a value. `statu
   finding in its place, and so is a folder that cannot be listed.
 - **What stands in a write's way:** below, under the pages' folder.
 - **As data:** `check --json` prints `{"format": 1, "title", "items", "families", "cards", "pages", "findings"}`, each
-  finding a stable `code`, its `file`, its `place` and its `params`, in the order of the text, in ASCII. A code is never
-  reused; each has a kind (`shape`, `rule`, `page`, `commit`), given in `src/aidd_notch/findings.py`. A new code or
-  parameter is an addition; `format` changes only when a field changes its meaning or goes.
+  finding a stable `code`, its `file`, its `place` and its `params`, in the order of the text, in ASCII. Each value of a
+  `place` is a text, the one the finding's sentence writes: best effort when the value in the data is no text (an `id`
+  given as a list). A code is never reused; each has a kind (`shape`, `rule`, `page`, `commit`), given in
+  `src/aidd_notch/findings.py`. From the first release on, the codes and the keys of `[labels]` keep their names. A new
+  code or parameter is an addition; `format` changes only when a field changes its meaning or goes.
 
 ## The state
 
