@@ -1,0 +1,4 @@
+[done]
+1 = { on = "2026-11-26", by = "agent", mark = "2bc8dbac", found_ready = true }
+2 = { on = "2026-11-27", by = "agent", mark = "cafd6f16" }
+3 = { on = "2026-11-28", by = "agent", mark = "318e7bdd" }

@@ -5,7 +5,8 @@
 > Page generated from `roadmap/delivery.toml`, the cards and the state. Do not edit it: change the TOML and run `render`.
 
 - [ ] E1 Install Shelf with one command
-  - **Done when:** on a clean machine, `./install.sh` leaves Shelf answering at `localhost:8080`, and running the command again erases no data
+  - **Done when:**
+    1. on a clean machine, `./install.sh` leaves Shelf answering at `localhost:8080`, and running the command again erases no data
   - **Verified by:** the author (the test runs on a machine of the author's, which no CI job has)
   - **Depends on:** B4
   - **Not to do:** ask for an administrator's password: Shelf runs under the account of whoever installs it

@@ -22,7 +22,8 @@
   - **Not to do:** store the book's cover: images come later
   - **State:** in progress, 2 of 4 steps ([card](../cards/B2.md))
 - [ ] B3 The register of readers, with one document per reader
-  - **Done when:** a reader is added with a name and a document, and the same document does not enter twice
+  - **Done when:**
+    1. a reader is added with a name and a document, and the same document does not enter twice
   - **Verified by:** the author (who may register is the library's rule, and only the author knows it)
   - **Depends on:** B1
   - **State:** can start ([card](../cards/B3.md))

@@ -23,5 +23,7 @@ jobs:
           python tools/check_rss_report.py pytest-results.xml
       - name: The example project has no finding
         run: aidd-notch --root examples/shelf check
+      - name: The second example, in Spanish with its own folders, has no finding
+        run: aidd-notch --root examples/estante check
       - name: This project's own roadmap has no finding
         run: aidd-notch check

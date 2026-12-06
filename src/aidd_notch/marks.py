@@ -21,5 +21,9 @@ def step_mark(step: dict) -> str:
     return mark({key: step[key] for key in STEP_KEYS if key in step})
 
 
+def text_mark(text: str) -> str:
+    return hashlib.sha256(text.encode()).hexdigest()[:8]
+
+
 def file_mark(path: Path) -> str:
-    return hashlib.sha256(path.read_text(encoding="utf-8").encode()).hexdigest()[:8]
+    return text_mark(path.read_text(encoding="utf-8"))

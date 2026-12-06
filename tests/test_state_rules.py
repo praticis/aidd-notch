@@ -166,6 +166,6 @@ def test_a_record_past_the_last_step_that_fits_another_step_says_where(project, 
 
 def test_a_closing_on_open_steps_is_a_finding(project, capsys):
     put(project, "state/B3.toml", '[done]\n1 = { on = "2026-12-01", by = "agent", mark = "d91954a3" }\n\n[closed]\n'
-                                  'on = "2026-12-01"\nby = "author"\nitem_mark = "6b14745d"\ncommits = ["shelf@1234567"]\n')
+                                  'on = "2026-12-01"\nby = "author"\nitem_mark = "f1d2bf2a"\ncommits = ["shelf@1234567"]\n')
     code, out = ask(project, capsys, "check")
     assert code == 1 and "cards/B3.toml: closed with an open step" in out, out

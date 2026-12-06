@@ -4,14 +4,14 @@ no command writes a card."""
 from __future__ import annotations
 
 import datetime
-import shutil
 from pathlib import Path
 
-from aidd_notch import page_check, render as renderer, repos, rules
-from aidd_notch.marks import file_mark, mark, step_mark
-from aidd_notch.pages import FOLDER, build, markdown, stale
+from aidd_notch import page_check, paths, render as renderer, repos, rules
+from aidd_notch.marks import mark, step_mark, text_mark
+from aidd_notch.pages import build, markdown, stale
 from aidd_notch.state import progress, record, shifted, standing
-from aidd_notch.store import STATES, Refused, Roadmap, formed, locked, state_text, unwritten, write
+from aidd_notch.findings import Finding
+from aidd_notch.store import Refused, settings, Roadmap, formed, locked, opened, state_text, unwritten, write
 
 
 def sound(root: Path) -> Roadmap:
@@ -22,19 +22,19 @@ def sound(root: Path) -> Roadmap:
     return rm
 
 
-def check(root: Path) -> tuple[Roadmap, list[str], str]:
-    """The project, its findings, and what was done about the pages."""
+def check(root: Path) -> tuple[Roadmap, list[Finding], int | None]:
+    """The project, its findings, and how many pages were checked: none when the data's shape kept them from it."""
     rm = Roadmap(root)
     if rm.found:
-        return rm, rm.found, "not looked at: fix the shape of the data first"
+        return rm, rm.found, None
     found = rules.check(rm)
     pages = build(rm)
-    found += stale(rm, pages)
+    found += stale(rm, pages) + paths.in_the_way(rm, list(pages))
     if why := renderer.unready():
         raise Refused(why)
     for path, parts in pages.items():
         found += page_check.check_page(path, parts)
-    return rm, found, f"{len(pages)} generated, each checked against what the renderer draws"
+    return rm, found, len(pages)
 
 
 def status(root: Path) -> list[str]:
@@ -48,20 +48,40 @@ def render(root: Path) -> int:
 
 
 def write_pages(root: Path) -> int:
-    """The pages written again, by a write that already holds the lock."""
+    """The pages written again, by a write that already holds the lock: the leftovers of a page's form go first, then
+    each page by its `.partial`, then the folders of the pages left empty. Nothing else in the folder is touched."""
     rm = sound(root)
     pages = build(rm)
-    shutil.rmtree(root / FOLDER, ignore_errors=True)
+    for path in guard(rm, pages):
+        delete(path)
     for path, parts in pages.items():
         write(root / path, markdown(parts))
+    for name in paths.FORMS:
+        folder = root / rm.layout.pages / name
+        if name and folder.is_dir() and not any(folder.iterdir()):
+            folder.rmdir()
     return len(pages)
+
+
+def guard(rm: Roadmap, pages: dict) -> list[Path]:
+    """Before a write writes anything, the state included: refused when something stands in its way, or a folder of
+    the pages cannot be listed; else the leftovers `render` deletes."""
+    gone, unlisted = paths.leftovers(rm, list(pages))
+    if found := paths.in_the_way(rm, list(pages)) + unlisted:
+        raise Refused("nothing is written: something stands in the way of the pages or of the state:", found)
+    return gone
+
+
+def delete(path: Path) -> None:
+    path.unlink()
 
 
 def marks(root: Path) -> list[str]:
     rm = sound(root)
     lines = [f"{name} @ {mark(item)}  ({rm.where[name]})" for name, item in rm.items.items()]
     for path in sorted({read["path"] for card in rm.cards.values() for read in card.get("read", [])}):
-        lines.append(f"{path} @ {file_mark(root / path) if (root / path).is_file() else 'does not exist'}")
+        text, why = opened(root / path)
+        lines.append(f"{path} @ {text_mark(text) if text is not None else why or 'does not exist'}")
     return lines
 
 
@@ -70,34 +90,36 @@ def judged(rm: Roadmap, name: str, own: dict, only: int | None = None, on: str |
     """The change, made in memory, judged before the disk: refused when the state would not be in shape or would not
     read back the same, when the date given is after today, and when the item would be left with a finding. The date is
     judged only here, by the machine's clock: `check` answers the same in every time zone."""
-    if why := unwritten(own, f"{STATES}/{name}.toml"):
-        raise Refused(f"the state of {name} would not be written: {why}")
+    if why := unwritten(own, f"{rm.layout.state}/{name}.toml"):
+        raise Refused(f"the state of {name} would not be written:", [why], inline=True)
     if on is not None and on > today():
         raise Refused(f"the date {on} is in the future: today is {today()}")
     rm.states[name] = own
     refuse(name, rules.item_findings(rm, name, only, opened))
 
 
-def refuse(name: str, found: list[str]) -> None:
+def refuse(name: str, found: list) -> None:
     if found:
-        lines = "\n".join(f"- {line}" for line in found)
-        raise Refused(f"{name} would be left with a finding, so nothing is written:\n{lines}")
+        raise Refused(f"{name} would be left with a finding, so nothing is written:", found)
 
 
 def asked(root: Path, name: str, card: dict, commits: list[str]) -> None:
     """The commits given to a closing, last: each of the card's repository, and found by its git. A data error comes
     before an error of the machine."""
-    why = [f"{commit}: not this card's repository ({', '.join(card['repos'])})" for commit in commits
-           if commit.split("@", 1)[0] not in card["repos"]] or repos.unfound(root, card["repos"], commits)
+    reach = dict(settings(root)[0].repos)
+    why = [Finding("commit-elsewhere", params={"commit": commit, "repos": card["repos"]}) for commit in commits
+           if commit.split("@", 1)[0] not in card["repos"]]
+    why = why or [Finding("commit-unreachable", params={"commit": commit, "path": reach[repo]}) for commit, repo in
+                  ((commit, commit.split("@", 1)[0]) for commit in commits) if reach.get(repo, ".") != "."]
+    why = why or repos.unfound(root, card["repos"], commits)
     if why:
-        lines = "\n".join(f"- {line}" for line in why)
-        raise Refused(f"the closing of {name} is not written:\n{lines}")
+        raise Refused(f"the closing of {name} is not written:", why)
 
 
-def save(root: Path, name: str, state: dict) -> None:
+def save(rm: Roadmap, name: str, state: dict) -> None:
     """Writes an item's state, judged already, and the pages."""
-    write(root / f"{STATES}/{name}.toml", state_text(state))
-    write_pages(root)
+    write(rm.root / f"{rm.layout.state}/{name}.toml", state_text(state))
+    write_pages(rm.root)
 
 
 def today() -> str:
@@ -117,6 +139,7 @@ def step(root: Path, name: str, n: int, by: str, on: str | None = None, found_re
     """Ticks step n of an item's card, with the mark of what the step says now, and writes the pages again."""
     with locked(root):
         rm = sound(root)
+        guard(rm, build(rm))
         card, rec = rm.cards.get(name), record(rm, name)
         if card is None or not 1 <= n <= len(card["step"]):
             raise Refused(f"there is no step {n} in a card of {name}")
@@ -131,7 +154,7 @@ def step(root: Path, name: str, n: int, by: str, on: str | None = None, found_re
         tick = {"on": today() if on is None else on, "by": by, "mark": step_mark(card["step"][n - 1])}
         own.setdefault("done", {})[str(n)] = tick | ({"found_ready": True} if found_ready else {})
         judged(rm, name, own, n if again else None, on)
-        save(root, name, own)
+        save(rm, name, own)
         return card["step"][n - 1]["proof"]
 
 
@@ -168,6 +191,7 @@ def close(root: Path, name: str, by: str | None, on: str | None, commits: list[s
     as it stands, open; a closing again judges only the record it leaves, so that it can settle an edit."""
     with locked(root):
         rm = sound(root)
+        guard(rm, build(rm))
         card, rec = rm.cards.get(name), record(rm, name)
         if why := unclosable(name, card, rec, (by, on, commits, again)):
             raise Refused(why)
@@ -182,4 +206,4 @@ def close(root: Path, name: str, by: str | None, on: str | None, commits: list[s
                          "commits": commits or kept["commits"]}
         judged(rm, name, own, on=on, opened=renewed)
         asked(root, name, card, commits)
-        save(root, name, own)
+        save(rm, name, own)

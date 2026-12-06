@@ -231,7 +231,12 @@ def values() -> tuple:
 
 
 def is_term(value) -> bool:
-    return ": proof_has" in value.where
+    return value.place.get("key") == "proof_has"
+
+
+def where(value) -> tuple:
+    """A value as a finding names it: its file and its place."""
+    return value.file, value.place
 
 
 def drawn(path, parts, k, text):
@@ -242,7 +247,7 @@ def drawn(path, parts, k, text):
 
 
 def named(path, parts, k, text) -> bool:
-    return any(parts[k].where in finding for finding in drawn(path, parts, k, text))
+    return any(finding.place == {"source": parts[k].file, **parts[k].place} for finding in drawn(path, parts, k, text))
 
 
 def test_the_sweep_reaches_every_value():
@@ -253,25 +258,25 @@ def test_the_sweep_reaches_every_value():
 @pytest.mark.parametrize("text", HIDES.values(), ids=HIDES.keys())
 def test_every_value_of_every_page(text):
     """Each value of each page, one at a time, holding what the page would hide or show as something else."""
-    missed = [parts[k].where for path, parts, k in values() if not is_term(parts[k]) and not named(path, parts, k, text)]
+    missed = [where(parts[k]) for path, parts, k in values() if not is_term(parts[k]) and not named(path, parts, k, text)]
     assert not missed
 
 
 @pytest.mark.parametrize("text", SHOWS.values(), ids=SHOWS.keys())
 def test_an_ordinary_value_passes_on_every_page(text):
-    wrong = [parts[k].where for path, parts, k in values() if not is_term(parts[k]) and drawn(path, parts, k, text)]
+    wrong = [where(parts[k]) for path, parts, k in values() if not is_term(parts[k]) and drawn(path, parts, k, text)]
     assert not wrong
 
 
 @pytest.mark.parametrize("text", HIDES.values(), ids=HIDES.keys())
 def test_a_proof_term_shows_as_written_what_a_value_would_hide(text):
     """A term is drawn as code, where Markdown is not read: what a value may not hold, a term shows as it is."""
-    wrong = [parts[k].where for path, parts, k in values() if is_term(parts[k]) and drawn(path, parts, k, text)]
+    wrong = [where(parts[k]) for path, parts, k in values() if is_term(parts[k]) and drawn(path, parts, k, text)]
     assert not wrong
 
 
 @pytest.mark.parametrize("text, deformed", TERMS.values(), ids=TERMS.keys())
 def test_a_proof_term_is_drawn_as_code_that_holds_it(text, deformed):
     """The page must show the term the proof looks for, character for character."""
-    wrong = [parts[k].where for path, parts, k in values() if is_term(parts[k]) and named(path, parts, k, text) != deformed]
+    wrong = [where(parts[k]) for path, parts, k in values() if is_term(parts[k]) and named(path, parts, k, text) != deformed]
     assert not wrong

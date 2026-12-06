@@ -17,8 +17,10 @@ two clients differ on purpose, one written in English and one in another languag
   the code for one client.
 - **The format is closed.** No plugin, no page template per project, no field a user defines. A new need goes through a
   release. That is what keeps the tool from becoming the union of its clients' formats.
-- **The machine reads data, never prose.** What a person wrote goes into a page as a value, and the page is checked as
-  the generator's text with each value in its place.
+- **The machine reads data, never prose.** What a person wrote in the data goes into a page as a value, and the page is
+  checked as the generator's text with each value in its place. A label of `notch.toml` is the generator's text: its
+  form is checked when it is read, and a sweep in the tests proves that form, against the pinned renderer, in each
+  place a label takes.
 - **An item keeps no state, and neither does its card.** It is done when its state file closes it. Working on an item
   does not change its text.
 - **Only the tool writes the state** (`step`, `close`, in `state/<ID>.toml`), in one form, so that a tick is a one-line
@@ -36,8 +38,8 @@ two clients differ on purpose, one written in English and one in another languag
 
 | Path | What it holds |
 |---|---|
-| `src/aidd_notch/` | the package: `model` (the shape of the data), `store` (reading TOML, writing the state, the lock), `marks`, `rules`, `state`, `repos` (what is asked of git), `pages` (the generator), `render` and `page_check` (the page against GitHub's renderer), `ops` (what can be asked), `cli` |
-| `examples/shelf/` | a made-up project, with the pages `render` generates from it |
+| `src/aidd_notch/` | the package: `model` (the shape of the data), `store` (reading TOML and `notch.toml`, writing the state, the lock), `findings` (a finding as data, and its sentence), `labels` (the words of the pages, and their form), `marks`, `rules`, `state`, `repos` (what is asked of git), `pages` (the generator), `paths` (what stands in a write's way), `render` and `page_check` (the page against GitHub's renderer), `ops` (what can be asked), `cli` |
+| `examples/shelf/`, `examples/estante/` | made-up projects, the second in Spanish with its own folders and labels, with the pages `render` generates from them |
 | `roadmap/`, `cards/`, `state/`, `pages/` | this project's own roadmap, kept by the tool: its items, their cards, their state, and the pages generated from them |
 | `notch` | runs this checkout's tool with nothing installed, and fills in who ticked a step and which commit a closing names |
 | `tests/` | the example through the command line, one mistake at a time; the guarded writes; this roadmap, which never names the private folder; the launcher |
@@ -50,6 +52,7 @@ two clients differ on purpose, one written in English and one in another languag
 pip install ".[test]"
 pytest
 aidd-notch --root examples/shelf check
+aidd-notch --root examples/estante check
 aidd-notch check
 ```
 
@@ -115,9 +118,11 @@ project's own roadmap (`./notch status` says the same).
 
 What is known to be wrong or missing today:
 
-- GitHub draws `$…$` as math, which the pinned renderer shows as text: a value can hide its text through math, and
-  `check` finds nothing;
-- a finding is still a sentence, not data, and the paths and the labels are fixed in the code;
+- GitHub draws `$…$` as math and `:ok:` as an emoji, which the pinned renderer shows as text: a value or a label can
+  hide its text through them, and `check` finds nothing;
+- a page's finding names where the page first differs, not the value that broke it;
+- `status` speaks English whatever the project's language, and STANDING says it is what `status` prints, which is not
+  word for word;
 - a card that names two repositories cannot close through the tool yet;
 - `./notch close` compares only a card's proofs on the disk with `HEAD`, and trusts what git stores: work outside them
   that git ignores, or a user's `clean` filter that drops a proof's term, is missing from the commit it names;

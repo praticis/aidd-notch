@@ -1,0 +1,31 @@
+[[item]]
+id = "E1"
+title = "Instalar Estante con un solo comando"
+done_when = ["en una máquina limpia, `./instalar.sh` deja a Estante respondiendo en `localhost:8080`, y otra vez no borra datos"]
+verified_by = "author"
+verified_why = "la prueba corre en una máquina del autor, que ningún job de CI tiene"
+depends_on = ["B4"]
+not_to_do = "pedir la contraseña de un administrador: Estante corre bajo la cuenta de quien lo instala"
+
+[[item]]
+id = "E2"
+title = "La primera versión publicada, `v0.1.0`"
+done_when = [
+  "la etiqueta `v0.1.0` está en el commit donde se ensayó la instalación",
+  "`CHANGELOG.md` dice lo que la versión trae y lo que todavía no trae",
+]
+verified_by = "author"
+verified_why = "la etiqueta es del autor"
+depends_on = ["E1"]
+
+[[item]]
+id = "E3"
+title = "Un aviso de atraso, por correo"
+sketch = [
+  "no se sabe si la biblioteca tiene el correo de los lectores",
+  "ni quién responde cuando un lector se queja del aviso",
+]
+first_step = "preguntar en el mostrador cuántos lectores dejaron un correo en el registro de papel"
+verified_by = "author"
+verified_why = "la respuesta depende de una charla con la biblioteca"
+depends_on = ["B4"]
