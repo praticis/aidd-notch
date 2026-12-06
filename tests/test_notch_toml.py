@@ -7,7 +7,7 @@ import shutil
 import pytest
 from conftest import EXAMPLE, ask, prove, put, swap
 
-from aidd_notch import cli, ops, repos
+from aidd_notch import cli, ops, repos, store
 from aidd_notch.labels import LABELS
 from aidd_notch.findings import say
 
@@ -230,3 +230,12 @@ def test_the_second_example_reads_only_its_folders(tmp_path, capsys):
         assert not TODAY.search(page.read_text(encoding="utf-8")), page
         for link in re.findall(r"\]\(([^)#:]+\.md)\)", page.read_text(encoding="utf-8")):
             assert (page.parent / link).resolve() in [p.resolve() for p in pages], (page, link)
+
+
+def test_a_label_is_placed_and_said_alike(project):
+    """Each finding on a label has the place `{label: key}`, and its sentence says the key as `labels.<key>`."""
+    put(project, "notch.toml", '[labels]\ndone_on = 3\ncan_start = ""\ncolour = "x"\n')
+    assert [(f.code, f.place, say(f)) for f in store.settings(project)[1]] == [
+        ("wrong-kind", {"label": "done_on"}, "notch.toml: `labels.done_on` is not of the expected kind (str)"),
+        ("text-empty", {"label": "can_start"}, "notch.toml: `labels.can_start` is empty"),
+        ("label-unknown", {"label": "colour"}, "notch.toml: labels.colour: is no label of the catalogue")]

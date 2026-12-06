@@ -93,9 +93,9 @@ def labelled(labels: dict) -> list[Finding]:
         if key not in LABELS:
             found.append(Finding("label-unknown", SETTINGS, at))
         elif not isinstance(text, str):
-            found.append(Finding("wrong-kind", SETTINGS, {"key": f"labels.{key}"}, {"kind": "str"}))
+            found.append(Finding("wrong-kind", SETTINGS, at, {"kind": "str"}))
         elif not text.strip():
-            found.append(Finding("text-empty", SETTINGS, {"key": f"labels.{key}"}))
+            found.append(Finding("text-empty", SETTINGS, at))
         elif why := refused(key, text):
             found.append(Finding(why[0], SETTINGS, at, why[1]))
     return found

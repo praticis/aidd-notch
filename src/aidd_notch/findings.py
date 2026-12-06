@@ -167,4 +167,7 @@ def say(finding: Finding) -> str:
     params = {key: JOINS.get(key, ", ").join(value) if isinstance(value, list) else value
               for key, value in finding.params.items()}
     fields = {key: value for key, value in place.items() if key != "label"}
+    if "label" in place:
+        # A model that names a key, said of a label, names it as its table does.
+        fields.setdefault("key", label)
     return CATALOGUE[finding.code][1].format(**fields, **params, where=where(finding), label=label)
