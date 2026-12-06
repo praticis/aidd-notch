@@ -352,15 +352,17 @@ BIG = "".join(f"key{n} = 1\n" for n in range(2000))
 
 def test_a_closed_stream_keeps_the_code(project, tmp_path):
     """A reader that closes its end before the first write (`check | head`), and a stream closed before the command
-    starts (`>&-`, `2>&-`, both): each command exits with its code, and nothing that is stderr's comes to stdout."""
+    starts (`>&-`, `2>&-`, both): each command exits with its code, and nothing that is stderr's comes to stdout. A
+    `watch` with no end stops when its reader goes."""
     for setup, args, code in ((None, ("check",), 0), (None, ("status",), 0), (None, ("watch", "--rounds", "2"), 0),
-                              ("roadmap/base.toml", ("check",), 1), ("roadmap/map.toml", ("check",), 1)):
+                              (None, ("watch",), 0), ("roadmap/base.toml", ("check",), 1),
+                              ("roadmap/map.toml", ("check",), 1)):
         if setup:
             (project / setup).write_text((project / setup).read_text(encoding="utf-8") + BIG, encoding="utf-8")
         read, write = os.pipe()
         os.close(read)
         done = subprocess.run([shutil.which("aidd-notch"), "--root", str(project), *args], stdout=write,
-                              stderr=subprocess.PIPE, text=True)
+                              stderr=subprocess.PIPE, text=True, timeout=20)
         os.close(write)
         assert done.returncode == code and done.stderr == "", (args, done)
     shutil.rmtree(project)
