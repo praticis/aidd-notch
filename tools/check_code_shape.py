@@ -36,9 +36,11 @@ def check_lines(root, names):
 def main():
     try:
         root = repository()
-        failed = check_lines(root, tracked(root))
+        names = tracked(root)
+        failed = check_lines(root, names)
         command = [sys.executable, "-m", "ruff", "check", "--select", "C901",
-                   "--config", "lint.mccabe.max-complexity=9", "src", "tests", "tools", "notch"]
+                   "--config", "lint.mccabe.max-complexity=9", "--isolated", "--ignore-noqa", "--no-cache",
+                   "--", *names]
         result = subprocess.run(command, cwd=root)
         return int(failed or result.returncode != 0)
     except (OSError, ValueError, subprocess.CalledProcessError) as error:

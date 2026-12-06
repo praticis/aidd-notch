@@ -158,3 +158,76 @@ def test_test_extra_pins_the_installed_ruff():
     assert "ruff==0.17.6" in project["project"]["optional-dependencies"]["test"]
     version = subprocess.run([sys.executable, "-m", "ruff", "--version"], capture_output=True, text=True, check=True)
     assert version.stdout.strip() == "ruff 0.17.6"
+
+
+@pytest.mark.parametrize("folder", ["build", ".venv"])
+def test_ruff_checks_tracked_files_in_ignored_directories(project, folder):
+    (project / ".gitignore").write_text("build/\n", encoding="utf-8")
+    path = project / "src" / folder / "complex.py"
+    path.parent.mkdir()
+    path.write_bytes(function(9))
+    git(project, "add", "-f", str(path.relative_to(project)))
+    result = gate(project)
+    assert result.returncode != 0
+    assert "C901" in result.stdout + result.stderr and "complex.py" in result.stdout + result.stderr
+
+
+def test_ruff_does_not_honor_noqa_for_complexity(project):
+    content = function(9).replace(b"def candidate(value):", b"def candidate(value):  # noqa: C901")
+    plant(project, "src/noqa.py", content)
+    result = gate(project)
+    assert result.returncode != 0 and "C901" in result.stdout + result.stderr
+
+
+@pytest.mark.parametrize(("filename", "heading"), [
+    ("ruff.toml", "[lint.per-file-ignores]"),
+    ("pyproject.toml", "[tool.ruff.lint.per-file-ignores]"),
+])
+def test_ruff_ignores_nested_per_file_configuration(project, filename, heading):
+    plant(project, "src/nested/complex.py", function(9))
+    (project / "src" / "nested" / filename).write_text(heading + '\n"*" = ["C901"]\n', encoding="utf-8")
+    result = gate(project)
+    assert result.returncode != 0 and "C901" in result.stdout + result.stderr
+
+
+def test_ruff_receives_only_the_tracked_files_after_separator(project, monkeypatch):
+    import runpy
+    from types import SimpleNamespace
+
+    plant(project, "src/code.py", b"# code\n")
+    monkeypatch.chdir(project)
+    real_run = subprocess.run
+    calls = []
+
+    def observe(command, **kwargs):
+        if command[1:3] == ["-m", "ruff"]:
+            calls.append(command)
+            return SimpleNamespace(returncode=0)
+        return real_run(command, **kwargs)
+
+    monkeypatch.setattr(subprocess, "run", observe)
+    assert runpy.run_path(str(GATE))["main"]() == 0
+    assert len(calls) == 1
+    position = calls[0].index("--")
+    assert set(calls[0][position + 1:]) == {"notch", "src/code.py"}
+
+
+def test_empty_tracked_scope_does_not_run_ruff(project, monkeypatch, capsys):
+    import runpy
+    from types import SimpleNamespace
+
+    git(project, "rm", "--cached", "notch")
+    monkeypatch.chdir(project)
+    real_run = subprocess.run
+    calls = []
+
+    def observe(command, **kwargs):
+        if command[1:3] == ["-m", "ruff"]:
+            calls.append(command)
+            return SimpleNamespace(returncode=0)
+        return real_run(command, **kwargs)
+
+    monkeypatch.setattr(subprocess, "run", observe)
+    assert runpy.run_path(str(GATE))["main"]() == 2
+    assert not calls
+    assert "notch" in capsys.readouterr().err
