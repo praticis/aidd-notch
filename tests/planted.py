@@ -276,6 +276,8 @@ CAUSES = [
      RULED),
     ("a page that cannot be read", locked_away("pages/STANDING.md"), ["page-stale"], True, RULED),
     ("cards that cannot be listed", locked_away("cards"), ["folder-unreadable"], True, SHAPED),
+    ("a notch.toml that cannot be read", lambda root: (raw("notch.toml", b'language = "en"\n')(root),
+                                                       locked_away("notch.toml")(root)), ["file-unreadable"], True, SHAPED),
     ("pages that cannot be listed", locked_away("pages/cards"),
      ["page-stale", "page-stale", "page-stale", "pages-folder-unreadable"], True, (0, 2, 0, 2, 2, 0)),
 ]
