@@ -156,7 +156,8 @@ def where(finding: Finding) -> str:
     words = [finding.file, place.get("source")] + [form.format(place[key]) for key, form in WHERE if key in place]
     if finding.kind == "page" and "key" in place:
         words.append(place["key"] + (f", {place['entry']}" if "entry" in place else ""))
-    return ": ".join(word for word in words if word)
+    # A word that is missing goes; one that is empty, an `id = ""`, keeps its place, as it always has.
+    return ": ".join(word for word in words if word is not None)
 
 
 def say(finding: Finding) -> str:

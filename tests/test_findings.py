@@ -155,6 +155,13 @@ def test_a_page_finding_names_a_place_and_its_neighbour(project, capsys, edits, 
     assert [(f.code, f.file, f.place, f.params) for f in found] == [("value-changes-around", page, place, {"other": other})]
 
 
+def test_an_empty_id_is_said_as_before(project, capsys):
+    """An item whose `id` is empty is said at its place, which is empty: the file, then nothing, then the key."""
+    swap(project, "roadmap/base.toml", 'id = "B4"', 'id = ""')
+    code, out = ask(project, capsys, "check")
+    assert code == 1 and "- roadmap/base.toml: : `id` is empty" in out.splitlines(), out
+
+
 def test_a_token_shaped_datum_breaks_no_page(project, capsys, monkeypatch):
     swap(project, "cards/B3.toml", 'proof = ["docs/readers.md"]', 'proof = ["VALUE0000ZZ"]')
     assert ask(project, capsys, "render")[0] == 0
