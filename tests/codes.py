@@ -11,7 +11,7 @@ RULE = ["two-ends", "no-end", "sketch-without-first-step", "unknown-verifier", "
         "step-changed-while-moved", "state-out-of-form", "state-without-card", "state-of-no-item", "tick-without-step",
         "tick-without-step-fits", "read-missing", "context-changed", "ticked-out-of-order", "proof-missing",
         "proof-without-term", "read-unreadable", "proof-unreadable", "label-missing", "repo-undeclared"]
-PAGE = ["page-missing", "page-stale", "page-extra", "pages-folder-unreadable", "path-link", "path-not-folder",
+PAGE = ["page-missing", "page-stale", "page-extra", "file-not-page", "pages-folder-unreadable", "path-link", "path-not-folder",
         "path-folder", "partial-in-the-way", "value-raw-html", "value-struck", "value-not-paragraph", "value-image",
         "value-link-title", "value-empty-link", "value-no-text", "value-unseen", "value-code-changed", "value-count",
         "value-changes-around", "page-differs", "page-holds-more"]
@@ -44,6 +44,7 @@ CODES = {
     "a tick out of order": ["ticked-out-of-order"], "a proof missing": ["proof-missing", "proof-without-term"],
     "a proof without its term": ["proof-without-term"],
     "a page missing": ["page-missing"], "a page edited by hand": ["page-stale"], "a page no data generates": ["page-extra"],
+    "a file that is no page": ["file-not-page"],
     "raw HTML": ["value-raw-html"], "struck text": ["value-struck"], "a heading": ["value-not-paragraph"],
     "an image": ["value-image"], "a link's title": ["value-link-title"], "a link with no text": ["value-empty-link"],
     "no text": ["value-no-text"], "an invisible character drawn": ["value-unseen"],

@@ -21,6 +21,28 @@ FORMS = {"": r"(ROADMAP|STANDING)\.md", "roadmap": r"[a-z0-9][a-z0-9_.-]*\.md",
          "cards": r"[A-Z]{1,2}[0-9]+(\.[0-9]+)*\.md"}
 
 
+def page_form(key: str, name: str) -> bool:
+    """Whether a name has the form of a page of a folder of the pages, or of its `.partial`."""
+    return re.fullmatch(f"{FORMS[key]}(\\.partial)?", name, re.IGNORECASE) is not None
+
+
+def goes(root: Path, pages: str, rel: str) -> bool:
+    """Whether `render` deletes a file of the pages' folder that the data does not generate: one of a page's form right
+    in a folder it lists, that folder found as the disk finds it, which may not tell `Cards` from `cards`."""
+    path = root / rel
+    for key in FORMS:
+        if page_form(key, path.name) and same(path.parent, root / pages / key):
+            return True
+    return False
+
+
+def same(a: Path, b: Path) -> bool:
+    try:
+        return os.path.samefile(a, b)
+    except OSError:
+        return False
+
+
 def standing(path: Path) -> str | None:
     """What stands at a path, its link not followed: none, `link`, `folder` or `file`. Under a file, or a folder that
     cannot be listed, nothing is seen: what stands there is said in its own words."""
@@ -68,8 +90,8 @@ def leftovers(rm: Roadmap, pages: list[str]) -> tuple[list[Path], list[Finding]]
     does not generate now; and each folder it cannot list, but for a file in its place, which `in_the_way` says once. A
     name that starts with a dot is never a page."""
     gone, unlisted, root = [], [], rm.root
-    for name, form in FORMS.items():
-        folder = root / rm.layout.pages / name if name else root / rm.layout.pages
+    for name in FORMS:
+        folder = root / rm.layout.pages / name
         try:
             with os.scandir(folder) as entries:
                 listed = [entry for entry in entries if not entry.name.startswith(".") and entry.is_file()]
@@ -79,6 +101,6 @@ def leftovers(rm: Roadmap, pages: list[str]) -> tuple[list[Path], list[Finding]]
             unlisted.append(Finding("pages-folder-unreadable", folder.relative_to(root).as_posix(),
                                     params={"detail": why.strerror or str(why)}))
             continue
-        gone += [Path(entry.path) for entry in listed if re.fullmatch(f"{form}(\\.partial)?", entry.name, re.IGNORECASE)
+        gone += [Path(entry.path) for entry in listed if page_form(name, entry.name)
                  and Path(entry.path).relative_to(root).as_posix() not in pages]
     return sorted(gone), unlisted

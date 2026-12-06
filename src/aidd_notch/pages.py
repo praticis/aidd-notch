@@ -9,6 +9,7 @@ from pathlib import Path
 from aidd_notch.findings import Finding
 from aidd_notch.labels import LABELS, SLOT
 from aidd_notch.model import VERIFIERS
+from aidd_notch.paths import goes
 from aidd_notch.state import by_kind, closed, next_step, progress, record, states, uncarded
 from aidd_notch.store import NOT_REGULAR, Roadmap, opened
 
@@ -242,7 +243,8 @@ def build(rm: Roadmap) -> dict[str, list]:
 
 def stale(rm: Roadmap, pages: dict[str, list]) -> list[Finding]:
     """A page that is not what the data generates now: missing, edited by hand, unreadable, left behind by a change of
-    the data, or one that no data generates; and a folder of the pages that cannot be listed."""
+    the data, or one that no data generates, which `render` deletes; a file there that is no page, which it keeps; and
+    a folder of the pages that cannot be listed."""
     found = []
     for path, parts in pages.items():
         text, why = opened(rm.root / path)
@@ -251,7 +253,8 @@ def stale(rm: Roadmap, pages: dict[str, list]) -> list[Finding]:
         elif text != markdown(parts):
             found.append(Finding("page-stale", path))
     files, unlisted = walked(rm.root, rm.layout.pages)
-    return found + [Finding("page-extra", path) for path in sorted(set(files) - set(pages))] + unlisted
+    return found + [Finding("page-extra" if goes(rm.root, rm.layout.pages, path) else "file-not-page", path)
+                    for path in sorted(set(files) - set(pages))] + unlisted
 
 
 def walked(root: Path, folder: str) -> tuple[list[str], list[Finding]]:

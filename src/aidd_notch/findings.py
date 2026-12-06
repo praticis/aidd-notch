@@ -93,6 +93,7 @@ CATALOGUE = {
     "page-stale": ("page", "{where}: STALE PAGE: it is not what the data generates (run `render`, or undo the edit made "
                            "by hand)"),
     "page-extra": ("page", "{where}: a page that no data generates"),
+    "file-not-page": ("page", "{where}: is no page: `render` keeps it"),
     "pages-folder-unreadable": ("page", "{where}: the folder cannot be listed: {detail}"),
     "path-link": ("page", "{where}: stands in the way of a write: a symbolic link, which a write does not go through"),
     "path-not-folder": ("page", "{where}: stands in the way of a write: a file where a folder should be"),

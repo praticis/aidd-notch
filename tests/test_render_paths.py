@@ -95,7 +95,30 @@ def test_render_leaves_what_is_no_page(project, capsys):
         put(project, rel, "kept\n")
     assert ask(project, capsys, "render")[0] == 0
     assert all((project / rel).read_text(encoding="utf-8") == "kept\n" for rel in planted)
-    assert [(f.code, f.file) for f in ops.check(project)[1]] == [("page-extra", "pages/notes.txt")]
+    assert [(f.code, f.file) for f in ops.check(project)[1]] == [("file-not-page", "pages/notes.txt")]
+
+
+def there(root, rel):
+    """Whether a file is at a path by its own name: on a disk that does not tell `roadmap.md` from `ROADMAP.md`, the
+    page written there would answer for the leftover it took the place of."""
+    path = root / rel
+    return path.parent.is_dir() and path.name in os.listdir(path.parent)
+
+
+def test_check_tells_what_render_deletes_from_what_it_keeps(project, capsys):
+    """Of each file in the pages' folder that the data does not generate, `check` says whether `render` deletes it, as
+    one of a page's form, or its `.partial`, right in a folder it lists, or keeps it; and `render` does just that."""
+    put(project, "notch.toml", '[paths]\npages = "site"\n')
+    goes = ["site/roadmap.md", "site/roadmap/notizen.md", "site/cards/K9.md", "site/cards/B2.md.partial"]
+    stays = ["site/handbuch.md", "site/cards/liesmich.txt", "site/bilder/logo.png", "site/roadmap/alt/base.md",
+             "site/cards/B2.toml"]
+    for rel in goes + stays:
+        put(project, rel, "by hand\n")
+    said = {f.file: f.code for f in ops.check(project)[1] if f.code in ("page-extra", "file-not-page")}
+    assert said == {**dict.fromkeys(goes, "page-extra"), **dict.fromkeys(stays, "file-not-page")}, said
+    assert ask(project, capsys, "render")[0] == 0
+    assert [rel for rel in goes + stays if there(project, rel)] == stays
+    assert sorted((f.code, f.file) for f in ops.check(project)[1]) == [("file-not-page", rel) for rel in sorted(stays)]
 
 
 def test_render_deletes_the_pages_that_left(project, capsys, monkeypatch):
@@ -185,7 +208,7 @@ def test_render_leaves_what_a_folder_given_for_the_pages_held(project, capsys, g
     before = (project / planted).read_bytes()
     assert ask(project, capsys, "render")[0] == 0 and (project / planted).read_bytes() == before
     code, out = ask(project, capsys, "check")
-    assert code == 1 and f"{planted}: a page that no data generates" in out, out
+    assert code == 1 and f"{planted}: is no page: `render` keeps it" in out, out
 
 
 @pytest.mark.parametrize("settings, link, moved", [('[paths]\npages = "site/plan"\n', "site", None),
