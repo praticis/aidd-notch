@@ -17,6 +17,8 @@ jobs:
           python-version: "3.12"
       - name: Install the package and the tests' needs
         run: pip install ".[test]"
+      - name: Check code shape
+        run: python tools/check_code_shape.py
       - name: Tests
         run: |
           pytest --junitxml=pytest-results.xml

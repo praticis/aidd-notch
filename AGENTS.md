@@ -152,9 +152,8 @@ What is known to be wrong or missing today:
 - **A pull request that changes only `state/` and `pages/`** needs no plan and no independent review, only the checks;
   one whose diff of a state file writes or rewrites a closing, or removes or rewrites a line, waits before its merge
   for the author to check what it names.
-- **Code shape:** complexity at most 9 per function, measured with Ruff 0.17.6 C901
-  (`ruff check --select C901 --config "lint.mccabe.max-complexity=9" src tests tools notch`), and at most 370 lines
-  in each file of code.
+- **Code shape:** `python tools/check_code_shape.py` checks complexity at most 9 per function with Ruff 0.17.6 C901
+  and at most 370 lines per code file, over `src tests tools notch`.
 - **Comments say only why.** No reference to a plan, a decision or a step.
 - **`.local/` is private and git-ignored.** Nothing in the repository, the roadmap or a card depends on its content, so
   any file in it can be deleted without breaking `check` or CI. Each file there has a known end, and what must last is
