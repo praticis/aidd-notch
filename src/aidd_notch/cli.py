@@ -170,17 +170,23 @@ if __name__ == "__main__":
     sys.exit(main())
 
 
-def entry(argv: list[str] | None = None) -> int:
-    """The command line as a program runs it. A stream closed before the start (`>&-`, `2>&-`) is /dev/null, so that
-    what is stderr's never falls into stdout. A failure no one foresaw exits 3: a write may have been left half done,
-    and `check` says what stands; its traceback goes to stderr. Ctrl+C and argparse's exit pass as they always did."""
+def guarded(command, *args) -> int:
+    """A command as a program runs it, the launcher's too. A stream closed before the start (`>&-`, `2>&-`) is
+    /dev/null, so that what is stderr's never falls into stdout. A failure no one foresaw exits 3: a write may have been
+    left half done, and `check` says what stands; its traceback goes to stderr. Ctrl+C and argparse's exit pass as they
+    always did."""
     for name in ("stdout", "stderr"):
         if getattr(sys, name) is None:
             setattr(sys, name, open(os.devnull, "w", encoding="utf-8"))
     try:
-        return main(argv)
+        return command(*args)
     except Exception:
         traceback.print_exc()
         print("aidd-notch: an unexpected failure stopped the command; a write may be half done: run `check`",
               file=sys.stderr)
         return 3
+
+
+def entry(argv: list[str] | None = None) -> int:
+    """The command line as the package's script, and `python -m aidd_notch` run it."""
+    return guarded(main, argv)

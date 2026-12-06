@@ -8,7 +8,7 @@ import sys
 from pathlib import Path
 
 import aidd_notch
-from conftest import EXAMPLE, git, notch
+from conftest import EXAMPLE, LAUNCHED, git, notch
 
 CHECKOUT = EXAMPLE.parents[1]
 # A `docker` that writes down what it is given, and runs the container's script in the folder it would mount at /w.
@@ -76,3 +76,16 @@ def test_the_launcher_refuses_other_paths(repo):
     (repo / "notch.toml").write_text('[paths]\ncards = "fichas"\n', encoding="utf-8")
     for args in (("close", "B1", "--again"), ("close", "B2", "--commit", "shelf@1234567"), ("step", "B2", "3")):
         assert "notch.toml" not in notch(repo, *args).stderr, args
+
+
+def test_a_failure_no_one_foresaw_in_the_launcher_exits_3(repo, tmp_path):
+    """What the launcher does before the tool, as reading a card in git or asking git, exits 3 when it fails in a way no
+    one foresaw, as the tool does: 1 would say a finding."""
+    (repo / "cards" / "Z1.toml").write_text("not = = toml\n", encoding="utf-8")
+    git(repo, "add", "-A")
+    git(repo, "commit", "-q", "-m", "a card that is no TOML")
+    (tmp_path / "no-git").mkdir()
+    for env in ({}, {"PATH": str(tmp_path / "no-git")}):
+        done = subprocess.run([sys.executable, str(repo / "notch"), "close", "Z1"], env={**LAUNCHED, **env},
+                              capture_output=True, text=True)
+        assert done.returncode == 3 and "Traceback" in done.stderr and "unexpected failure" in done.stderr, done
