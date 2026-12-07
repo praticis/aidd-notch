@@ -1,0 +1,19 @@
+# Contributing to aidd-notch
+
+The rules for people and agents alike are in [`AGENTS.md`](AGENTS.md). This page says only where to start.
+
+## What helps
+
+- **A defect:** open an issue with the command you ran, what it printed (`check --json` gives the findings as data) and
+  what you expected. A copy of an example project cut down to the case helps most.
+- **A need the format does not meet:** open an issue that names it as a capability, as the
+  [principles](AGENTS.md#principles) ask, with a case in an example project.
+- **A sentence that misleads,** in the README or in a page: an issue, or a pull request.
+
+## Before a change
+
+- How to install, run the tests and check the examples: [How to run and test](AGENTS.md#how-to-run-and-test).
+- Where each part of the code lives: [Layout](AGENTS.md#layout).
+- What a change must be, from its plan to its commits: [For contributors](AGENTS.md#for-contributors-people-or-agents).
+- How an item of this project's roadmap closes: [How an item closes](AGENTS.md#how-an-item-closes).
+- Where the work stands, and what comes next: [`pages/STANDING.md`](pages/STANDING.md).

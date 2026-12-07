@@ -4,7 +4,7 @@
 
 - **Done:** P2, P3, P5, N1, N2, N3, N4, N5, N6
 - **In progress:**
-  - [P7](cards/P7.md), 2 of 6 steps; next step: **3.** Add the contributing guide and the security policy, linking each rule they name to its section of `AGENTS.md`.
+  - [P7](cards/P7.md), 3 of 6 steps; next step: **4.** Add the issue forms and the pull request template, each linking to the sections of `AGENTS.md` it names.
 - **Can start:** N7 (without a card)
 - **Waiting:** N8 ← N7; N9 ← N8; A1 ← N9
 - **Sketches:** N11, A2, A3, A4, A5

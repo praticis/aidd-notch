@@ -254,6 +254,14 @@ it once with `git mv`.
 - What is promised: the pages are checked against cmark-gfm 2025.10.22 with GitHub's extensions and footnotes. How wide
   a line looks on a screen is best effort. GitHub's math, which cmark-gfm does not know, is not checked.
 
+## Contributing
+
+How to run the tests, and how a change comes in, are in [`CONTRIBUTING.md`](CONTRIBUTING.md).
+
+## Security
+
+To report a vulnerability, follow [`SECURITY.md`](SECURITY.md); do not open a public issue.
+
 ## License
 
 MIT, the code and the logo. See [`LICENSE`](LICENSE).
