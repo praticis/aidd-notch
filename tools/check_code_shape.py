@@ -41,6 +41,7 @@ def main():
         command = [sys.executable, "-m", "ruff", "check", "--select", "C901",
                    "--config", "lint.mccabe.max-complexity=9", "--isolated", "--ignore-noqa", "--no-cache",
                    "--", *names]
+        # One call keeps every file together; an argument list over the system limit is refused.
         result = subprocess.run(command, cwd=root)
         return int(failed or result.returncode != 0)
     except (OSError, ValueError, subprocess.CalledProcessError) as error:
