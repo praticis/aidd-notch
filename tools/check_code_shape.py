@@ -7,7 +7,7 @@ from pathlib import Path
 
 def repository():
     result = subprocess.run(["git", "rev-parse", "--show-toplevel"], capture_output=True, check=True)
-    return Path(os.fsdecode(result.stdout.rstrip(b"\n")))
+    return Path(os.fsdecode(result.stdout.removesuffix(b"\n")))
 
 
 def tracked(root):

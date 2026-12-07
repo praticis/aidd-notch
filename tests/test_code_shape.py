@@ -231,3 +231,19 @@ def test_empty_tracked_scope_does_not_run_ruff(project, monkeypatch, capsys):
     assert runpy.run_path(str(GATE))["main"]() == 2
     assert not calls
     assert "notch" in capsys.readouterr().err
+
+
+@pytest.mark.skipif(os.name == "nt", reason="Windows does not allow LF in a filename")
+def test_repository_name_ending_in_lf_is_not_confused_with_sibling(tmp_path):
+    normal = tmp_path / "repo"
+    newline = tmp_path / "repo\n"
+    for root in (normal, newline):
+        root.mkdir()
+        git(root, "init", "-q")
+        for folder in ("src", "tests", "tools"):
+            (root / folder).mkdir()
+        plant(root, "notch", b"# launcher\n")
+    plant(newline, "src/bad.py", b"# line\n" * 371)
+    result = gate(newline)
+    assert result.returncode != 0
+    assert "src/bad.py" in result.stdout + result.stderr and "371" in result.stdout + result.stderr
