@@ -26,6 +26,10 @@ def check_lines(root, names):
         if path.is_symlink() or not path.is_file():
             raise ValueError(f"{name}: tracked code is not a regular file")
         data = path.read_bytes()
+        try:
+            data.decode("utf-8")
+        except UnicodeDecodeError as error:
+            raise ValueError(f"{name}: code is not UTF-8") from error
         lines = data.count(b"\n") + bool(data and not data.endswith(b"\n"))
         if lines > 370:
             print(f"{name}: {lines} lines exceeds 370", file=sys.stderr)
@@ -42,7 +46,10 @@ def main():
                    "--config", "lint.mccabe.max-complexity=9", "--isolated", "--ignore-noqa", "--no-cache",
                    "--", *names]
         # One call keeps every file together; an argument list over the system limit is refused.
-        result = subprocess.run(command, cwd=root)
+        result = subprocess.run(command, cwd=root, stderr=subprocess.PIPE)
+        if result.stderr:
+            sys.stderr.buffer.write(result.stderr)
+            return 2
         return int(failed or result.returncode != 0)
     except (OSError, ValueError, subprocess.CalledProcessError) as error:
         print(f"code shape check failed: {error}", file=sys.stderr)

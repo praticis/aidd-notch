@@ -204,7 +204,7 @@ def test_ruff_receives_only_the_tracked_files_after_separator(project, monkeypat
     def observe(command, **kwargs):
         if command[1:3] == ["-m", "ruff"]:
             calls.append(command)
-            return SimpleNamespace(returncode=0)
+            return SimpleNamespace(returncode=0, stderr=b"")
         return real_run(command, **kwargs)
 
     monkeypatch.setattr(subprocess, "run", observe)
@@ -226,7 +226,7 @@ def test_empty_tracked_scope_does_not_run_ruff(project, monkeypatch, capsys):
     def observe(command, **kwargs):
         if command[1:3] == ["-m", "ruff"]:
             calls.append(command)
-            return SimpleNamespace(returncode=0)
+            return SimpleNamespace(returncode=0, stderr=b"")
         return real_run(command, **kwargs)
 
     monkeypatch.setattr(subprocess, "run", observe)
@@ -311,3 +311,39 @@ def test_argument_limit_refuses_with_the_system_cause(project, monkeypatch, caps
     assert runpy.run_path(str(GATE))["main"]() == 2
     assert len(calls) == 1
     assert os.strerror(errno.E2BIG) in capsys.readouterr().err
+
+
+@pytest.mark.parametrize(("encoding", "byte"), [("latin-1", b"\xe9"), ("cp1252", b"\x80")])
+def test_unreadable_python_encoding_is_refused(project, encoding, byte):
+    source = b"# coding: " + encoding.encode() + b"\n# " + byte + b"\n" + function(9)
+    compile(source, "src/encoded.py", "exec")
+    plant(project, "src/encoded.py", source)
+    result = gate(project)
+    assert result.returncode == 2
+    assert "src/encoded.py" in result.stderr
+
+
+def test_utf8_complexity_control_is_reported(project):
+    plant(project, "src/encoded.py", "# café\n".encode() + function(9))
+    result = gate(project)
+    assert result.returncode == 1 and "C901" in result.stdout + result.stderr
+
+
+def test_any_ruff_stderr_causes_refusal(project, monkeypatch, capsys):
+    import runpy
+    from types import SimpleNamespace
+
+    monkeypatch.chdir(project)
+    real_run = subprocess.run
+    calls = []
+
+    def noisy(command, **kwargs):
+        if command[1:3] == ["-m", "ruff"]:
+            calls.append(command)
+            return SimpleNamespace(returncode=0, stderr=b"unreadable source\n")
+        return real_run(command, **kwargs)
+
+    monkeypatch.setattr(subprocess, "run", noisy)
+    assert runpy.run_path(str(GATE))["main"]() == 2
+    assert len(calls) == 1
+    assert "unreadable source" in capsys.readouterr().err
