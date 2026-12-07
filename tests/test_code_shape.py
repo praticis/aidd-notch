@@ -1,5 +1,6 @@
 """The code-shape command exercised on tracked files in disposable repositories."""
 import os
+import re
 import subprocess
 import sys
 import tomllib
@@ -150,7 +151,8 @@ def test_missing_ruff_is_an_error(project, tmp_path):
 
 def test_ci_runs_gate():
     workflow = (ROOT / ".github/workflows/ci.yml").read_text(encoding="utf-8")
-    assert "run: python tools/check_code_shape.py" in {line.strip() for line in workflow.splitlines()}
+    assert "      - name: Check code shape\n        run: python tools/check_code_shape.py\n" in workflow
+    assert not re.search(r"(?m)^\s*(?:-\s*)?(?:if|continue-on-error)\s*:", workflow)
 
 
 def test_test_extra_pins_the_installed_ruff():
@@ -247,3 +249,25 @@ def test_repository_name_ending_in_lf_is_not_confused_with_sibling(tmp_path):
     result = gate(newline)
     assert result.returncode != 0
     assert "src/bad.py" in result.stdout + result.stderr and "371" in result.stdout + result.stderr
+
+
+@pytest.mark.parametrize("change", ["job-if", "step-if", "continue", "renamed"])
+def test_ci_guard_rejects_disabled_or_changed_gate(monkeypatch, change):
+    workflow = ROOT / ".github/workflows/ci.yml"
+    original = workflow.read_text(encoding="utf-8")
+    step = "      - name: Check code shape\n"
+    assert original.count(step) == 1
+    changes = {
+        "job-if": original.replace("    runs-on: ubuntu-latest\n", "    runs-on: ubuntu-latest\n    if: false\n"),
+        "step-if": original.replace(step, step + "        if: false\n"),
+        "continue": original.replace(step, step + "        continue-on-error: true\n"),
+        "renamed": original.replace(step, "      - name: Other check\n"),
+    }
+    read_text = Path.read_text
+
+    def read(path, *args, **kwargs):
+        return changes[change] if path == workflow else read_text(path, *args, **kwargs)
+
+    monkeypatch.setattr(Path, "read_text", read)
+    with pytest.raises(AssertionError):
+        test_ci_runs_gate()
