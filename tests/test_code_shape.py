@@ -44,7 +44,7 @@ def function(decisions):
             + "    return value\n").encode()
 
 
-@pytest.mark.parametrize("name", ["src/sample.py", "notch"])
+@pytest.mark.parametrize("name", ["src/sample.py", "tests/sample.py", "tools/sample.py", "notch"])
 def test_C901_accepts_nine_and_rejects_ten_including_launcher(project, name):
     plant(project, name, function(8))
     result = gate(project)
