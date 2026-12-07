@@ -144,7 +144,7 @@ def test_missing_ruff_is_an_error(project, tmp_path):
     venv.create(env, with_pip=False)
     python = env / ("Scripts/python.exe" if os.name == "nt" else "bin/python")
     result = gate(project, python=python)
-    assert result.returncode != 0 and "ruff" in (result.stdout + result.stderr).lower()
+    assert result.returncode != 0 and "No module named ruff" in result.stderr
     assert "Traceback" not in result.stderr
 
 
