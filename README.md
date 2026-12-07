@@ -1,7 +1,15 @@
-# aidd-notch
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset=".github/assets/logo/signature-dark.svg">
+    <img src=".github/assets/logo/signature-light.svg" alt="aidd-notch logo: a woodpecker head with a notched red crest and a red beak" height="100">
+  </picture>
+  <br>
+  <a href="https://github.com/praticis/aidd-notch/actions/workflows/ci.yml"><img src="https://github.com/praticis/aidd-notch/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI status of the main branch"></a>
+</p>
 
-A project's plan as data. The items of a roadmap, the execution card of each item and the state of the work live in
-TOML files; the Markdown pages a person reads are generated from them; and one command says where the work stands.
+**aidd-notch keeps a project's plan as data.** The items of a roadmap, the execution card of each item and the state of
+the work live in TOML files; the Markdown pages a person reads are generated from them; and one command says where the
+work stands.
 
 It exists for work done across many sessions, by people and by AI agents: the order of the work, the state of each item
 and the next step have to be in the repository, where whoever arrives reads them and goes on.
@@ -9,6 +17,47 @@ and the next step have to be in the repository, where whoever arrives reads them
 **Status: early.** There is no release yet, and the formats may still change. This project keeps its own roadmap with
 the tool, at the repository's root: [`pages/STANDING.md`](pages/STANDING.md) says what is done, where the work stands
 and what comes next.
+
+## What it looks like
+
+An item of a roadmap, from the made-up project in `examples/shelf`: what to do, and when it is done.
+
+```toml
+# examples/shelf/roadmap/delivery.toml
+[[item]]
+id = "E2"
+title = "The first published version, `v0.1.0`"
+done_when = [
+  "the tag `v0.1.0` is on the commit the install was rehearsed on",
+  "`CHANGELOG.md` says what the version brings and what it does not bring yet",
+]
+verified_by = "author"
+verified_why = "the tag is the author's"
+depends_on = ["E1"]
+```
+
+A step of another item's execution card: what to do, the file it leaves, and a term that file must hold.
+
+```toml
+# examples/shelf/cards/B3.toml
+[[step]]
+do = "Ask the author which document identifies a reader, and write the answer down."
+proof = ["docs/readers.md"]
+proof_has = ["Accepted document"]
+```
+
+And where the work stands:
+
+```console
+$ aidd-notch --root examples/shelf status
+Done: B1
+In progress:
+  B2 (2 of 4 steps); next step: 3. Withdraw a book without erasing its history.
+Can start: B3 (has a card)
+Waiting: B4 ← B2, B3; E1 ← B4; E2 ← E1
+Sketches (no `done_when`): B5, E3
+No card: B4, E1, E2
+```
 
 ## The pieces
 
@@ -207,4 +256,4 @@ it once with `git mv`.
 
 ## License
 
-MIT. See `LICENSE`.
+MIT, the code and the logo. See [`LICENSE`](LICENSE).

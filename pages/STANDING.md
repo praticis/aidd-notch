@@ -4,7 +4,7 @@
 
 - **Done:** P2, P3, P5, N1, N2, N3, N4, N5, N6
 - **In progress:**
-  - [P7](cards/P7.md), 1 of 6 steps; next step: **2.** Add the logo and open the README with it, the CI badge and the shelf example; keep each line of the reference.
+  - [P7](cards/P7.md), 2 of 6 steps; next step: **3.** Add the contributing guide and the security policy, linking each rule they name to its section of `AGENTS.md`.
 - **Can start:** N7 (without a card)
 - **Waiting:** N8 ← N7; N9 ← N8; A1 ← N9
 - **Sketches:** N11, A2, A3, A4, A5
