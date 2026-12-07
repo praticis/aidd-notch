@@ -4,7 +4,7 @@
 
 - **Done:** P2, P3, P5, N1, N2, N3, N4, N5, N6
 - **In progress:**
-  - [P7](cards/P7.md), 3 of 6 steps; next step: **4.** Add the issue forms and the pull request template, each linking to the sections of `AGENTS.md` it names.
+  - [P7](cards/P7.md), 4 of 6 steps; next step: **5.** Mark this project's own generated pages for GitHub's diffs, in a `.gitattributes` of one line.
 - **Can start:** N7 (without a card)
 - **Waiting:** N8 ← N7; N9 ← N8; A1 ← N9
 - **Sketches:** N11, A2, A3, A4, A5
