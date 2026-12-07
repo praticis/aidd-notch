@@ -39,3 +39,13 @@
   - **Verified by:** anyone
   - **Depends on:** P3
   - **State:** done on 2026-12-07 ([card](../cards/P5.md))
+- [ ] P7 The repository's front door
+  - **Done when:**
+    1. the README opens with the logo in each theme, the CI badge and the shelf example, and keeps every line of its reference
+    2. a test holds the README's example and commands to what the tool prints, and each local link, image and anchor to the tree
+    3. the contributing guide, the security policy, the issue forms and the pull request template send to `AGENTS.md` by links that each resolve to a heading
+    4. `.gitattributes` holds one line, which marks this project's own `pages/` as generated
+  - **Verified by:** the author (GitHub's private vulnerability reporting, which the policy names, and the logo in each theme are seen only in the author's settings and browser)
+  - **Depends on:** P5
+  - **Not to do:** write the contract in `docs/`, which is N8's, or change `pyproject.toml`, the tool's code or the format
+  - **State:** can start ([card](../cards/P7.md))

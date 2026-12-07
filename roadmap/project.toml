@@ -45,3 +45,17 @@ done_when = [
 ]
 verified_by = "anyone"
 depends_on = ["P3"]
+
+[[item]]
+id = "P7"
+title = "The repository's front door"
+done_when = [
+  "the README opens with the logo in each theme, the CI badge and the shelf example, and keeps every line of its reference",
+  "a test holds the README's example and commands to what the tool prints, and each local link, image and anchor to the tree",
+  "the contributing guide, the security policy, the issue forms and the pull request template send to `AGENTS.md` by links that each resolve to a heading",
+  "`.gitattributes` holds one line, which marks this project's own `pages/` as generated",
+]
+verified_by = "author"
+verified_why = "GitHub's private vulnerability reporting, which the policy names, and the logo in each theme are seen only in the author's settings and browser"
+depends_on = ["P5"]
+not_to_do = "write the contract in `docs/`, which is N8's, or change `pyproject.toml`, the tool's code or the format"
