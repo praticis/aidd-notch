@@ -33,3 +33,15 @@ verified_why = "the ruleset is in the repository's settings, which are the autho
 depends_on = ["P2", "N4"]
 output = "`notch`, its tests, `AGENTS.md` and the README"
 not_to_do = "change `src/`, the format or the CI: the flow changes in the launcher, its tests and the docs"
+
+[[item]]
+id = "P5"
+title = "CI checks the shape of the code"
+done_when = [
+  "CI rejects a function with complexity 10, with Ruff 0.17.6 C901 and a limit of 9",
+  "CI rejects a tracked Python file in src, tests or tools, or the `notch` launcher, above 370 lines",
+  "tests plant each violation and confirm that the CI check fails for it",
+  "CI accepts functions and files at their limits and the current code",
+]
+verified_by = "anyone"
+depends_on = ["P3"]

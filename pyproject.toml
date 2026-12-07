@@ -13,7 +13,7 @@ license-files = ["LICENSE"]
 dependencies = ["cmarkgfm==2025.10.22"]
 
 [project.optional-dependencies]
-test = ["pytest>=8"]
+test = ["pytest>=8", "ruff==0.17.6"]
 
 [project.scripts]
 aidd-notch = "aidd_notch.cli:entry"

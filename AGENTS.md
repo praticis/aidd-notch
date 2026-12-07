@@ -43,8 +43,8 @@ two clients differ on purpose, one written in English and one in another languag
 | `roadmap/`, `cards/`, `state/`, `pages/` | this project's own roadmap, kept by the tool: its items, their cards, their state, and the pages generated from them |
 | `notch` | runs this checkout's tool with nothing installed, and fills in who ticked a step and which commit a closing names |
 | `tests/` | the example through the command line, one mistake at a time; the guarded writes; this roadmap, which never names the private folder; the launcher |
-| `tools/` | scripts for checking CI results and calibrating the renderer's memory |
-| `.github/workflows/ci.yml` | installs the package, runs the tests against the installed copy, checks the example and this roadmap |
+| `tools/` | scripts for checking code shape and CI results, and calibrating the renderer's memory |
+| `.github/workflows/ci.yml` | installs the package, checks code shape, runs the tests against the installed copy, checks the examples and this roadmap |
 
 ## How to run and test
 
@@ -152,9 +152,8 @@ What is known to be wrong or missing today:
 - **A pull request that changes only `state/` and `pages/`** needs no plan and no independent review, only the checks;
   one whose diff of a state file writes or rewrites a closing, or removes or rewrites a line, waits before its merge
   for the author to check what it names.
-- **Code shape:** complexity at most 9 per function, measured with Ruff 0.17.6 C901
-  (`ruff check --select C901 --config "lint.mccabe.max-complexity=9" src tests tools notch`), and at most 370 lines
-  in each file of code.
+- **Code shape:** `python tools/check_code_shape.py` checks UTF-8 code, complexity at most 9 per function with
+  Ruff 0.17.6 C901 and at most 370 lines per code file, over `src tests tools notch`.
 - **Comments say only why.** No reference to a plan, a decision or a step.
 - **`.local/` is private and git-ignored.** Nothing in the repository, the roadmap or a card depends on its content, so
   any file in it can be deleted without breaking `check` or CI. Each file there has a known end, and what must last is

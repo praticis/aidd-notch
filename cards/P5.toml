@@ -1,0 +1,32 @@
+item = "P5"
+item_mark = "4cd4d489"
+executes = "one agent after the author approves the plan"
+repos = ["aidd-notch"]
+ordered = true
+do_not = [
+  "Do not raise either limit or skip a failing file.",
+  "Do not change the Ruff version without changing the pin and its tests.",
+  "Do not count generated pages or project data as code.",
+  "Do not weaken existing CI tests or checks.",
+]
+stop_if = [
+  "A planted violation passes the command the CI runs.",
+  "A valid boundary case fails the command.",
+  "The current code exceeds a limit before the change.",
+  "A missing tool, unreadable file or Git failure is reported as success.",
+]
+
+[[step]]
+do = "Pin the code-shape gate's passing and failing cases before implementing it."
+proof = ["tests/test_code_shape.py"]
+proof_has = ["C901", "370", "371"]
+
+[[step]]
+do = "Implement the gate and pin Ruff in the test dependencies."
+proof = ["tools/check_code_shape.py", "pyproject.toml", "tests/test_code_shape.py"]
+proof_has = ["0.17.6", "check_code_shape"]
+
+[[step]]
+do = "Run the gate in CI and verify the existing checks."
+proof = [".github/workflows/ci.yml", "tests/test_code_shape.py"]
+proof_has = ["check_code_shape.py"]
