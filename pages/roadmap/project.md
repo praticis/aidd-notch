@@ -30,7 +30,7 @@
   - **Output:** `notch`, its tests, `AGENTS.md` and the README
   - **Not to do:** change `src/`, the format or the CI: the flow changes in the launcher, its tests and the docs
   - **State:** done on 2026-12-04 ([card](../cards/P3.md))
-- [ ] P5 CI checks the shape of the code
+- [x] P5 CI checks the shape of the code
   - **Done when:**
     1. CI rejects a function with complexity 10, with Ruff 0.17.6 C901 and a limit of 9
     2. CI rejects a tracked Python file in src, tests or tools, or the `notch` launcher, above 370 lines
@@ -38,4 +38,4 @@
     4. CI accepts functions and files at their limits and the current code
   - **Verified by:** anyone
   - **Depends on:** P3
-  - **State:** in progress, 3 of 3 steps ([card](../cards/P5.md))
+  - **State:** done on 2026-12-07 ([card](../cards/P5.md))
