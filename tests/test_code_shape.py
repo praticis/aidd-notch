@@ -271,3 +271,23 @@ def test_ci_guard_rejects_disabled_or_changed_gate(monkeypatch, change):
     monkeypatch.setattr(Path, "read_text", read)
     with pytest.raises(AssertionError):
         test_ci_runs_gate()
+
+
+def test_gate_does_not_write_a_ruff_cache(project):
+    result = gate(project)
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert not (project / ".ruff_cache").exists()
+
+
+@pytest.mark.skipif(os.name == "nt", reason="byte names require a POSIX filesystem")
+def test_non_utf8_tracked_name_is_checked(project):
+    name = os.fsdecode(b"src/raw\xff.py")
+    try:
+        plant(project, name, b"# valid\n")
+    except OSError:
+        pytest.skip("this filesystem does not accept non-UTF-8 names")
+    result = gate(project)
+    assert result.returncode == 0, result.stdout + result.stderr
+    plant(project, name, function(9))
+    result = gate(project)
+    assert result.returncode != 0 and "C901" in result.stdout + result.stderr
