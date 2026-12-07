@@ -53,6 +53,8 @@ def main():
         return int(failed or result.returncode != 0)
     except (OSError, ValueError, subprocess.CalledProcessError) as error:
         print(f"code shape check failed: {error}", file=sys.stderr)
+        if isinstance(error, subprocess.CalledProcessError) and error.stderr:
+            print(os.fsdecode(error.stderr).rstrip(), file=sys.stderr)
         return 2
 
 

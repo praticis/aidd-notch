@@ -347,3 +347,12 @@ def test_any_ruff_stderr_causes_refusal(project, monkeypatch, capsys):
     assert runpy.run_path(str(GATE))["main"]() == 2
     assert len(calls) == 1
     assert "unreadable source" in capsys.readouterr().err
+
+
+def test_corrupt_git_index_reports_git_cause(project, monkeypatch):
+    monkeypatch.setenv("LC_ALL", "C")
+    (project / ".git" / "index").write_bytes(b"x")
+    result = gate(project)
+    assert result.returncode == 2
+    assert "index file smaller than expected" in result.stderr
+    assert "Traceback" not in result.stderr
