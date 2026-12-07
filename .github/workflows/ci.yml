@@ -1,5 +1,5 @@
-# The package is installed, so the tests run against what a client installs and not against the checkout's folder; then
-# the example and this project's own roadmap are checked through the installed command, as a client checks its own.
+# The package is installed, so the tests run against what a client installs and not against the checkout's folder; the
+# job also checks code shape, then checks the examples and this roadmap through the installed command.
 name: ci
 
 on:

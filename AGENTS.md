@@ -43,8 +43,8 @@ two clients differ on purpose, one written in English and one in another languag
 | `roadmap/`, `cards/`, `state/`, `pages/` | this project's own roadmap, kept by the tool: its items, their cards, their state, and the pages generated from them |
 | `notch` | runs this checkout's tool with nothing installed, and fills in who ticked a step and which commit a closing names |
 | `tests/` | the example through the command line, one mistake at a time; the guarded writes; this roadmap, which never names the private folder; the launcher |
-| `tools/` | scripts for checking CI results and calibrating the renderer's memory |
-| `.github/workflows/ci.yml` | installs the package, runs the tests against the installed copy, checks the example and this roadmap |
+| `tools/` | scripts for checking code shape and CI results, and calibrating the renderer's memory |
+| `.github/workflows/ci.yml` | installs the package, checks code shape, runs the tests against the installed copy, checks the examples and this roadmap |
 
 ## How to run and test
 
