@@ -48,4 +48,4 @@
   - **Verified by:** the author (GitHub's private vulnerability reporting, which the policy names, and the logo in each theme are seen only in the author's settings and browser)
   - **Depends on:** P5
   - **Not to do:** write the contract in `docs/`, which is N8's, or change `pyproject.toml`, the tool's code or the format
-  - **State:** in progress, 5 of 6 steps ([card](../cards/P7.md))
+  - **State:** in progress, 6 of 6 steps ([card](../cards/P7.md))

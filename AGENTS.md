@@ -38,13 +38,17 @@ two clients differ on purpose, one written in English and one in another languag
 
 | Path | What it holds |
 |---|---|
+| `README.md`, `CONTRIBUTING.md`, `SECURITY.md` | what the tool is and how it is used; where to start a contribution; how to report a vulnerability |
 | `src/aidd_notch/` | the package: `model` (the shape of the data), `store` (reading TOML and `notch.toml`, writing the state, the lock), `findings` (a finding as data, and its sentence), `labels` (the words of the pages, and their form), `marks`, `rules`, `state`, `repos` (what is asked of git), `pages` (the generator), `paths` (what stands in a write's way), `render` and `page_check` (the page against GitHub's renderer), `ops` (what can be asked), `cli` |
 | `examples/shelf/`, `examples/estante/` | made-up projects, the second in Spanish with its own folders and labels, with the pages `render` generates from them |
 | `roadmap/`, `cards/`, `state/`, `pages/` | this project's own roadmap, kept by the tool: its items, their cards, their state, and the pages generated from them |
 | `notch` | runs this checkout's tool with nothing installed, and fills in who ticked a step and which commit a closing names |
-| `tests/` | the example through the command line, one mistake at a time; the guarded writes; this roadmap, which never names the private folder; the launcher |
+| `tests/` | the example through the command line, one mistake at a time; the guarded writes; this roadmap, which never names the private folder; the launcher; the front door's links and the example it shows (`test_front_door`) |
 | `tools/` | scripts for checking code shape and CI results, and calibrating the renderer's memory |
 | `.github/workflows/ci.yml` | installs the package, checks code shape, runs the tests against the installed copy, checks the examples and this roadmap |
+| `.github/ISSUE_TEMPLATE/`, `.github/pull_request_template.md` | the issue forms, for a defect and for a capability, and the pull request template |
+| `.github/assets/logo/` | the logo, for a light theme and for a dark one |
+| `.gitattributes` | this project's `pages/` marked as generated, for GitHub's diffs |
 
 ## How to run and test
 
