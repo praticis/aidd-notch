@@ -204,7 +204,8 @@ def row_stderr(data):
 
 
 def above_with_exit_0(data):
-    data["rss"]["intact/page"][0]["bytes"] = LIMIT + 1
+    row = data["rss"]["intact/page"][0]
+    row["bytes"], row["stderr"] = LIMIT + 1, "current RSS growth exceeded bound"
 
 
 def margin_not_over_spread(data):
@@ -217,8 +218,20 @@ def margin_equals_spread(data):
     rows[0]["bytes"] = 2 * low - LIMIT
 
 
-def pairs_19(data):
+def observed_at_the_bound(data):
+    data["rss"]["omit-parser/page"][0]["bytes"] = LIMIT
+
+
+def base_19(data):
     data["timings"]["shelf"]["base"].pop()
+
+
+def current_19(data):
+    data["timings"]["shelf"]["current"].pop()
+
+
+def base_21(data):
+    data["timings"]["shelf"]["base"].append(data["timings"]["shelf"]["base"][0])
 
 
 TAMPERED = {bound: "unexpected RSS bound or renderer hash", installed: "unexpected RSS bound or renderer hash",
@@ -226,7 +239,9 @@ TAMPERED = {bound: "unexpected RSS bound or renderer hash", installed: "unexpect
             same_pids: "five distinct readings", sample_repeated: "five distinct readings",
             row_load: "workload or renderer hash mismatch", row_hash: "workload or renderer hash mismatch",
             row_stderr: "unexpected child result", above_with_exit_0: "unexpected child result",
-            margin_not_over_spread: "RSS margin", margin_equals_spread: "RSS margin", pairs_19: "expected 20 pairs"}
+            margin_not_over_spread: "RSS margin", margin_equals_spread: "RSS margin",
+            observed_at_the_bound: "report differs from the recorded data", base_19: "expected 20 pairs",
+            current_19: "expected 20 pairs", base_21: "expected 20 pairs"}
 
 
 @pytest.mark.parametrize("change", TAMPERED)
