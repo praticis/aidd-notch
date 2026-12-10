@@ -28,8 +28,9 @@ RENDER = "src/aidd_notch/render.py"
 RECORDED = [RENDER, "pyproject.toml", "tests/render_rss.py", "tests/test_render_memory.py",
             str(FIXTURE.relative_to(ROOT)), "tools/calibrate_renderer.py"]
 COMPARED = [RENDER, "tests/render_rss.py", "tests/test_render_memory.py", str(FIXTURE.relative_to(ROOT))]
-NAME = re.compile(r"[A-Za-z0-9._-]*")
-PIN = re.compile(r"[A-Za-z0-9._-]+\s*==\s*([0-9][0-9A-Za-z.!+]*)")
+# The spaces and tabs a requirement may have around its parts, as pip reads it.
+NAME = re.compile(r"[ \t]*([A-Za-z0-9._-]*)")
+PIN = re.compile(r"[ \t]*[A-Za-z0-9._-]+[ \t]*==[ \t]*([0-9][0-9A-Za-z.!+]*)[ \t]*")
 MUTATIONS = {"intact": None, "omit-tree": "free_tree(address(root))",
              "omit-html": "free_html(address(buffer))", "omit-parser": "native.cmark_parser_free(parser)"}
 # None denotes an observation for which either side of the bound is valid.
@@ -53,7 +54,7 @@ def pinned():
     texts = project.get("dependencies", []) if isinstance(project, dict) else None
     if not isinstance(texts, list) or not all(isinstance(text, str) for text in texts):
         raise ValueError(f"{shape}: [project] dependencies is not a list of texts")
-    found = [text for text in texts if re.sub(r"[-_.]+", "-", NAME.match(text)[0]).lower() == "cmarkgfm"]
+    found = [text for text in texts if re.sub(r"[-_.]+", "-", NAME.match(text)[1]).lower() == "cmarkgfm"]
     exact = PIN.fullmatch(found[0]) if len(found) == 1 else None
     if not exact:
         raise ValueError(f"{shape}: {found or 'none'}")
