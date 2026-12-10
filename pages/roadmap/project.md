@@ -39,3 +39,15 @@
   - **Verified by:** anyone
   - **Depends on:** P3
   - **State:** done on 2026-12-07 ([card](../cards/P5.md))
+- [ ] P8 The calibration's verifier holds what the measure depends on
+  - **Done when:**
+    1. CI runs `python tools/calibrate_renderer.py --verify tests/evidence` last, it exits 0 with `tests/evidence/` unchanged, a test runs it with nothing installed
+    2. a test changes `pyproject.toml` outside the `cmarkgfm` pin, or the tool, and the verifier still exits 0
+    3. a test changes the pin, removes it, makes it a range or writes it twice, and the verifier exits 1 for each, naming the pin
+    4. a test changes each of the four compared files, and each recorded measurement, and the verifier exits 1 for each
+    5. `AGENTS.md` says what the verifier checks and what it leaves out, and that a change to what it checks fails it until a new measurement
+  - **Verified by:** anyone
+  - **Depends on:** N6
+  - **Output:** `tools/calibrate_renderer.py`, `tests/test_calibration.py`, a step of `ci.yml` and `AGENTS.md`
+  - **Not to do:** measure again, or change the evidence, the bound, the renderer or its pin
+  - **State:** can start ([card](../cards/P8.md))
