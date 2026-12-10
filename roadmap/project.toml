@@ -60,3 +60,15 @@ verified_by = "anyone"
 depends_on = ["N6"]
 output = "`tools/calibrate_renderer.py`, `tests/test_calibration.py`, a step of `ci.yml` and `AGENTS.md`"
 not_to_do = "measure again, or change the evidence, the bound, the renderer or its pin"
+
+[[item]]
+id = "P9"
+title = "The calibration can be measured again"
+sketch = [
+  "missing how the measure checks the baseline's `examples/shelf`, which today's `check` refuses",
+  "missing what the check duration compares across a format change, or whether it goes",
+  "missing where the measure runs with the history that a shallow clone lacks",
+]
+first_step = "list what the measure runs on the baseline commit and what today's tool refuses there"
+verified_by = "anyone"
+depends_on = ["P8"]

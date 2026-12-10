@@ -51,3 +51,12 @@
   - **Output:** `tools/calibrate_renderer.py`, `tests/test_calibration.py`, a step of `ci.yml` and `AGENTS.md`
   - **Not to do:** measure again, or change the evidence, the bound, the renderer or its pin
   - **State:** can start ([card](../cards/P8.md))
+- [ ] P9 The calibration can be measured again
+  - **Sketch:**
+    - missing how the measure checks the baseline's `examples/shelf`, which today's `check` refuses
+    - missing what the check duration compares across a format change, or whether it goes
+    - missing where the measure runs with the history that a shallow clone lacks
+  - **First step:** list what the measure runs on the baseline commit and what today's tool refuses there
+  - **Verified by:** anyone
+  - **Depends on:** P8
+  - **State:** a sketch: it has no end yet
