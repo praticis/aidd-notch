@@ -4,6 +4,7 @@ import hashlib
 import json
 import os
 import platform
+import re
 import shutil
 import statistics
 import subprocess
@@ -11,6 +12,7 @@ import sys
 import tarfile
 import tempfile
 import time
+import tomllib
 from importlib.metadata import version
 from pathlib import Path
 
@@ -20,8 +22,14 @@ from render_rss import FIXTURE, LIMIT
 
 BASE = "98ba21cdf3cb3ae4e43bd6a12a4efd7c98abba91"
 RENDER = "src/aidd_notch/render.py"
-INPUTS = [RENDER, "pyproject.toml", "tests/render_rss.py", "tests/test_render_memory.py",
-          str(FIXTURE.relative_to(ROOT)), "tools/calibrate_renderer.py"]
+# A measurement records the hash of each file it depends on, and of the tool that measured. The verifier holds against
+# this tree the renderer, the memory probe, its fixture and the memory test, and pyproject.toml's cmarkgfm pin: the rest
+# of that file and the tool change for reasons that do not touch what was measured.
+RECORDED = [RENDER, "pyproject.toml", "tests/render_rss.py", "tests/test_render_memory.py",
+            str(FIXTURE.relative_to(ROOT)), "tools/calibrate_renderer.py"]
+COMPARED = [RENDER, "tests/render_rss.py", "tests/test_render_memory.py", str(FIXTURE.relative_to(ROOT))]
+NAME = re.compile(r"[A-Za-z0-9._-]*")
+PIN = re.compile(r"[A-Za-z0-9._-]+\s*==\s*([0-9][0-9A-Za-z.!+]*)")
 MUTATIONS = {"intact": None, "omit-tree": "free_tree(address(root))",
              "omit-html": "free_html(address(buffer))", "omit-parser": "native.cmark_parser_free(parser)"}
 # None denotes an observation for which either side of the bound is valid.
@@ -31,6 +39,25 @@ EXPECTED = {("intact", "page"): False, ("intact", "empty"): False, ("omit-tree",
 
 def digest(file):
     return hashlib.sha256(file.read_bytes()).hexdigest()
+
+
+def pinned():
+    """The one exact cmarkgfm version in [project] dependencies, with its name normalized as pip does.
+
+    An extra is not read: pip intersects its specifiers with this one, so it cannot loosen the pin."""
+    shape = "pyproject.toml must pin cmarkgfm once in [project] dependencies, as cmarkgfm==<version>"
+    try:
+        project = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8")).get("project")
+    except tomllib.TOMLDecodeError as error:
+        raise ValueError(f"{shape}: {error}") from error
+    texts = project.get("dependencies", []) if isinstance(project, dict) else None
+    if not isinstance(texts, list) or not all(isinstance(text, str) for text in texts):
+        raise ValueError(f"{shape}: [project] dependencies is not a list of texts")
+    found = [text for text in texts if re.sub(r"[-_.]+", "-", NAME.match(text)[0]).lower() == "cmarkgfm"]
+    exact = PIN.fullmatch(found[0]) if len(found) == 1 else None
+    if not exact:
+        raise ValueError(f"{shape}: {found or 'none'}")
+    return exact[1]
 
 
 def git(*args):
@@ -115,7 +142,7 @@ def metadata():
     return {"commit": git("rev-parse", "HEAD"), "head": os.environ.get("PR_HEAD_SHA"),
             "run": os.environ.get("GITHUB_RUN_ID"), "attempt": os.environ.get("GITHUB_RUN_ATTEMPT"),
             "runner": platform.platform(), "python": platform.python_version(), "cmarkgfm": version("cmarkgfm"),
-            "baseline": BASE, "bound": LIMIT, "inputs": {name: digest(ROOT / name) for name in INPUTS},
+            "baseline": BASE, "bound": LIMIT, "inputs": {name: digest(ROOT / name) for name in RECORDED},
             "rss": {}, "installed": {}, "timings": {}}
 
 
@@ -189,20 +216,36 @@ def report(data):
     return ("\n".join(lines) + "\n").encode("utf-8")
 
 
+def verify(raw, summary):
+    data = json.loads(raw.read_bytes())
+    inputs = data["inputs"]
+    if not isinstance(inputs, dict) or sorted(inputs) != sorted(RECORDED):
+        raise ValueError(f"the recorded inputs are not {', '.join(RECORDED)}")
+    changed = [name for name in COMPARED if inputs[name] != digest(ROOT / name)]
+    if changed:
+        raise ValueError(f"calibration inputs differ from this tree: {', '.join(changed)}; run the calibration again")
+    pin = pinned()
+    if pin != data["cmarkgfm"]:
+        raise ValueError(f"pyproject.toml pins cmarkgfm {pin}, and the calibration measured {data['cmarkgfm']}; "
+                         "run the calibration again")
+    if summary.read_bytes() != report(data):
+        raise ValueError("report differs from the recorded data")
+
+
 def run():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("directory", type=Path)
-    parser.add_argument("--verify", action="store_true", help="verify recorded inputs, ranges and report offline")
+    parser.add_argument("--verify", action="store_true",
+                        help="verify the recorded inputs, the cmarkgfm pin, ranges and report offline")
     args = parser.parse_args()
     raw = args.directory / "renderer-memory.json"
     summary = args.directory / "renderer-memory.md"
     if args.verify:
-        data = json.loads(raw.read_bytes())
-        if data["inputs"] != {name: digest(ROOT / name) for name in INPUTS}:
-            raise ValueError("calibration inputs differ from this tree")
-        if summary.read_bytes() != report(data):
-            raise ValueError("report differs from the recorded data")
+        verify(raw, summary)
     else:
+        pin, installed_version = pinned(), version("cmarkgfm")
+        if installed_version != pin:
+            raise ValueError(f"the installed cmarkgfm {installed_version} is not the pinned {pin}")
         args.directory.mkdir(parents=True, exist_ok=True)
         if raw.exists() or summary.exists():
             raise ValueError("choose an empty output directory for the new run")

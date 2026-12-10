@@ -50,7 +50,7 @@
   - **Depends on:** N6
   - **Output:** `tools/calibrate_renderer.py`, `tests/test_calibration.py`, a step of `ci.yml` and `AGENTS.md`
   - **Not to do:** measure again, or change the evidence, the bound, the renderer or its pin
-  - **State:** in progress, 1 of 3 steps ([card](../cards/P8.md))
+  - **State:** in progress, 2 of 3 steps ([card](../cards/P8.md))
 - [ ] P9 The calibration can be measured again
   - **Sketch:**
     - missing how the measure checks the baseline's `examples/shelf`, which today's `check` refuses
