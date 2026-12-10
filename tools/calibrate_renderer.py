@@ -43,7 +43,7 @@ def digest(file):
 
 
 def pinned():
-    """The one exact cmarkgfm version in [project] dependencies, with its name normalized as pip does.
+    """The one exact cmarkgfm version in [project] dependencies, its name in any case, as pip compares it.
 
     An extra is not read: pip intersects its specifiers with this one, so it cannot loosen the pin."""
     shape = "pyproject.toml must pin cmarkgfm once in [project] dependencies, as cmarkgfm==<version>"
@@ -54,7 +54,7 @@ def pinned():
     texts = project.get("dependencies", []) if isinstance(project, dict) else None
     if not isinstance(texts, list) or not all(isinstance(text, str) for text in texts):
         raise ValueError(f"{shape}: [project] dependencies is not a list of texts")
-    found = [text for text in texts if re.sub(r"[-_.]+", "-", NAME.match(text)[1]).lower() == "cmarkgfm"]
+    found = [text for text in texts if NAME.match(text)[1].lower() == "cmarkgfm"]
     exact = PIN.fullmatch(found[0]) if len(found) == 1 else None
     if not exact:
         raise ValueError(f"{shape}: {found or 'none'}")
