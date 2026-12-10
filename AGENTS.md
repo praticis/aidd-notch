@@ -44,7 +44,7 @@ two clients differ on purpose, one written in English and one in another languag
 | `notch` | runs this checkout's tool with nothing installed, and fills in who ticked a step and which commit a closing names |
 | `tests/` | the example through the command line, one mistake at a time; the guarded writes; this roadmap, which never names the private folder; the launcher |
 | `tools/` | scripts for checking code shape and CI results, and calibrating the renderer's memory |
-| `.github/workflows/ci.yml` | installs the package, checks code shape, runs the tests against the installed copy, checks the examples and this roadmap |
+| `.github/workflows/ci.yml` | installs the package, checks code shape, runs the tests against the installed copy, checks the examples and this roadmap, and verifies the renderer's calibration |
 
 ## How to run and test
 
@@ -61,9 +61,13 @@ launcher's tests, and those of a closing's commits, need git.
 
 Linux CI checks an 8 MiB limit on resident memory growth after warm-up, both for 2,000 draws of a fixed roadmap
 page and for 20,000 draws of an empty document. Memory release on macOS and Windows is best effort.
-The calibration's offline verifier checks its recorded input hashes, measurements and generated report. Verifying
-the evidence files' provenance against the originating CI run's SHA-256 hashes is best effort, while those hashes
-remain available in the run.
+The calibration's offline verifier, which CI runs and which needs nothing installed, checks the recorded hashes of
+`render.py`, the memory probe, its fixture and the memory test, that `pyproject.toml` pins in `dependencies` the
+`cmarkgfm` the calibration measured, the recorded measurements against the bound, by more than their spread where a
+side is expected, and the recorded report against the one it generates from them; it compares neither the rest of
+`pyproject.toml` nor its own code. A change to one of those four files, or to the pin, fails it, and the tests, until
+the calibration is measured again. Verifying the evidence files' provenance against the originating CI run's SHA-256
+hashes is best effort, while those hashes remain available in the run.
 
 With nothing installed, run any command as `./notch` from the root: `./notch step ID N` ticks by `agent` (`--author`
 for `author`), `./notch close ID` as below, and `./notch check` runs in a container when `cmarkgfm` is missing. It
@@ -127,6 +131,8 @@ What is known to be wrong or missing today:
 - `./notch close` compares only a card's proofs on the disk with `HEAD`, and trusts what git stores: work outside them
   that git ignores, or a user's `clean` filter that drops a proof's term, is missing from the commit it names;
 - after an early merge, a fix merged before its closing, with no step or by a step rewritten, is in no closing;
+- the calibration cannot be measured again: today's `check` finds two findings in `examples/shelf` at its baseline
+  commit, which a shallow clone does not have;
 - in a partial clone, git fetches the objects `./notch close` reads, and offline it may close what it should refuse.
 
 ## For contributors (people or agents)
