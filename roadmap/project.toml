@@ -45,3 +45,30 @@ done_when = [
 ]
 verified_by = "anyone"
 depends_on = ["P3"]
+
+[[item]]
+id = "P8"
+title = "The calibration's verifier holds what the measure depends on"
+done_when = [
+  "CI runs `python tools/calibrate_renderer.py --verify tests/evidence` last, it exits 0 with `tests/evidence/` unchanged, a test runs it with nothing installed",
+  "a test changes `pyproject.toml` outside the `cmarkgfm` pin, or the tool, and the verifier still exits 0",
+  "a test changes the pin, removes it, makes it a range or writes it twice, and the verifier exits 1 for each, naming the pin",
+  "a test changes each of the four compared files, and each recorded measurement, and the verifier exits 1 for each",
+  "`AGENTS.md` says what the verifier checks and what it leaves out, and that a change to what it checks fails it until a new measurement",
+]
+verified_by = "anyone"
+depends_on = ["N6"]
+output = "`tools/calibrate_renderer.py`, `tests/test_calibration.py`, a step of `ci.yml` and `AGENTS.md`"
+not_to_do = "measure again, or change the evidence, the bound, the renderer or its pin"
+
+[[item]]
+id = "P9"
+title = "The calibration can be measured again"
+sketch = [
+  "missing how the measure checks the baseline's `examples/shelf`, which today's `check` refuses",
+  "missing what the check duration compares across a format change, or whether it goes",
+  "missing where the measure runs with the history that a shallow clone lacks",
+]
+first_step = "list what the measure runs on the baseline commit and what today's tool refuses there"
+verified_by = "anyone"
+depends_on = ["P8"]
