@@ -44,10 +44,11 @@ def slugs(text):
 
 
 def targets(text):
-    """Each target of a Markdown link or image, of an HTML `href`, `src` or `srcset`, and each bare link of this
-    repository."""
+    """Each target of a Markdown link or image, inline or by a reference's definition, of an HTML `href`, `src` or
+    `srcset`, and each bare link of this repository."""
     body = prose(text)
-    return (re.findall(r"\]\(([^)\s]+)", body) + re.findall(r'\b(?:href|src|srcset)="([^"]+)"', body)
+    return (re.findall(r"\]\(([^)\s]+)", body) + re.findall(r"^ {0,3}\[(?!\^)[^\]\n]+\]:[ \t]*<?([^\s>]+)", body, re.M)
+            + re.findall(r'\b(?:href|src|srcset)="([^"]+)"', body)
             + re.findall(rf"(?<![(\"]){re.escape(OWN)}[^\s)\"'>]+", body))
 
 
@@ -72,6 +73,10 @@ def broken(name, relative=True, text=None):
     for target in sorted(set(targets(read(name) if text is None else text))):
         if not relative and not target.startswith(OWN):
             lost.append(f"{name}: {target}: not a link of this repository by its full address")
+            continue
+        # The tree checked here is the one `main` gets: a file on another branch may differ, or be gone.
+        if re.match(re.escape(OWN) + r"(?:blob|tree)/(?!main/)", target):
+            lost.append(f"{name}: {target}: not on main")
             continue
         file = resolve(name, target)
         if file is None:
@@ -102,6 +107,9 @@ def test_every_link_of_a_form_is_full_and_leads_somewhere(name):
     ("README.md", '<img src="no-such-image.svg" alt="">', "no such file"),
     ("README.md", "[a](AGENTS.md#no-such-heading)", "no such heading"),
     (FORMS[-1], "[a](AGENTS.md#principles)", "not a link of this repository by its full address"),
+    ("README.md", "[a]\n\n[a]: AGENTS.md#no-such-heading", "no such heading"),
+    ("README.md", f"[a]\n\n[a]: <{OWN}blob/main/no-such-file.md>", "no such file"),
+    (FORMS[-1], f"[a]({OWN}blob/another-branch/AGENTS.md#principles)", "not on main"),
 ])
 def test_the_link_check_finds_what_a_link_misses(name, text, lost):
     assert [line.rpartition(": ")[2] for line in broken(name, name == "README.md", text)] == [lost]
@@ -173,13 +181,26 @@ def test_what_the_readme_shows_the_example_print_is_what_the_tool_prints(project
         assert run(project, capsys, *command[3:]) == (0, printed)
 
 
+def held(body):
+    """Whether a TOML block is whole lines, in a row, of the example file its first line names."""
+    first, _, rest = body.partition("\n")
+    name = found(rf"\A# ({re.escape(SHELF)}/[\w./-]+\.toml)\Z", first, f"no file named first: {first}")
+    return f"\n{rest}" in f"\n{read(name)}"
+
+
+def tomls():
+    return [body for _, info, body in FENCE.findall(read("README.md")) if info == "toml"]
+
+
 def test_each_toml_the_readme_shows_is_in_the_example_file_it_names():
-    shown = [body for _, info, body in FENCE.findall(read("README.md")) if info == "toml"]
-    assert shown, "the README shows no TOML of the example"
-    for body in shown:
-        first, _, rest = body.partition("\n")
-        name = found(rf"\A# ({re.escape(SHELF)}/[\w./-]+\.toml)\Z", first, f"no file named first: {first}")
-        assert rest in read(name), f"not a part of {name}"
+    assert tomls(), "the README shows no TOML of the example"
+    assert [body for body in tomls() if not held(body)] == []
+
+
+def test_a_toml_block_cut_inside_a_line_is_not_held():
+    # A block cut inside a line shows a line the file does not have.
+    first, _, rest = tomls()[0].partition("\n")
+    assert held(f"{first}\n{rest}") and not held(f"{first}\n{rest[1:]}")
 
 
 def test_the_commands_table_lists_the_commands_there_are(capsys):
