@@ -209,6 +209,17 @@ def test_a_link_the_reader_does_not_see_is_not_in_the_index(hidden):
         "docs/b.md: not in the index"]
 
 
+def own_headings(text):
+    """The links of a page to a heading of the same page."""
+    return [target for target in targets(text) if target.startswith("#")]
+
+
+def test_the_readme_links_no_heading_of_its_own():
+    # A heading's anchor follows its words, and so differs in each translation of the README.
+    assert own_headings(read("README.md")) == []
+    assert own_headings("[q](#quick-start)") == ["#quick-start"]
+
+
 def test_the_index_links_each_page_of_docs_once():
     assert "docs/example.md" in DOCS and "docs/commands.md" in DOCS, "docs/ lacks the example or the commands"
     # Each page of `docs/` is a door: its links, its TOML and its lack of a `console` are checked as the README's.
