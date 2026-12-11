@@ -16,7 +16,8 @@ Say what you ran, on which commit, what happened and what you expected. A minima
 
 The tool reads a project's files, writes only its state and its pages (with its lock and the temporary file of each
 write), and runs nothing a card says ([Principles](AGENTS.md#principles)). It reads git, and never commits, pushes or
-fetches by itself ([How to run and test](AGENTS.md#how-to-run-and-test)). A report is welcome when the tool:
+fetches by itself; in a partial clone, git fetches the objects it reads
+([How to run and test](AGENTS.md#how-to-run-and-test)). A report is welcome when the tool:
 
 - reads or writes outside the project's root, or writes through a link;
 - runs something that a project's data names;
