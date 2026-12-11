@@ -65,10 +65,11 @@ def resolve(name, target):
     return (ROOT / name).parent / path if path else ROOT / name
 
 
-def broken(name, relative=True):
-    """What the links of a file point at and do not find: a file, or a heading in a page."""
+def broken(name, relative=True, text=None):
+    """What the links of a file, or of a text read as that file, point at and do not find: a file, or a heading in a
+    page."""
     lost = []
-    for target in sorted(set(targets(read(name)))):
+    for target in sorted(set(targets(read(name) if text is None else text))):
         if not relative and not target.startswith(OWN):
             lost.append(f"{name}: {target}: not a link of this repository by its full address")
             continue
@@ -93,6 +94,17 @@ def test_every_link_of_a_door_leads_somewhere(name):
 def test_every_link_of_a_form_is_full_and_leads_somewhere(name):
     assert (ROOT / name).is_file()
     assert broken(name, relative=False) == []
+
+
+# A check that finds nothing in today's files proves nothing until it finds what it is for.
+@pytest.mark.parametrize("name, text, lost", [
+    ("README.md", "[a](no-such-file.md)", "no such file"),
+    ("README.md", '<img src="no-such-image.svg" alt="">', "no such file"),
+    ("README.md", "[a](AGENTS.md#no-such-heading)", "no such heading"),
+    (FORMS[-1], "[a](AGENTS.md#principles)", "not a link of this repository by its full address"),
+])
+def test_the_link_check_finds_what_a_link_misses(name, text, lost):
+    assert [line.rpartition(": ")[2] for line in broken(name, name == "README.md", text)] == [lost]
 
 
 @pytest.mark.parametrize("name", ["CONTRIBUTING.md", "SECURITY.md", *FORMS])
