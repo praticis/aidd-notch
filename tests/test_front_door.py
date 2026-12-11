@@ -10,7 +10,7 @@ from pathlib import Path
 import pytest
 from conftest import run
 
-from aidd_notch import cli
+from aidd_notch import cli, render
 
 ROOT = Path(__file__).resolve().parents[1]
 # The reference, a page per section, in any folder under `docs/`.
@@ -161,18 +161,11 @@ def test_agents_names_no_machine():
 
 
 def headings(text):
-    """Each heading of a page, outside code, in order, as `#`s and its words: ATX, setext or HTML."""
-    found = []
-    for atx, words, line, under, level, html in re.findall(
-            r"^ {0,3}(#{1,6})[ \t]+(.+?)[ \t#]*$|^ {0,3}(\S[^\n]*)\n {0,3}(=+|-+)[ \t]*$"
-            r"|<h([1-6])\b[^>]*>(.*?)</h[1-6]>", FENCE.sub("", text), re.M | re.S | re.I):
-        if atx:
-            found.append(f"{atx} {words}")
-        elif line:
-            found.append(f"{'#' if under[0] == '=' else '##'} {line.strip()}")
-        else:
-            found.append(f"{'#' * int(level)} {html.strip()}")
-    return found
+    """Each heading of a page, in order, as `#`s and its words: those the pinned renderer draws, in any form and in any
+    container, then those written in HTML, which it omits and GitHub keeps."""
+    drawn = re.findall(r"<h([1-6])>(.*?)</h\1>", render.draw(text), re.S)
+    written = re.findall(r"<h([1-6])\b[^>]*>(.*?)</h[1-6]>", prose(text), re.S | re.I)
+    return [f"{'#' * int(level)} {words.strip()}".rstrip() for level, words in drawn + written]
 
 
 def test_the_readme_holds_only_an_index_a_quick_start_and_how_it_works():
@@ -181,7 +174,7 @@ def test_the_readme_holds_only_an_index_a_quick_start_and_how_it_works():
 
 @pytest.mark.parametrize("planted, seen", [
     ("## More", "## More"), ("### Below", "### Below"), ("More\n====", "# More"), ("More\n----", "## More"),
-    ('<h2 align="center">More</h2>', "## More"),
+    ('<h2 align="center">More</h2>', "## More"), ("> ## More", "## More"), ("- ## More", "## More"), ("##", "##"),
 ])
 def test_a_heading_of_any_form_is_seen(planted, seen):
     assert headings(f"{read('README.md')}\n\n{planted}\n")[-1] == seen
@@ -198,13 +191,21 @@ def test_the_readme_is_short():
 
 
 def index(text, pages):
-    """What the `## Contents` of a README, given as text, misses of the pages of `docs/`: a page it does not link, or
-    links more than once. A link of another section to a page of `docs/` only has to lead somewhere."""
-    section = found(r"(?m)^## Contents\n(.*?)(?=^#{1,6} |\Z)", text, "the README has no `## Contents`")
-    linked = [file.relative_to(ROOT).as_posix() for file in (resolve("README.md", target) for target in targets(section))
+    """What the `## Contents` of a README, given as text and read as the pinned renderer draws it, misses of the pages
+    of `docs/`: a page it does not link, or links more than once. A link of another section only has to lead
+    somewhere."""
+    section = found(r"<h2>Contents</h2>\n(.*?)(?=<h[1-6]>|\Z)", render.draw(text), "the README has no `## Contents`")
+    files = (resolve("README.md", target) for target in re.findall(r'<a href="([^"]*)"', section))
+    linked = [file.relative_to(ROOT).as_posix() for file in files
               if file is not None and file.is_relative_to(ROOT / "docs")]
     return ([f"{page}: not in the index" for page in pages if page not in linked]
             + [f"{page}: linked {linked.count(page)} times" for page in pages if linked.count(page) > 1])
+
+
+@pytest.mark.parametrize("hidden", ["<!-- [B](docs/b.md) -->", "[b]: docs/b.md", "![B](docs/b.md)"])
+def test_a_link_the_reader_does_not_see_is_not_in_the_index(hidden):
+    assert index(f"## Contents\n\n- [A](docs/a.md)\n\n{hidden}\n", ["docs/a.md", "docs/b.md"]) == [
+        "docs/b.md: not in the index"]
 
 
 def test_the_index_links_each_page_of_docs_once():
