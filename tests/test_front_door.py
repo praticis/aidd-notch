@@ -107,9 +107,22 @@ def test_the_link_check_finds_what_a_link_misses(name, text, lost):
     assert [line.rpartition(": ")[2] for line in broken(name, name == "README.md", text)] == [lost]
 
 
+def sections(name, text):
+    """The targets of the links of a file, or of a text read as that file, that lead to a heading of AGENTS.md."""
+    return [target for target in targets(text) if resolve(name, target) == ROOT / "AGENTS.md"
+            and re.search(re.escape("AGENTS.md#") + r"[\w-]+\Z", target)]
+
+
 @pytest.mark.parametrize("name", ["CONTRIBUTING.md", "SECURITY.md", *FORMS])
 def test_a_guide_sends_to_the_sections_of_agents(name):
-    assert re.search(re.escape("AGENTS.md#") + r"[\w-]+", read(name)), "no link to a section of AGENTS.md"
+    assert sections(name, read(name)), "no link to a section of AGENTS.md"
+
+
+def test_a_section_of_agents_named_but_not_linked_is_no_link():
+    # A reader can follow a link, not words; and a form is drawn where a relative link does not reach the tree.
+    assert sections("CONTRIBUTING.md", "See AGENTS.md#principles, or `[a](AGENTS.md#principles)`.") == []
+    assert sections(FORMS[-1], "[a](AGENTS.md#principles)") == []
+    assert sections("CONTRIBUTING.md", "[a](AGENTS.md#principles)") == ["AGENTS.md#principles"]
 
 
 @pytest.mark.parametrize("name", [*DOORS, *FORMS, ".gitattributes"])
