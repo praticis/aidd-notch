@@ -121,6 +121,7 @@ def test_every_link_of_a_form_is_full_and_leads_somewhere(name):
     ("README.md", "[a](docs/no-such-page.md)", "no such file"),
     ("docs/a-page.md", "[a](no-such-page.md)", "no such file"),
     ("docs/a-page.md", "[a](../README.md#no-such-heading)", "no such heading"),
+    ("docs/no-such-folder/a-page.md", "[a](../../README.md#no-such-heading)", "no such heading"),
     ("AGENTS.md", "[a](README.md#no-such-heading)", "no such heading"),
 ])
 def test_the_link_check_finds_what_a_link_misses(name, text, lost):
@@ -187,8 +188,13 @@ def test_a_heading_of_any_form_is_seen(planted, seen):
     assert headings(f"```\n{planted}\n```\n") == []
 
 
+def short(text):
+    return len(text.splitlines()) <= LINES
+
+
 def test_the_readme_is_short():
-    assert len(read("README.md").splitlines()) <= LINES
+    assert short(read("README.md"))
+    assert short("line\n" * 100) and not short("line\n" * 101)
 
 
 def index(text, pages):
@@ -203,11 +209,13 @@ def index(text, pages):
 
 def test_the_index_links_each_page_of_docs_once():
     assert "docs/example.md" in DOCS and "docs/commands.md" in DOCS, "docs/ lacks the example or the commands"
+    # Each page of `docs/` is a door: its links, its TOML and its lack of a `console` are checked as the README's.
+    assert set(DOCS) <= set(DOORS)
     assert index(read("README.md"), DOCS) == []
 
 
 def test_the_index_check_finds_a_page_it_misses():
-    text = ("## Contents\n\n- [A](docs/a.md)\n- [B](docs/deeper/b.md)\n- [A again](./docs/a.md)\n\n"
+    text = ("## Contents\n\n- [A](docs/a.md)\n- [B](docs/deeper/b.md)\n- [A again](./docs/a.md)\n- [Out](../out.md)\n\n"
             "## Quick start\n\n[C](docs/c.md)\n")
     pages = ["docs/a.md", "docs/c.md", "docs/deeper/b.md", "docs/deeper/orphan.md"]
     assert index(text, pages) == ["docs/c.md: not in the index", "docs/deeper/orphan.md: not in the index",
@@ -272,10 +280,16 @@ def test_what_the_readme_shows_the_example_print_is_what_the_tool_prints(project
         assert run(project, capsys, *command[3:]) == (0, printed)
 
 
-@pytest.mark.parametrize("name", [door for door in DOORS if door != "README.md"])
-def test_only_the_readme_shows_what_the_tool_prints(name):
+def consoles(names, page=read):
+    """The pages, of those named, that show a `console` block, but the README."""
+    return [name for name in names if name != "README.md" and transcript(page(name))]
+
+
+def test_only_the_readme_shows_what_the_tool_prints():
     # Only the README's `console` is held to what the tool prints; one elsewhere would go stale unseen.
-    assert transcript(read(name)) == []
+    assert consoles(DOORS) == []
+    planted = "Run it:\n\n```console\n$ aidd-notch status\nDone: B1\n```\n"
+    assert consoles(DOORS, lambda name: planted) == [door for door in DOORS if door != "README.md"]
 
 
 def test_a_console_elsewhere_is_seen():
@@ -297,6 +311,12 @@ def tomls(name):
 def test_each_toml_a_door_shows_is_in_the_example_file_it_names():
     assert tomls("docs/example.md"), "docs/example.md shows no TOML of the example"
     assert [(name, body) for name in DOORS for body in tomls(name) if not held(body)] == []
+
+
+@pytest.mark.parametrize("first", ["# roadmap/project.toml", "# examples/../roadmap/project.toml"])
+def test_a_toml_block_of_a_file_outside_the_examples_is_not_held(first):
+    with pytest.raises(AssertionError, match="no file of examples/"):
+        held(f"{first}\n[[item]]")
 
 
 def test_a_toml_block_cut_inside_a_line_is_not_held():
