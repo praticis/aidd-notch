@@ -1,5 +1,7 @@
-"""The repository's front door: what the README and the files beside it point at exists, and what the README shows of
-the example is what the example holds and what the tool prints."""
+"""The repository's front door: the README is an index, a quick start and how it works, and links each page of the
+reference in `docs/` once; what the README, the files beside it and the pages of `docs/` point at exists; and what they
+show of the examples is what the examples hold and what the tool prints."""
+import os
 import re
 import shlex
 import xml.etree.ElementTree as ET
@@ -11,8 +13,13 @@ from conftest import run
 from aidd_notch import cli
 
 ROOT = Path(__file__).resolve().parents[1]
+# The reference, a page per section, in any folder under `docs/`.
+DOCS = sorted(page.relative_to(ROOT).as_posix() for page in (ROOT / "docs").rglob("*.md"))
 # The pages a reader opens from the repository's root, whose relative links resolve against the tree.
-DOORS = ["README.md", "CONTRIBUTING.md", "SECURITY.md"]
+DOORS = ["README.md", "CONTRIBUTING.md", "SECURITY.md", *DOCS]
+# What the README holds, in this order, and no more: the rest is in `docs/`, and the page stays short to read.
+HEADINGS = ["## Contents", "## Quick start", "## How it works"]
+LINES = 100
 # GitHub draws these from the page of a new issue or pull request, where a relative link would not reach the tree.
 FORMS = [".github/ISSUE_TEMPLATE/config.yml", ".github/ISSUE_TEMPLATE/defect.yml",
          ".github/ISSUE_TEMPLATE/capability.yml", ".github/pull_request_template.md"]
@@ -63,7 +70,8 @@ def resolve(name, target):
     if re.match(r"[a-z][a-z0-9+.-]*:", target):
         return mine(target)
     path = target.partition("#")[0]
-    return (ROOT / name).parent / path if path else ROOT / name
+    # GitHub resolves a relative link by its text, as a URL: `docs/../README.md` is the README, with or without `docs/`.
+    return Path(os.path.normpath((ROOT / name).parent / path)) if path else ROOT / name
 
 
 def broken(name, relative=True, text=None):
@@ -89,7 +97,7 @@ def broken(name, relative=True, text=None):
     return lost
 
 
-@pytest.mark.parametrize("name", DOORS)
+@pytest.mark.parametrize("name", [*DOORS, "AGENTS.md"])
 def test_every_link_of_a_door_leads_somewhere(name):
     assert (ROOT / name).is_file()
     assert broken(name) == []
@@ -110,9 +118,13 @@ def test_every_link_of_a_form_is_full_and_leads_somewhere(name):
     ("README.md", "[a]\n\n[a]: AGENTS.md#no-such-heading", "no such heading"),
     ("README.md", f"[a]\n\n[a]: <{OWN}blob/main/no-such-file.md>", "no such file"),
     (FORMS[-1], f"[a]({OWN}blob/another-branch/AGENTS.md#principles)", "not on main"),
+    ("README.md", "[a](docs/no-such-page.md)", "no such file"),
+    ("docs/a-page.md", "[a](no-such-page.md)", "no such file"),
+    ("docs/a-page.md", "[a](../README.md#no-such-heading)", "no such heading"),
+    ("AGENTS.md", "[a](README.md#no-such-heading)", "no such heading"),
 ])
 def test_the_link_check_finds_what_a_link_misses(name, text, lost):
-    assert [line.rpartition(": ")[2] for line in broken(name, name == "README.md", text)] == [lost]
+    assert [line.rpartition(": ")[2] for line in broken(name, name not in FORMS, text)] == [lost]
 
 
 def sections(name, text):
@@ -133,9 +145,73 @@ def test_a_section_of_agents_named_but_not_linked_is_no_link():
     assert sections("CONTRIBUTING.md", "[a](AGENTS.md#principles)") == ["AGENTS.md#principles"]
 
 
+MACHINE = re.compile(r"/Users/|/home/")
+
+
 @pytest.mark.parametrize("name", [*DOORS, *FORMS, ".gitattributes"])
 def test_nothing_public_names_the_private_folder_or_a_machine(name):
-    assert not re.search(r"\.local\b|/Users/|/home/", read(name))
+    assert not re.search(r"\.local\b", read(name)) and not MACHINE.search(read(name))
+
+
+def test_agents_names_no_machine():
+    # AGENTS.md names the private folder by rule, to keep it out of the repository; a machine's path it never needs.
+    assert not MACHINE.search(read("AGENTS.md"))
+    assert MACHINE.search(read("AGENTS.md") + "\nSee /Users/someone/aidd-notch.\n")
+
+
+def headings(text):
+    """Each heading of a page, outside code, in order, as `#`s and its words: ATX, setext or HTML."""
+    found = []
+    for atx, words, line, under, level, html in re.findall(
+            r"^ {0,3}(#{1,6})[ \t]+(.+?)[ \t#]*$|^ {0,3}(\S[^\n]*)\n {0,3}(=+|-+)[ \t]*$"
+            r"|<h([1-6])\b[^>]*>(.*?)</h[1-6]>", FENCE.sub("", text), re.M | re.S | re.I):
+        if atx:
+            found.append(f"{atx} {words}")
+        elif line:
+            found.append(f"{'#' if under[0] == '=' else '##'} {line.strip()}")
+        else:
+            found.append(f"{'#' * int(level)} {html.strip()}")
+    return found
+
+
+def test_the_readme_holds_only_an_index_a_quick_start_and_how_it_works():
+    assert headings(read("README.md")) == HEADINGS
+
+
+@pytest.mark.parametrize("planted, seen", [
+    ("## More", "## More"), ("### Below", "### Below"), ("More\n====", "# More"), ("More\n----", "## More"),
+    ('<h2 align="center">More</h2>', "## More"),
+])
+def test_a_heading_of_any_form_is_seen(planted, seen):
+    assert headings(f"{read('README.md')}\n\n{planted}\n")[-1] == seen
+    assert headings(f"```\n{planted}\n```\n") == []
+
+
+def test_the_readme_is_short():
+    assert len(read("README.md").splitlines()) <= LINES
+
+
+def index(text, pages):
+    """What the `## Contents` of a README, given as text, misses of the pages of `docs/`: a page it does not link, or
+    links more than once. A link of another section to a page of `docs/` only has to lead somewhere."""
+    section = found(r"(?m)^## Contents\n(.*?)(?=^#{1,6} |\Z)", text, "the README has no `## Contents`")
+    linked = [file.relative_to(ROOT).as_posix() for file in (resolve("README.md", target) for target in targets(section))
+              if file is not None and file.is_relative_to(ROOT / "docs")]
+    return ([f"{page}: not in the index" for page in pages if page not in linked]
+            + [f"{page}: linked {linked.count(page)} times" for page in pages if linked.count(page) > 1])
+
+
+def test_the_index_links_each_page_of_docs_once():
+    assert "docs/example.md" in DOCS and "docs/commands.md" in DOCS, "docs/ lacks the example or the commands"
+    assert index(read("README.md"), DOCS) == []
+
+
+def test_the_index_check_finds_a_page_it_misses():
+    text = ("## Contents\n\n- [A](docs/a.md)\n- [B](docs/deeper/b.md)\n- [A again](./docs/a.md)\n\n"
+            "## Quick start\n\n[C](docs/c.md)\n")
+    pages = ["docs/a.md", "docs/c.md", "docs/deeper/b.md", "docs/deeper/orphan.md"]
+    assert index(text, pages) == ["docs/c.md: not in the index", "docs/deeper/orphan.md: not in the index",
+                                  "docs/a.md: linked 2 times"]
 
 
 def found(pattern, text, what):
@@ -178,7 +254,7 @@ def test_an_svg_that_runs_or_fetches_is_not_still(planted):
 
 
 def transcript(text):
-    """The commands of the README's `console` blocks, each with what it printed."""
+    """The commands of a page's `console` blocks, each with what it printed."""
     steps = []
     for _, info, body in FENCE.findall(text):
         for line in body.splitlines() if info == "console" else ():
@@ -196,30 +272,41 @@ def test_what_the_readme_shows_the_example_print_is_what_the_tool_prints(project
         assert run(project, capsys, *command[3:]) == (0, printed)
 
 
+@pytest.mark.parametrize("name", [door for door in DOORS if door != "README.md"])
+def test_only_the_readme_shows_what_the_tool_prints(name):
+    # Only the README's `console` is held to what the tool prints; one elsewhere would go stale unseen.
+    assert transcript(read(name)) == []
+
+
+def test_a_console_elsewhere_is_seen():
+    assert transcript("Run it:\n\n```console\n$ aidd-notch status\nDone: B1\n```\n") == [
+        (["aidd-notch", "status"], "Done: B1\n")]
+
+
 def held(body):
     """Whether a TOML block is whole lines, in a row, of the example file its first line names."""
     first, _, rest = body.partition("\n")
-    name = found(rf"\A# ({re.escape(SHELF)}/[\w./-]+\.toml)\Z", first, f"no file named first: {first}")
+    name = found(r"\A# (examples/(?:[\w-]+/)+[\w-]+\.toml)\Z", first, f"no file of examples/ named first: {first}")
     return f"\n{rest}" in f"\n{read(name)}"
 
 
-def tomls():
-    return [body for _, info, body in FENCE.findall(read("README.md")) if info == "toml"]
+def tomls(name):
+    return [body for _, info, body in FENCE.findall(read(name)) if info == "toml"]
 
 
-def test_each_toml_the_readme_shows_is_in_the_example_file_it_names():
-    assert tomls(), "the README shows no TOML of the example"
-    assert [body for body in tomls() if not held(body)] == []
+def test_each_toml_a_door_shows_is_in_the_example_file_it_names():
+    assert tomls("docs/example.md"), "docs/example.md shows no TOML of the example"
+    assert [(name, body) for name in DOORS for body in tomls(name) if not held(body)] == []
 
 
 def test_a_toml_block_cut_inside_a_line_is_not_held():
     # A block cut inside a line shows a line the file does not have.
-    first, _, rest = tomls()[0].partition("\n")
+    first, _, rest = tomls("docs/example.md")[0].partition("\n")
     assert held(f"{first}\n{rest}") and not held(f"{first}\n{rest[1:]}")
 
 
 def test_the_commands_table_lists_the_commands_there_are(capsys):
-    table = read("README.md").split("\n## Try it\n")[1].split("\n## ")[0]
+    table = read("docs/commands.md")
     with pytest.raises(SystemExit):
         cli.main(["--help"])
     listed = set(re.findall(r"^\| `(\w+)", table, re.M))

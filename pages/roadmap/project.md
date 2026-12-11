@@ -80,7 +80,7 @@
   - **Verified by:** anyone
   - **Depends on:** P7
   - **Not to do:** write the contract in `docs/`, which is N8's: these pages hold today's text, moved; or change `pyproject.toml`, `ci.yml`, the tool's code or the format
-  - **State:** can start ([card](../cards/P10.md))
+  - **State:** in progress, 1 of 3 steps ([card](../cards/P10.md))
 - [ ] P12 The README in Portuguese, Spanish and Chinese
   - **Done when:**
     1. each translation carries the git blob of the English README it follows, and a test fails when the English changes without it
