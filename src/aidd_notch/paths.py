@@ -3,7 +3,8 @@ A write goes only through folders, never through a symbolic link, counted from t
 above it, may be links: on macOS `/tmp` is one), and writes each file first at its `.partial`, which must be nothing
 or a plain file. `check` says what stands in the way, in the words every write refuses with, before it writes
 anything: with `check` clear, no write refuses for it. A link that appears during a write is past this guard: the
-write does not follow one at its `.partial`, and a folder swapped for a link is best effort, as the README says."""
+write does not follow one at its `.partial`, and a folder swapped for a link is best effort, as
+`docs/pages-folder.md` says."""
 from __future__ import annotations
 
 import os

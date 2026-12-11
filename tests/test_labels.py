@@ -236,8 +236,8 @@ def test_a_label_of_the_form_changes_no_page(tmp_path, source):
 
 
 def test_the_sweep_holds_each_class_the_form_takes():
-    """Each class of character the form takes, but those the README calls best effort (the other letters and marks,
-    and the punctuation that is not ASCII beyond the eight marks): a candidate of the sweep holds one of it."""
+    """Each class of character the form takes, but those `docs/notch-toml.md` calls best effort (the other letters
+    and marks, and the punctuation that is not ASCII beyond the eight marks): a candidate of the sweep holds one of it."""
     held = set("".join(CANDIDATES))
     classes = {"a Latin letter": lambda c: c.isascii() and c.isalpha(),
                "a letter of another script": lambda c: not c.isascii() and unicodedata.category(c)[0] == "L",
