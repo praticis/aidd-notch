@@ -116,6 +116,7 @@ done_when = [
   "the lock a client copies holds the hashes of every dependency, for x86_64 and for aarch64",
   "the tag is signed",
   "`docs/` states the contract from what ran: the formats, the mark's algorithm, the finding codes, the commands",
+  "the package index draws the README's logo and links by absolute URL, and the README and `SECURITY.md` name the release that is supported",
 ]
 verified_by = "author"
 verified_why = "the tag and the release are the author's"

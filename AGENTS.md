@@ -5,7 +5,7 @@ Read this first, whether you are a person joining the project or that person's A
 ## What it is
 
 aidd-notch keeps a project's plan as data in TOML, checks it, generates its Markdown pages, and says where the work
-stands; the [README](README.md) says how.
+stands; the [README](README.md) says how to start, and [`docs/`](docs/) holds the reference.
 
 It is an independent project. Other projects use it as clients: each keeps its own data and pins a release. The first
 two clients differ on purpose, one written in English and one in another language, and they are here to prove the idea.
@@ -24,8 +24,8 @@ two clients differ on purpose, one written in English and one in another languag
 - **An item keeps no state, and neither does its card.** It is done when its state file closes it. Working on an item
   does not change its text.
 - **Only the tool writes the state** (`step`, `close`, in `state/<ID>.toml`), in one form, so that a tick is a one-line
-  diff after the first, which also writes the file's `[done]`; a person takes a closing out by hand, as the README
-  says, to reopen an item. Nothing writes a card but a person.
+  diff after the first, which also writes the file's `[done]`; a person takes a closing out by hand, as
+  [the state](docs/state.md) says, to reopen an item. Nothing writes a card but a person.
 - **A closed card's proof is not opened again.** Its closing attests it, since a closing with a proof missing is
   refused, and today's files may move on.
 - **The tool reads files and runs nothing a card says.**
@@ -38,12 +38,13 @@ two clients differ on purpose, one written in English and one in another languag
 
 | Path | What it holds |
 |---|---|
-| `README.md`, `CONTRIBUTING.md`, `SECURITY.md` | what the tool is and how it is used; where to start a contribution; how to report a vulnerability |
+| `README.md`, `CONTRIBUTING.md`, `SECURITY.md` | the front door: what the tool is, an index, a quick start and how it works; where to start a contribution; how to report a vulnerability |
+| `docs/` | the reference, a page per subject, each linked from the README's index: the example, the pieces, the commands, a project's `notch.toml`, what `check` finds, the state, the pages' folder and what a value may hold |
 | `src/aidd_notch/` | the package: `model` (the shape of the data), `store` (reading TOML and `notch.toml`, writing the state, the lock), `findings` (a finding as data, and its sentence), `labels` (the words of the pages, and their form), `marks`, `rules`, `state`, `repos` (what is asked of git), `pages` (the generator), `paths` (what stands in a write's way), `render` and `page_check` (the page against GitHub's renderer), `ops` (what can be asked), `cli` |
 | `examples/shelf/`, `examples/estante/` | made-up projects, the second in Spanish with its own folders and labels, with the pages `render` generates from them |
 | `roadmap/`, `cards/`, `state/`, `pages/` | this project's own roadmap, kept by the tool: its items, their cards, their state, and the pages generated from them |
 | `notch` | runs this checkout's tool with nothing installed, and fills in who ticked a step and which commit a closing names |
-| `tests/` | the example through the command line, one mistake at a time; the guarded writes; this roadmap, which never names the private folder; the launcher; the front door's links and the example it shows (`test_front_door`) |
+| `tests/` | the example through the command line, one mistake at a time; the guarded writes; this roadmap, which never names the private folder; the launcher; the front door's index, its links and the example it shows (`test_front_door`) |
 | `tools/` | scripts for checking code shape and CI results, and calibrating the renderer's memory |
 | `.github/workflows/ci.yml` | installs the package, checks code shape, runs the tests against the installed copy, checks the examples and this roadmap, and verifies the renderer's calibration |
 | `.github/ISSUE_TEMPLATE/`, `.github/pull_request_template.md` | the issue forms, for a defect and for a capability, and the pull request template |
