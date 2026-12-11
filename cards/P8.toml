@@ -1,0 +1,33 @@
+item = "P8"
+item_mark = "8cbc6df2"
+executes = "one agent after the author approves the plan"
+repos = ["aidd-notch"]
+ordered = true
+do_not = [
+  "Do not measure again, or change `tests/evidence/`, the four compared files, the bound or the `cmarkgfm` pin.",
+  "Do not run the calibration's measurement in the test suite or in CI.",
+  "Do not compare more of `pyproject.toml` than the `cmarkgfm` pin, or the tool's own file.",
+  "Do not import the package, or add a dependency, in the verifier.",
+  "Do not weaken an existing test or check, or give CI an `if:` or a `continue-on-error:`.",
+]
+stop_if = [
+  "The verifier passes on this tree only if `tests/evidence/` or one of the four compared files changes.",
+  "A refusal's test passes before the fix, or fails for a reason other than the one written down.",
+  "The verifier needs git, the package, the network or a file outside the tree.",
+  "A proof term of a closed card that the base holds is gone.",
+]
+
+[[step]]
+do = "Pin the verifier's cases before changing it: the pin, the tool, the four compared files and each recorded measurement."
+proof = ["tests/test_calibration.py"]
+proof_has = ["--verify", "cmarkgfm==2025.10.23", "renderer-memory.json"]
+
+[[step]]
+do = "Compare the four files and the cmarkgfm pin, record the same six, and refuse to measure when the installed cmarkgfm is not the pin."
+proof = ["tools/calibrate_renderer.py", "tests/test_calibration.py"]
+proof_has = ["tomllib", "COMPARED", "RECORDED"]
+
+[[step]]
+do = "Run the verifier last in CI, and say in AGENTS.md what it checks and what a change to it asks."
+proof = [".github/workflows/ci.yml", "AGENTS.md", "tests/test_calibration.py"]
+proof_has = ["calibrate_renderer.py --verify tests/evidence", "measured again"]

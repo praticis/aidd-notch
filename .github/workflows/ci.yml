@@ -1,5 +1,6 @@
 # The package is installed, so the tests run against what a client installs and not against the checkout's folder; the
-# job also checks code shape, then checks the examples and this roadmap through the installed command.
+# job also checks code shape, then checks the examples and this roadmap through the installed command. It verifies the
+# renderer's calibration last, since a failing step skips the ones after it.
 name: ci
 
 on:
@@ -29,3 +30,5 @@ jobs:
         run: aidd-notch --root examples/estante check
       - name: This project's own roadmap has no finding
         run: aidd-notch check
+      - name: The renderer's calibration verifies offline
+        run: python tools/calibrate_renderer.py --verify tests/evidence
