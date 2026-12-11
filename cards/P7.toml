@@ -1,0 +1,48 @@
+item = "P7"
+item_mark = "b0a133db"
+executes = "one agent after the author approves the plan"
+repos = ["aidd-notch"]
+ordered = true
+do_not = [
+  "Do not change `pyproject.toml`, `src/`, `notch`, `ci.yml`, `LICENSE` or `examples/`.",
+  "Do not add, change or move a line of the README's reference, from its pieces to its limits on a value.",
+  "Do not write a rule without a link to the section of `AGENTS.md` that holds it.",
+  "Do not give `.gitattributes` any line but the one for this project's pages.",
+  "Do not weaken an existing test or check.",
+]
+stop_if = [
+  "A line of the README's reference must change for the front door.",
+  "A block of the example cannot be held to what the tool prints.",
+  "A proof term of a closed card that the base holds is gone.",
+  "A file needs a rule that `AGENTS.md` does not hold.",
+]
+
+[[step]]
+do = "Pin the front door's example, commands, links, anchors and logo in a test before writing them."
+proof = ["tests/test_front_door.py"]
+proof_has = ["examples/shelf", "--help", "srcset", "AGENTS.md#", "linguist-generated"]
+
+[[step]]
+do = "Add the logo and open the README with it, the CI badge and the shelf example; keep each line of the reference."
+proof = ["README.md", ".github/assets/logo/signature-light.svg", ".github/assets/logo/signature-dark.svg"]
+proof_has = ["prefers-color-scheme", "badge.svg", "## What it looks like"]
+
+[[step]]
+do = "Add the contributing guide and the security policy, linking each rule they name to its section of `AGENTS.md`."
+proof = ["CONTRIBUTING.md", "SECURITY.md"]
+proof_has = ["AGENTS.md#", "security/advisories"]
+
+[[step]]
+do = "Add the issue forms and the pull request template, each linking to the sections of `AGENTS.md` it names."
+proof = [".github/ISSUE_TEMPLATE/config.yml", ".github/ISSUE_TEMPLATE/defect.yml", ".github/ISSUE_TEMPLATE/capability.yml", ".github/pull_request_template.md"]
+proof_has = ["blank_issues_enabled: false", "check --json", "a neutral name", "#how-an-item-closes"]
+
+[[step]]
+do = "Mark this project's own generated pages for GitHub's diffs, in a `.gitattributes` of one line."
+proof = [".gitattributes"]
+proof_has = ["/pages/** linguist-generated=true"]
+
+[[step]]
+do = "List the new files in the layout of `AGENTS.md`."
+proof = ["AGENTS.md"]
+proof_has = ["CONTRIBUTING.md", "SECURITY.md", "test_front_door"]

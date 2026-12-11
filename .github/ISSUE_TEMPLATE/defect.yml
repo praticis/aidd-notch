@@ -1,0 +1,42 @@
+name: Defect
+description: The tool did what it should not, or refused what it should do.
+body:
+  - type: markdown
+    attributes:
+      value: >-
+        What is already known to be wrong or missing is listed in
+        https://github.com/praticis/aidd-notch/blob/main/AGENTS.md#where-we-are
+  - type: input
+    id: commit
+    attributes:
+      label: Release or commit
+      description: The release, or the commit of `main`, that you ran.
+    validations:
+      required: true
+  - type: textarea
+    id: command
+    attributes:
+      label: What you ran
+      description: The command, with its arguments.
+      render: shell
+    validations:
+      required: true
+  - type: textarea
+    id: printed
+    attributes:
+      label: What it printed
+      description: Its output and its exit code. For a finding, the output of check --json gives it as data.
+      render: text
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What you expected
+    validations:
+      required: true
+  - type: textarea
+    id: project
+    attributes:
+      label: A project that shows it
+      description: A copy of an example project cut down to the case, if you have one.

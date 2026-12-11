@@ -1,0 +1,37 @@
+name: Capability
+description: A need the format does not meet, named as a capability.
+body:
+  - type: markdown
+    attributes:
+      value: >-
+        A need enters as a capability with a neutral name and a case in an example project, as the principles say:
+        https://github.com/praticis/aidd-notch/blob/main/AGENTS.md#principles
+  - type: input
+    id: name
+    attributes:
+      label: The capability, by a neutral name
+      description: What it lets any project do, in words that are no one project's own.
+    validations:
+      required: true
+  - type: textarea
+    id: case
+    attributes:
+      label: A case in a made-up project
+      description: The data a made-up project would hold, and what the tool should say or do with it.
+      render: toml
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: Why the format cannot say it today
+    validations:
+      required: true
+  - type: checkboxes
+    id: names
+    attributes:
+      label: Names
+      description: https://github.com/praticis/aidd-notch/blob/main/AGENTS.md#for-contributors-people-or-agents
+      options:
+        - label: It names no real client, company or private project.
+          required: true
