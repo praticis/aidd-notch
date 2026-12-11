@@ -211,14 +211,18 @@ def test_a_link_the_reader_does_not_see_is_not_in_the_index(hidden):
 
 
 def own_headings(text):
-    """The links of a page to a heading of the same page."""
-    return [target for target in targets(text) if target.startswith("#")]
+    """The links of the README to a heading of its own, by any path or address."""
+    return [target for target in targets(text) if "#" in target and (
+        resolve("README.md", target) == ROOT / "README.md" or re.match(re.escape(OWN[:-1]) + "/?#", target))]
 
 
-def test_the_readme_links_no_heading_of_its_own():
+@pytest.mark.parametrize("link", [
+    "#quick-start", "README.md#quick-start", "./README.md#quick-start", f"{OWN}blob/main/README.md#quick-start",
+    f"{OWN}#quick-start", f"{OWN[:-1]}#quick-start"])
+def test_the_readme_links_no_heading_of_its_own(link):
     # A heading's anchor follows its words, and so differs in each translation of the README.
     assert own_headings(read("README.md")) == []
-    assert own_headings("[q](#quick-start)") == ["#quick-start"]
+    assert own_headings(f"[q]({link}), [a](AGENTS.md#principles) and [r](README.md)") == [link]
 
 
 def test_the_index_links_each_page_of_docs_once():
