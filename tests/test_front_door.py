@@ -27,7 +27,7 @@ FORMS = [".github/ISSUE_TEMPLATE/config.yml", ".github/ISSUE_TEMPLATE/defect.yml
 LOGO = [".github/assets/logo/signature-light.svg", ".github/assets/logo/signature-dark.svg"]
 ALT = "aidd-notch logo: a woodpecker head with a notched red crest and a red beak"
 OWN = "https://github.com/praticis/aidd-notch/"
-# A fenced code block, of backticks or tildes, with its info string. An indented block has none, and is not seen.
+# A fenced code block at a line's start, taken out before a page's links and anchors are read; another form stays in.
 FENCE = re.compile(r"^(`{3,}|~{3,})([\w-]*)[^\n]*\n(.*?)^\1[ \t]*$", re.S | re.M)
 SHELF = "examples/shelf"
 
@@ -193,9 +193,9 @@ def test_the_readme_is_short():
 
 
 def index(text, pages):
-    """What the `## Contents` of a README, given as text and read as the pinned renderer draws it, misses of the pages
-    of `docs/`: a page it does not link, or links more than once. A link of another section only has to lead
-    somewhere."""
+    """What the `## Contents` of a README, read as the pinned renderer draws it, misses of the pages of `docs/`: a page
+    it does not link by words a reader sees (a character that shows nothing is missed), or links more than once. A link
+    of another section only has to lead somewhere."""
     section = found(r"<h2>Contents</h2>\n(.*?)(?=<h[1-6]>|\Z)", render.draw(text), "the README has no `## Contents`")
     links = re.findall(r'<a href="([^"]*)"[^>]*>(.*?)</a>', section, re.S)
     files = (resolve("README.md", target) for target, words in links if re.sub(r"<[^>]*>", "", words).strip())
@@ -213,7 +213,7 @@ def test_a_link_the_reader_does_not_see_is_not_in_the_index(hidden):
 
 
 def own_headings(text):
-    """The links of the README to a heading of its own, by any path or address."""
+    """The README's links to a heading of its own, by any path or address; an owner's name in another case is missed."""
     return [target for target in targets(text) if "#" in target and (
         resolve("README.md", target) == ROOT / "README.md"
         or re.match(re.escape(OWN[:-1]) + r"/?(?:\?[^#]*)?#", target))]
@@ -283,7 +283,7 @@ def test_an_svg_that_runs_or_fetches_is_not_still(planted):
 
 
 def blocks(text):
-    """Each code block of a page as the pinned renderer draws it, in any form or container: its language and text."""
+    """Each code block of a page as the pinned renderer draws it, in any Markdown form or container, but not in HTML."""
     return [(info.lower(), html.unescape(body)) for info, body in re.findall(
         r'<pre><code class="language-([^"]+)">(.*?)</code></pre>', render.draw(text), re.S)]
 
