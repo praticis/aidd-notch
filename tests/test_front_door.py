@@ -1,6 +1,7 @@
 """The repository's front door: the README is an index, a quick start and how it works, and links each page of the
 reference in `docs/` once; what the README, the files beside it and the pages of `docs/` point at exists; and what they
 show of the examples is what the examples hold and what the tool prints."""
+import html
 import os
 import re
 import shlex
@@ -274,11 +275,17 @@ def test_an_svg_that_runs_or_fetches_is_not_still(planted):
     assert not still(read(LOGO[0]).replace("</svg>", f"{planted}</svg>"))
 
 
+def blocks(text):
+    """Each code block of a page as the pinned renderer draws it, in any form or container: its language and text."""
+    return [(info.lower(), html.unescape(body)) for info, body in re.findall(
+        r'<pre><code class="language-([^"]+)">(.*?)</code></pre>', render.draw(text), re.S)]
+
+
 def transcript(text):
     """The commands of a page's `console` blocks, each with what it printed."""
     steps = []
-    for _, info, body in FENCE.findall(text):
-        for line in body.splitlines() if info.lower() in ("console", "shell-session") else ():
+    for info, body in blocks(text):
+        for line in body.splitlines() if info in ("console", "shell-session", "shellsession", "sh-session") else ():
             if line.startswith("$ "):
                 steps.append((shlex.split(line[2:]), []))
             else:
@@ -305,12 +312,6 @@ def test_only_the_readme_shows_what_the_tool_prints():
     assert consoles(DOORS, lambda name: planted) == [door for door in DOORS if door != "README.md"]
 
 
-@pytest.mark.parametrize("block", ["```console\n{}```\n", "~~~console\n{}~~~\n", "```shell-session\n{}```\n"])
-def test_a_console_elsewhere_is_seen(block):
-    assert transcript("Run it:\n\n" + block.format("$ aidd-notch status\nDone: B1\n")) == [
-        (["aidd-notch", "status"], "Done: B1\n")]
-
-
 def held(body):
     """Whether a TOML block is whole lines, in a row, of the example file its first line names."""
     first, _, rest = body.partition("\n")
@@ -319,12 +320,15 @@ def held(body):
 
 
 def tomls(name, text=None):
-    return [body for _, info, body in FENCE.findall(read(name) if text is None else text) if info.lower() == "toml"]
+    return [body for info, body in blocks(read(name) if text is None else text) if info == "toml"]
 
 
-@pytest.mark.parametrize("block", ["~~~toml\n# x\n~~~\n", "```TOML\n# x\n```\n"])
-def test_a_toml_block_of_any_fence_is_seen(block):
-    assert tomls("", block) == ["# x\n"]
+@pytest.mark.parametrize("form, name", [
+    ("```{}\n{}\n```", "shellsession"), ("~~~{}\n{}\n~~~", "sh-session"), ("```{}\n{}\n````", "Console"),
+    ("- Run it:\n\n  ```{}\n  {}\n  ```", "shell-session"), ("> ```{}\n> {}\n> ```", "console")])
+def test_a_code_block_of_any_form_and_name_is_seen(form, name):
+    assert tomls("", form.format("TOML", "# x")) == ["# x\n"]
+    assert transcript(form.format(name, "$ aidd-notch status")) == [(["aidd-notch", "status"], "\n")]
 
 
 def test_each_toml_a_door_shows_is_in_the_example_file_it_names():
