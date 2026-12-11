@@ -8,8 +8,7 @@ There is no release yet: only the latest commit of `main` is supported.
 
 Report it privately, through GitHub's
 [private vulnerability reporting](https://github.com/praticis/aidd-notch/security/advisories/new). Do not open a public
-issue, discussion or pull request about it. If that form cannot be reached, open an issue that says only that you have a
-security report to make, with no detail, and ask for a private way to send it.
+issue, discussion or pull request about it.
 
 Say what you ran, on which commit, what happened and what you expected. A minimal project that shows it helps most.
 

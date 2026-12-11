@@ -8,7 +8,7 @@ The rules for people and agents alike are in [`AGENTS.md`](AGENTS.md). This page
   what you expected. A copy of an example project cut down to the case helps most.
 - **A need the format does not meet:** open an issue that names it as a capability, as the
   [principles](AGENTS.md#principles) ask, with a case in an example project.
-- **A sentence that misleads,** in the README or in a page: an issue, or a pull request.
+- **A sentence that misleads,** in the README or in a page: a pull request that mends it.
 
 ## Before a change
 
