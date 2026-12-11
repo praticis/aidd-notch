@@ -70,3 +70,25 @@
   - **Verified by:** anyone
   - **Depends on:** P8
   - **State:** a sketch: it has no end yet
+- [ ] P10 The README as an index, with its reference in `docs/`
+  - **Done when:**
+    1. the README keeps today's opening and holds only an index, a quick start and how it works, in at most 100 lines
+    2. each section of the reference, the pieces and the example is a page of `docs/` with today's lines, but its title, a link back and four place words made links
+    3. the index links each page of `docs/` once, and a test refuses a page it does not link
+    4. the example's TOML, the commands and the `status` shown stay held by the tests, in each page that shows them
+    5. `AGENTS.md`, the contributing guide and the code's comments point to the page that holds what the README said
+  - **Verified by:** anyone
+  - **Depends on:** P7
+  - **Not to do:** write the contract in `docs/`, which is N8's: these pages hold today's text, moved; or change `pyproject.toml`, `ci.yml`, the tool's code or the format
+  - **State:** can start ([card](../cards/P10.md))
+- [ ] P12 The README in Portuguese, Spanish and Chinese
+  - **Done when:**
+    1. each translation carries the git blob of the English README it follows, and a test fails when the English changes without it
+    2. a test holds each translation to the English's code blocks, code spans, link targets, block skeleton and centered blocks, and finds no stray `**` drawn
+    3. a bar of the four languages, the same in each file, opens each README below the logo
+    4. each translation says at its top that the English holds, and that an AI agent expert in its language, who did not write it, reviewed it
+    5. `AGENTS.md` says the README's translations are the exception to English, and that a change to the README carries them
+  - **Verified by:** the author (a review by an agent expert in each language is in the pull request, not in the tree)
+  - **Depends on:** P10
+  - **Not to do:** translate `docs/`, `AGENTS.md`, the guides, the forms or the pages, or make `status` speak another language
+  - **State:** waits for P10 (no card)
