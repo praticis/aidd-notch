@@ -86,6 +86,7 @@
     3. the lock a client copies holds the hashes of every dependency, for x86_64 and for aarch64
     4. the tag is signed
     5. `docs/` states the contract from what ran: the formats, the mark's algorithm, the finding codes, the commands
+    6. the package index draws the README's logo and links by absolute URL, and the README and `SECURITY.md` name the release that is supported
   - **Verified by:** the author (the tag and the release are the author's)
   - **Depends on:** N6, N7
   - **State:** waits for N7 (no card)
