@@ -157,7 +157,7 @@ def test_the_readme_opens_with_the_logo_for_each_theme_and_the_badge():
 def still(text):
     """Whether an SVG draws only what it holds: no script or handler, and nothing it fetches, by a link, an image, an
     embedded page or a style's `@import` or `url()`."""
-    return not re.search(r"<script|<style|<foreignObject|<image|\son\w+\s*=|href", text, re.I)
+    return not re.search(r"<script|<style|<foreignObject|<image|\son\w+\s*=|href|url\(", text, re.I)
 
 
 @pytest.mark.parametrize("name", LOGO)
@@ -170,7 +170,9 @@ def test_the_logo_is_a_still_svg_of_its_own(name):
 
 @pytest.mark.parametrize("planted", ['<style>@import url("https://example.invalid/a.css");</style>',
                                      '<script>alert(1)</script>', '<rect onload="alert(1)"/>',
-                                     '<image href="https://example.invalid/a.png"/>'])
+                                     '<image href="https://example.invalid/a.png"/>',
+                                     '<rect fill="url(https://example.invalid/p.svg#g)"/>',
+                                     '<rect style="fill:url(https://example.invalid/p.svg#g)"/>'])
 def test_an_svg_that_runs_or_fetches_is_not_still(planted):
     assert not still(read(LOGO[0]).replace("</svg>", f"{planted}</svg>"))
 
