@@ -39,7 +39,7 @@
   - **Verified by:** anyone
   - **Depends on:** P3
   - **State:** done on 2026-12-07 ([card](../cards/P5.md))
-- [ ] P7 The repository's front door
+- [x] P7 The repository's front door
   - **Done when:**
     1. the README opens with the logo in each theme, the CI badge and the shelf example, and keeps every line of its reference
     2. a test holds the README's example and commands to what the tool prints, and each local link, image and anchor to the tree
@@ -48,7 +48,7 @@
   - **Verified by:** the author (GitHub's private vulnerability reporting, which the policy names, and the logo in each theme are seen only in the author's settings and browser)
   - **Depends on:** P5
   - **Not to do:** write the contract in `docs/`, which is N8's, or change `pyproject.toml`, the tool's code or the format
-  - **State:** in progress, 6 of 6 steps ([card](../cards/P7.md))
+  - **State:** done on 2026-12-10 ([card](../cards/P7.md))
 - [x] P8 The calibration's verifier holds what the measure depends on
   - **Done when:**
     1. CI runs `python tools/calibrate_renderer.py --verify tests/evidence` last, it exits 0 with `tests/evidence/` unchanged, a test runs it with nothing installed
