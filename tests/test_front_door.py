@@ -26,7 +26,8 @@ FORMS = [".github/ISSUE_TEMPLATE/config.yml", ".github/ISSUE_TEMPLATE/defect.yml
 LOGO = [".github/assets/logo/signature-light.svg", ".github/assets/logo/signature-dark.svg"]
 ALT = "aidd-notch logo: a woodpecker head with a notched red crest and a red beak"
 OWN = "https://github.com/praticis/aidd-notch/"
-FENCE = re.compile(r"^(`{3,})(\w*)[^\n]*\n(.*?)^\1[ \t]*$", re.S | re.M)
+# A fenced code block, of backticks or tildes, with its info string. An indented block has none, and is not seen.
+FENCE = re.compile(r"^(`{3,}|~{3,})([\w-]*)[^\n]*\n(.*?)^\1[ \t]*$", re.S | re.M)
 SHELF = "examples/shelf"
 
 
@@ -266,7 +267,7 @@ def transcript(text):
     """The commands of a page's `console` blocks, each with what it printed."""
     steps = []
     for _, info, body in FENCE.findall(text):
-        for line in body.splitlines() if info == "console" else ():
+        for line in body.splitlines() if info.lower() in ("console", "shell-session") else ():
             if line.startswith("$ "):
                 steps.append((shlex.split(line[2:]), []))
             else:
@@ -293,8 +294,9 @@ def test_only_the_readme_shows_what_the_tool_prints():
     assert consoles(DOORS, lambda name: planted) == [door for door in DOORS if door != "README.md"]
 
 
-def test_a_console_elsewhere_is_seen():
-    assert transcript("Run it:\n\n```console\n$ aidd-notch status\nDone: B1\n```\n") == [
+@pytest.mark.parametrize("block", ["```console\n{}```\n", "~~~console\n{}~~~\n", "```shell-session\n{}```\n"])
+def test_a_console_elsewhere_is_seen(block):
+    assert transcript("Run it:\n\n" + block.format("$ aidd-notch status\nDone: B1\n")) == [
         (["aidd-notch", "status"], "Done: B1\n")]
 
 
@@ -305,8 +307,13 @@ def held(body):
     return f"\n{rest}" in f"\n{read(name)}"
 
 
-def tomls(name):
-    return [body for _, info, body in FENCE.findall(read(name)) if info == "toml"]
+def tomls(name, text=None):
+    return [body for _, info, body in FENCE.findall(read(name) if text is None else text) if info.lower() == "toml"]
+
+
+@pytest.mark.parametrize("block", ["~~~toml\n# x\n~~~\n", "```TOML\n# x\n```\n"])
+def test_a_toml_block_of_any_fence_is_seen(block):
+    assert tomls("", block) == ["# x\n"]
 
 
 def test_each_toml_a_door_shows_is_in_the_example_file_it_names():
