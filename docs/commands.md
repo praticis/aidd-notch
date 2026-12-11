@@ -1,0 +1,19 @@
+# Commands
+
+[← Contents](../README.md#contents)
+
+| Command | What it does |
+|---|---|
+| `check` | the shape of the data, the rules, the cards and the pages; exit 1 with a finding; `--json` gives the findings as data |
+| `status` | where the work stands: done, in progress with its next step, what can start, what waits |
+| `render` | writes the pages again from the data |
+| `watch` | writes the pages again whenever a TOML file is saved |
+| `step ID N --by WHO` | ticks a step in `state/<ID>.toml`, and writes the pages again; `--again` ticks again a step of an open item edited after its tick |
+| `close ID --by WHO --commit REPO@HASH` | closes an item, once git has each commit given; `close ID --again` records a correction made after closing |
+| `marks` | the mark of each item and of each file a card tells to read |
+
+Each command exits 0 with nothing to say, 1 with a finding, 2 when what was asked cannot be done (nothing is written),
+and 3 when an unexpected failure stopped it: a write may have been left half done, and `check` says what stands. A
+reader that closes its end of stdout (`check | head`), and a stream closed before the start, stop nothing. `watch`
+writes the pages and says what `check` finds whenever the data or `notch.toml` changes, and exits 0 when it is
+stopped.
