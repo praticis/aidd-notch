@@ -194,7 +194,7 @@ def test_the_readme_is_short():
 
 def index(text, pages):
     """What the `## Contents` of a README, read as the pinned renderer draws it, misses of the pages of `docs/`: a page
-    it does not link by words a reader sees (a character that shows nothing is missed), or links more than once. A link
+    it does not link by words a reader sees, or links more than once; a zero-width space still counts as a word. A link
     of another section only has to lead somewhere."""
     section = found(r"<h2>Contents</h2>\n(.*?)(?=<h[1-6]>|\Z)", render.draw(text), "the README has no `## Contents`")
     links = re.findall(r'<a href="([^"]*)"[^>]*>(.*?)</a>', section, re.S)
@@ -283,7 +283,7 @@ def test_an_svg_that_runs_or_fetches_is_not_still(planted):
 
 
 def blocks(text):
-    """Each code block of a page as the pinned renderer draws it, in any Markdown form or container, but not in HTML."""
+    """Each code block of a page that names a language, as the pinned renderer draws it from Markdown of any form."""
     return [(info.lower(), html.unescape(body)) for info, body in re.findall(
         r'<pre><code class="language-([^"]+)">(.*?)</code></pre>', render.draw(text), re.S)]
 
