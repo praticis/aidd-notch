@@ -197,14 +197,16 @@ def index(text, pages):
     of `docs/`: a page it does not link, or links more than once. A link of another section only has to lead
     somewhere."""
     section = found(r"<h2>Contents</h2>\n(.*?)(?=<h[1-6]>|\Z)", render.draw(text), "the README has no `## Contents`")
-    files = (resolve("README.md", target) for target in re.findall(r'<a href="([^"]*)"', section))
+    links = re.findall(r'<a href="([^"]*)"[^>]*>(.*?)</a>', section, re.S)
+    files = (resolve("README.md", target) for target, words in links if re.sub(r"<[^>]*>", "", words).strip())
     linked = [file.relative_to(ROOT).as_posix() for file in files
               if file is not None and file.is_relative_to(ROOT / "docs")]
     return ([f"{page}: not in the index" for page in pages if page not in linked]
             + [f"{page}: linked {linked.count(page)} times" for page in pages if linked.count(page) > 1])
 
 
-@pytest.mark.parametrize("hidden", ["<!-- [B](docs/b.md) -->", "[b]: docs/b.md", "![B](docs/b.md)"])
+@pytest.mark.parametrize("hidden", ["<!-- [B](docs/b.md) -->", "[b]: docs/b.md", "![B](docs/b.md)", "[](docs/b.md)",
+                                    "[ ](docs/b.md)", "[&nbsp;](docs/b.md)", "[<!-- B -->](docs/b.md)"])
 def test_a_link_the_reader_does_not_see_is_not_in_the_index(hidden):
     assert index(f"## Contents\n\n- [A](docs/a.md)\n\n{hidden}\n", ["docs/a.md", "docs/b.md"]) == [
         "docs/b.md: not in the index"]
