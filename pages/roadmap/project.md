@@ -70,7 +70,7 @@
   - **Verified by:** anyone
   - **Depends on:** P8
   - **State:** a sketch: it has no end yet
-- [ ] P10 The README as an index, with its reference in `docs/`
+- [x] P10 The README as an index, with its reference in `docs/`
   - **Done when:**
     1. the README keeps today's opening and holds only an index, a quick start and how it works, in at most 100 lines
     2. each section of the reference, the pieces and the example is a page of `docs/` with today's lines, but its title, a link back and four place words made links
@@ -80,7 +80,7 @@
   - **Verified by:** anyone
   - **Depends on:** P7
   - **Not to do:** write the contract in `docs/`, which is N8's: these pages hold today's text, moved; or change `pyproject.toml`, `ci.yml`, the tool's code or the format
-  - **State:** in progress, 3 of 3 steps ([card](../cards/P10.md))
+  - **State:** done on 2026-12-11 ([card](../cards/P10.md))
 - [ ] P12 The README in Portuguese, Spanish and Chinese
   - **Done when:**
     1. each translation carries the git blob of the English README it follows, and a test fails when the English changes without it
@@ -91,4 +91,4 @@
   - **Verified by:** the author (a review by an agent expert in each language is in the pull request, not in the tree)
   - **Depends on:** P10
   - **Not to do:** translate `docs/`, `AGENTS.md`, the guides, the forms or the pages, or make `status` speak another language
-  - **State:** waits for P10 (no card)
+  - **State:** can start (no card)
