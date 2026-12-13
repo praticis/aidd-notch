@@ -87,10 +87,11 @@ def centered(text):
 
 
 def shows_nothing(fragment):
-    """Whether a piece of HTML shows a reader nothing, its tags taken out and its entities read: only spaces, format
-    and control characters such as a zero-width space, and the Hangul and Braille fillers, which are drawn blank."""
+    """Whether a piece of HTML shows a reader nothing, its tags taken out and its entities read: no letter, number,
+    punctuation or symbol, only spaces, marks, and control, format or unassigned characters, such as a zero-width space
+    or a variation selector, and the Hangul and Braille fillers, which are drawn blank."""
     words = html.unescape(re.sub(r"<[^>]*>", "", fragment))
-    return all(char.isspace() or unicodedata.category(char) in ("Cc", "Cf") or char in FILLERS for char in words)
+    return all(unicodedata.category(char)[0] in "ZCM" or char in FILLERS for char in words)
 
 
 def blank_alts(text, page):
@@ -264,14 +265,15 @@ def test_a_drawn_image_with_an_empty_alt_is_found():
 def test_a_link_that_is_only_an_image_shows_its_alt():
     english = ENGLISH.replace("[two](docs/example.md)", "[![two](two.svg)](docs/example.md)")
     assert held(TRANSLATED.replace("[dois](docs/example.md)", "[![dois](two.svg)](docs/example.md)"), english) == []
-    for alt in ("", "&nbsp;"):
+    for alt in ("", "&nbsp;", "&#847;"):
         planted = TRANSLATED.replace("[dois](docs/example.md)", f"[![{alt}](two.svg)](docs/example.md)")
         assert "a link with no words" in held(planted, english)
 
 
 @pytest.mark.parametrize("fragment, nothing", [
     ("", True), ("&nbsp;", True), ("&#8203;", True), ("&shy;", True), ("\x7f", True), (FILLERS, True),
-    ('<img src="a.png" alt="">', True), ("&#8203;x", False)])
+    ('<img src="a.png" alt="">', True), ("&#8203;x", False), ("&#847;", True), ("&#65039;", True), ("&#x17B4;", True),
+    ("&#xE0100;", True), ("e&#769;", False), ("&#19968;", False)])
 def test_what_shows_nothing_is_found(fragment, nothing):
     assert shows_nothing(fragment) == nothing
 
