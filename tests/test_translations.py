@@ -8,7 +8,7 @@ import unicodedata
 from collections import Counter
 
 import pytest
-from test_front_door import ROOT, read, targets
+from test_front_door import DOORS, ROOT, read, targets
 
 from aidd_notch import render
 
@@ -264,6 +264,11 @@ def test_the_bar_names_each_translation_and_no_other():
     assert readmes([*READMES, "readme.fr.md"]) != sorted(TRANSLATIONS)
     lower = ENGLISH.replace(f"\n{BAR}", f"\nA paragraph.\n\n{BAR}")
     assert opening(ENGLISH)[1] == BAR and not (opening(lower) and opening(lower)[1] == BAR)
+
+
+def test_each_translation_is_a_door():
+    """The front door checks each translation's links, as a reader opens it from the root."""
+    assert set(TRANSLATIONS) <= set(DOORS)
 
 
 @pytest.mark.parametrize("name", READMES)
