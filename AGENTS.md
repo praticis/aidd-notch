@@ -145,9 +145,10 @@ What is known to be wrong or missing today:
 - **Everything is in English:** code, commits, pull requests and docs, but the README's translations,
   `README.<lang>.md`, each in its language.
 - **The README's translations follow the English.** `README.md` is their source: a change to it changes each
-  `README.<lang>.md` in the same pull request, or asks the author to. Each translation, and each change to one but to
-  its bar, is reviewed by an AI agent expert in its language who did not write it, and names the git blob of the
-  English it follows, which a test checks; a change only to the bar of languages re-marks them with no new review.
+  `README.<lang>.md` in the same pull request, or asks the author to. Each translation, and each change to one or to
+  its mark but to its bar, is reviewed by an AI agent expert in its language who did not write it, and names the git
+  blob of the English it follows, which a test checks; a change only to the bar of languages re-marks them with no new
+  review.
 - **No real name** of a client, a company or a private project, in the examples too. An example is made up.
 - **Commits:** a one-line conventional subject that names the capability, never an item's id, with no body and no
   attribution trailer; a merge keeps git's subject. A pull request's title follows the same rule. Every commit is
