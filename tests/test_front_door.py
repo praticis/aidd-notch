@@ -17,7 +17,7 @@ ROOT = Path(__file__).resolve().parents[1]
 # The reference, a page per section, in any folder under `docs/`.
 DOCS = sorted(page.relative_to(ROOT).as_posix() for page in (ROOT / "docs").rglob("*.md"))
 # The pages a reader opens from the repository's root, whose relative links resolve against the tree.
-DOORS = ["README.md", "CONTRIBUTING.md", "SECURITY.md", *DOCS]
+DOORS = ["README.md", *sorted(p.name for p in ROOT.glob("README.*.md")), "CONTRIBUTING.md", "SECURITY.md", *DOCS]
 # What the README holds, in this order, and no more: the rest is in `docs/`, and the page stays short to read.
 HEADINGS = ["## Contents", "## Quick start", "## How it works"]
 LINES = 100
@@ -308,15 +308,15 @@ def test_what_the_readme_shows_the_example_print_is_what_the_tool_prints(project
 
 
 def consoles(names, page=read):
-    """The pages, of those named, that show a `console` block, but the README."""
-    return [name for name in names if name != "README.md" and transcript(page(name))]
+    """The pages, of those named, that show a `console` block, but the READMEs: a translation's is the English's."""
+    return [name for name in names if not name.startswith("README") and transcript(page(name))]
 
 
 def test_only_the_readme_shows_what_the_tool_prints():
     # Only the README's `console` is held to what the tool prints; one elsewhere would go stale unseen.
     assert consoles(DOORS) == []
     planted = "Run it:\n\n```console\n$ aidd-notch status\nDone: B1\n```\n"
-    assert consoles(DOORS, lambda name: planted) == [door for door in DOORS if door != "README.md"]
+    assert consoles(DOORS, lambda name: planted) == [door for door in DOORS if not door.startswith("README")]
 
 
 def held(body):
@@ -363,7 +363,7 @@ def test_the_commands_table_lists_the_commands_there_are(capsys):
     assert listed == set(re.search(r"\{([a-z,]+)\}", capsys.readouterr().out)[1].split(","))
 
 
-def test_gitattributes_marks_only_this_projects_pages_as_generated():
-    # Any other attribute would reach every clone: `text`, `eol` or a `filter` change the bytes a checkout writes, and so
-    # what a closing compares with `HEAD`.
-    assert read(".gitattributes") == "/pages/** linguist-generated=true\n"
+def test_gitattributes_marks_the_pages_as_generated_and_keeps_the_readmes_in_lf():
+    # Each attribute reaches every clone: the READMEs stay in LF, the blob their translations name; any other `text`,
+    # `eol` or `filter` would change the bytes a checkout writes, and so what a closing compares with `HEAD`.
+    assert read(".gitattributes") == "/pages/** linguist-generated=true\n/README*.md text eol=lf\n"

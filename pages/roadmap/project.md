@@ -91,4 +91,4 @@
   - **Verified by:** the author (a review by an agent expert in each language is in the pull request, not in the tree)
   - **Depends on:** P10
   - **Not to do:** translate `docs/`, `AGENTS.md`, the guides, the forms or the pages, or make `status` speak another language
-  - **State:** can start ([card](../cards/P12.md))
+  - **State:** in progress, 1 of 3 steps ([card](../cards/P12.md))
