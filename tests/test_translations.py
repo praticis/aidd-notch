@@ -22,7 +22,7 @@ OPENING = re.compile(r'\A(<p align="center">\n.*?\n</p>\n)\n(<p align="center">\
 HEAD = re.compile(r"<!-- translation of README\.md, git blob ([0-9a-f]{40}) -->\n\n((?:>[^\n]*\n)+)\n")
 CENTERED = re.compile(r'^<p align="center">\n.*?\n</p>$', re.S | re.M)
 PRE = re.compile(r"<pre\b.*?</pre>", re.S)
-FILLERS = "ᅟᅠㅤﾠ⠀"
+FILLERS = "\u115f\u1160\u3164\uffa0\u2800"
 
 
 
