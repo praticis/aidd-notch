@@ -22,6 +22,7 @@ OPENING = re.compile(r'\A(<p align="center">\n.*?\n</p>\n)\n(<p align="center">\
 HEAD = re.compile(r"<!-- translation of README\.md, git blob ([0-9a-f]{40}) -->\n\n((?:>[^\n]*\n)+)\n")
 CENTERED = re.compile(r'^<p align="center">\n.*?\n</p>$', re.S | re.M)
 PRE = re.compile(r"<pre\b.*?</pre>", re.S)
+IMAGE = re.compile(r'<img\b[^>]*?\balt="([^"]*)"[^>]*>')
 FILLERS = "\u115f\u1160\u3164\uffa0\u2800"
 
 
@@ -98,9 +99,10 @@ def blank_alts(text, page):
 
 
 def wordless(page):
-    """The links of a drawn page that show a reader nothing."""
+    """The links of a drawn page that show a reader nothing, an image counting as its `alt`, which a screen reader reads
+    as the link's name."""
     return [target for target, words in re.findall(r'<a href="([^"]*)"[^>]*>(.*?)</a>', page, re.S)
-            if shows_nothing(words)]
+            if shows_nothing(IMAGE.sub(r"\1", words))]
 
 
 def brackets(text):
@@ -257,6 +259,14 @@ def test_a_drawn_image_with_an_empty_alt_is_found():
     assert "an empty alt" in held(TRANSLATED.replace("[dois]", "![&nbsp;]"), english)
     assert "an empty alt" in held(TRANSLATED.replace("[dois]", "![&#8203;]"), english)
     assert "an empty alt" not in held(TRANSLATED.replace("[dois]", "![dois]"), english)
+
+
+def test_a_link_that_is_only_an_image_shows_its_alt():
+    english = ENGLISH.replace("[two](docs/example.md)", "[![two](two.svg)](docs/example.md)")
+    assert held(TRANSLATED.replace("[dois](docs/example.md)", "[![dois](two.svg)](docs/example.md)"), english) == []
+    for alt in ("", "&nbsp;"):
+        planted = TRANSLATED.replace("[dois](docs/example.md)", f"[![{alt}](two.svg)](docs/example.md)")
+        assert "a link with no words" in held(planted, english)
 
 
 @pytest.mark.parametrize("fragment, nothing", [
