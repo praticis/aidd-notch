@@ -8,7 +8,8 @@ The rules for people and agents alike are in [`AGENTS.md`](AGENTS.md). This page
   what you expected. A copy of an example project cut down to the case helps most.
 - **A need the format does not meet:** open an issue that names it as a capability, as the
   [principles](AGENTS.md#principles) ask, with a case in an example project.
-- **A sentence that misleads,** in the README, in `docs/` or in a page: a pull request that mends it.
+- **A sentence that misleads,** in the README, in `docs/` or in a page: a pull request that mends it. A change to the
+  README carries its translations, or asks the author to carry them.
 
 ## Before a change
 

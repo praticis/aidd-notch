@@ -38,18 +38,18 @@ two clients differ on purpose, one written in English and one in another languag
 
 | Path | What it holds |
 |---|---|
-| `README.md`, `CONTRIBUTING.md`, `SECURITY.md` | the front door: what the tool is, an index, a quick start and how it works; where to start a contribution; how to report a vulnerability |
+| `README.md`, `CONTRIBUTING.md`, `SECURITY.md` | the front door: what the tool is, an index, a quick start and how it works, and its translations, `README.<lang>.md`; where to start a contribution; how to report a vulnerability |
 | `docs/` | the reference, a page per subject, each linked from the README's index: the example, the pieces, the commands, a project's `notch.toml`, what `check` finds, the state, the pages' folder and what a value may hold |
 | `src/aidd_notch/` | the package: `model` (the shape of the data), `store` (reading TOML and `notch.toml`, writing the state, the lock), `findings` (a finding as data, and its sentence), `labels` (the words of the pages, and their form), `marks`, `rules`, `state`, `repos` (what is asked of git), `pages` (the generator), `paths` (what stands in a write's way), `render` and `page_check` (the page against GitHub's renderer), `ops` (what can be asked), `cli` |
 | `examples/shelf/`, `examples/estante/` | made-up projects, the second in Spanish with its own folders and labels, with the pages `render` generates from them |
 | `roadmap/`, `cards/`, `state/`, `pages/` | this project's own roadmap, kept by the tool: its items, their cards, their state, and the pages generated from them |
 | `notch` | runs this checkout's tool with nothing installed, and fills in who ticked a step and which commit a closing names |
-| `tests/` | the example through the command line, one mistake at a time; the guarded writes; this roadmap, which never names the private folder; the launcher; the front door's index, its links and the example it shows (`test_front_door`) |
+| `tests/` | the example through the command line, one mistake at a time; the guarded writes; this roadmap, which never names the private folder; the launcher; the front door's index, its links and the example it shows (`test_front_door`); the README's translations against the English (`test_translations`) |
 | `tools/` | scripts for checking code shape and CI results, and calibrating the renderer's memory |
 | `.github/workflows/ci.yml` | installs the package, checks code shape, runs the tests against the installed copy, checks the examples and this roadmap, and verifies the renderer's calibration |
 | `.github/ISSUE_TEMPLATE/`, `.github/pull_request_template.md` | the issue forms, for a defect and for a capability, and the pull request template |
 | `.github/assets/logo/` | the logo, for a light theme and for a dark one |
-| `.gitattributes` | this project's `pages/` marked as generated, for GitHub's diffs |
+| `.gitattributes` | this project's `pages/` marked as generated, for GitHub's diffs, and the READMEs kept in LF, for the git blob their translations name |
 
 ## How to run and test
 
@@ -142,7 +142,12 @@ What is known to be wrong or missing today:
 
 ## For contributors (people or agents)
 
-- **Everything is in English:** code, commits, pull requests and docs.
+- **Everything is in English:** code, commits, pull requests and docs, but the README's translations,
+  `README.<lang>.md`, each in its language.
+- **The README's translations follow the English.** `README.md` is their source: a change to it changes each
+  `README.<lang>.md` in the same pull request, or asks the author to. Each translation, and each change to one but to
+  its bar, is reviewed by an AI agent expert in its language who did not write it, and names the git blob of the
+  English it follows, which a test checks; a change only to the bar of languages re-marks them with no new review.
 - **No real name** of a client, a company or a private project, in the examples too. An example is made up.
 - **Commits:** a one-line conventional subject that names the capability, never an item's id, with no body and no
   attribution trailer; a merge keeps git's subject. A pull request's title follows the same rule. Every commit is
