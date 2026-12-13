@@ -83,6 +83,12 @@ def centered(text):
     return [re.sub(r'\balt="[^"]*"', 'alt=""', block) for block in CENTERED.findall(text)]
 
 
+def blank_alts(text, page):
+    """Each `alt` a screen reader would find empty once its entities are read: in the HTML of the source, and in an
+    image the pinned renderer draws."""
+    return [alt for alt in re.findall(r'\balt="([^"]*)"', text + page) if not html.unescape(alt).strip()]
+
+
 def wordless(page):
     """The links of a drawn page that show no word; a zero-width space still counts as one, as in the index."""
     return [target for target, words in re.findall(r'<a href="([^"]*)"[^>]*>(.*?)</a>', page, re.S)
@@ -98,7 +104,7 @@ def held(text, english):
              "link targets": Counter(targets(mine)) != Counter(targets(english)),
              "drawn tags": tags(page) != tags(model),
              "centered blocks": centered(mine) != centered(english),
-             "an empty alt": re.search(r'\balt="\s*"', mine) is not None, "a link with no words": bool(wordless(page))}
+             "an empty alt": bool(blank_alts(mine, page)), "a link with no words": bool(wordless(page))}
     return [what for what, found in wrong.items() if found]
 
 
@@ -120,8 +126,9 @@ def visible(text):
 
 
 def stray(text):
-    """What a reader would see of the Markdown itself: a `**`, a `](` or `]（`, or a lone `*` or `_`."""
-    return re.findall(r"\]\(|\]（|[*_]+", visible(text))
+    """What a reader would see of the Markdown itself: a `**`, a `](` or `]（`, the `[^` of a footnote with no text, or
+    a lone `*` or `_`."""
+    return re.findall(r"\]\(|\]（|\[\^|[*_]+", visible(text))
 
 
 def wide(before, after):
@@ -193,6 +200,7 @@ def test_a_translation_holds_the_englishs_code_links_and_blocks(name):
     ("## Início rápido", "### Início rápido", "drawn tags"),
     ("signature-light.svg", "signature-dark.svg", "centered blocks"),
     ("**Estado: inicial.**", "Estado: inicial.", "drawn tags"), ('alt="Um logo"', 'alt=""', "an empty alt"),
+    ('alt="Um logo"', 'alt="&nbsp;"', "an empty alt"), ('alt="Um logo"', 'alt="&#32;"', "an empty alt"),
     ("dados, em", "dados, <sub>em</sub>", "drawn tags"),
     ("## Início", "<div>\nNota **solta**\n</div>\n\n## Início", "drawn tags"),
     ("guarda um plano", "guarda\\\num plano", "drawn tags"),
@@ -220,6 +228,12 @@ def test_what_a_translation_drops_or_changes_is_found(old, new, what):
      TRANSLATED.replace("(pages/STANDING.md)", '(pages/STANDING.md "As páginas")'))])
 def test_what_a_translation_writes_its_own_way_is_accepted(english, translated):
     assert held(translated, english) == []
+
+
+def test_a_drawn_image_with_an_empty_alt_is_found():
+    english = ENGLISH.replace("[two]", "![two]")
+    assert "an empty alt" in held(TRANSLATED.replace("[dois]", "![&nbsp;]"), english)
+    assert "an empty alt" not in held(TRANSLATED.replace("[dois]", "![dois]"), english)
 
 
 @pytest.mark.parametrize("name", TRANSLATIONS)
@@ -260,7 +274,8 @@ def test_the_renderer_draws_no_stray_mark(name):
 @pytest.mark.parametrize("text, seen", [
     ("**状态：早期。**目前", True), ("目前**“早期”**状态", True), ("[链接]（docs/x.md）", True),
     ("A snake_case word.", True), ("[a link](docs/x.md", True), ("**状态：早期。** 目前", False),
-    ("A *word* and a `snake_case` span.", False)])
+    ("A *word* and a `snake_case` span.", False), ("A note.[^1] And more.", True),
+    ("A note.[^1] And more.\n\n[^1]: Its text.", False)])
 def test_a_stray_mark_is_found(text, seen):
     assert bool(stray(text)) == seen
 
