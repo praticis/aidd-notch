@@ -96,6 +96,11 @@ def wordless(page):
             if not html.unescape(re.sub(r"<[^>]*>", "", words)).strip()]
 
 
+def brackets(text):
+    """The brackets a reader sees, which a link by reference with no definition shows as its source."""
+    return Counter(re.findall(r"[\[\]]", visible(text)))
+
+
 def held(text, english):
     """What a translation, its head taken out, does not hold of the English: its link targets are counted, not ordered,
     since a link written by reference is found after the inline ones, and the drawn tags hold their order."""
@@ -105,6 +110,7 @@ def held(text, english):
              "link targets": Counter(targets(mine)) != Counter(targets(english)),
              "drawn tags": tags(page) != tags(model),
              "centered blocks": centered(mine) != centered(english),
+             "visible brackets": brackets(mine) != brackets(english),
              "an empty alt": bool(blank_alts(mine, page)), "a link with no words": bool(wordless(page))}
     return [what for what, found in wrong.items() if found]
 
@@ -127,9 +133,9 @@ def visible(text):
 
 
 def stray(text):
-    """What a reader would see of the Markdown itself: a `**`, a `](` or `]（`, the `[^` of a footnote with no text, or
-    a lone `*` or `_`."""
-    return re.findall(r"\]\(|\]（|\[\^|[*_]+", visible(text))
+    """What a reader would see of the Markdown itself: a `**`, a `](` or `]（`, the `][` of a link by reference with no
+    definition, the `[^` of a footnote with no text, or a lone `*` or `_`."""
+    return re.findall(r"\]\(|\]（|\]\[|\[\^|[*_]+", visible(text))
 
 
 def wide(before, after):
@@ -216,7 +222,8 @@ def test_a_translation_holds_the_englishs_code_links_and_blocks(name):
     ("[dois](docs/example.md)", "![dois](docs/example.md)", "drawn tags"),
     ('(docs/example.md)', '(docs/example.md "Exemplo")', "drawn tags"),
     ("guarda um plano", "guarda *um* plano", "drawn tags"), ("Outro, com", "~~Outro~~, com", "drawn tags"),
-    ("1. Um item.", "1. [ ] Um item.", "drawn tags"), ("1. Um item.\n2. Outro", "0. Um item.\n1. Outro", "drawn tags")])
+    ("1. Um item.", "1. [ ] Um item.", "drawn tags"), ("1. Um item.\n2. Outro", "0. Um item.\n1. Outro", "drawn tags"),
+    ("guarda um plano", "guarda [um plano]", "visible brackets")])
 def test_what_a_translation_drops_or_changes_is_found(old, new, what):
     assert held(TRANSLATED, ENGLISH) == []
     assert TRANSLATED.count(old) == 1
@@ -227,7 +234,8 @@ def test_what_a_translation_drops_or_changes_is_found(old, new, what):
     (ENGLISH,
      TRANSLATED.replace("[`pages/`](pages/STANDING.md)", "[`pages/`][pages]") + "\n[pages]: pages/STANDING.md\n"),
     (ENGLISH.replace("(pages/STANDING.md)", '(pages/STANDING.md "The pages")'),
-     TRANSLATED.replace("(pages/STANDING.md)", '(pages/STANDING.md "As páginas")'))])
+     TRANSLATED.replace("(pages/STANDING.md)", '(pages/STANDING.md "As páginas")')),
+    (ENGLISH.replace("a plan", "a [plan]"), TRANSLATED.replace("um plano", "um [plano]"))])
 def test_what_a_translation_writes_its_own_way_is_accepted(english, translated):
     assert held(translated, english) == []
 
@@ -282,7 +290,8 @@ def test_the_renderer_draws_no_stray_mark(name):
     ("**状态：早期。**目前", True), ("目前**“早期”**状态", True), ("[链接]（docs/x.md）", True),
     ("A snake_case word.", True), ("[a link](docs/x.md", True), ("**状态：早期。** 目前", False),
     ("A *word* and a `snake_case` span.", False), ("A note.[^1] And more.", True),
-    ("A note.[^1] And more.\n\n[^1]: Its text.", False)])
+    ("A note.[^1] And more.\n\n[^1]: Its text.", False), ("A [link][none] here.", True), ("An ![image][] here.", True),
+    ("A [link][x] here.\n\n[x]: docs/x.md", False)])
 def test_a_stray_mark_is_found(text, seen):
     assert bool(stray(text)) == seen
 
