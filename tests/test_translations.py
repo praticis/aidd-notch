@@ -146,12 +146,14 @@ def stray(text):
 
 
 def wide(before, after):
-    """Whether a line break between two characters shows as a space where none belongs: one wide, the other wide or
-    ambiguous (`“`, `…`, `—`), or both ambiguous punctuation; an accented letter or `×` is ambiguous too, and keeps its
-    space."""
-    kinds = {unicodedata.east_asian_width(before), unicodedata.east_asian_width(after)}
-    marks = kinds == {"A"} and all(unicodedata.category(mark)[0] == "P" for mark in (before, after))
-    return bool(kinds & {"W", "F"}) and kinds <= {"W", "F", "A"} or marks
+    """Whether a line break between two characters shows as a space where none belongs: one wide, the other wide or an
+    ambiguous mark (`“`, `…`, `—`, `×`), or both ambiguous punctuation; an ambiguous letter, accented or Greek, keeps
+    its space, and so does a `×` away from a wide character."""
+    kinds = [unicodedata.east_asian_width(char) for char in (before, after)]
+    marks = [unicodedata.category(char)[0] for char in (before, after)]
+    if {"W", "F"} & set(kinds):
+        return all(kind in ("W", "F") or kind == "A" and mark in ("P", "S") for kind, mark in zip(kinds, marks))
+    return kinds == ["A", "A"] and marks == ["P", "P"]
 
 
 def wide_breaks(text):
@@ -321,6 +323,7 @@ def test_the_chinese_breaks_no_line_between_wide_characters():
 @pytest.mark.parametrize("text, seen", [
     ("**状态：早期。**\n目前", True), ("目前，\n状态", True), ("目前“\n状态", True),
     ("目前\nstatus", False), ("段一。\n\n段二", False), ("目前\n`x`", False), ("- 一项\n- 二项", False),
-    ("status\n状\n态。", True), ("目前…\n—状态", True), ("目前”\n“状态", True), ("café\nà la", False), ("2×\n×3", False)])
+    ("status\n状\n态。", True), ("目前…\n—状态", True), ("目前”\n“状态", True), ("café\nà la", False), ("2×\n×3", False),
+    ("目前\nα", False), ("目前\nécrit", False), ("三\n×四", True)])
 def test_a_line_broken_between_wide_characters_is_found(text, seen):
     assert bool(wide_breaks(text)) == seen
