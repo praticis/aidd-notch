@@ -1,0 +1,34 @@
+item = "P12"
+item_mark = "8274cd48"
+executes = "one agent after the author approves the plan"
+repos = ["aidd-notch"]
+ordered = true
+do_not = [
+  "Do not change `src/`, `docs/`, `examples/`, `tools/`, `.github/`, `pyproject.toml` or `notch`, nor the English README but its bar.",
+  "Do not translate a code block, a code span, a link's target, the bar or what the tool prints, or link a translation to a heading of its own.",
+  "Do not let the writer of a translation review it, or name in a translation the model that wrote or reviewed it.",
+  "Do not mark a translation with the blob of an English it was not reviewed against.",
+  "Do not weaken an existing test or check: only the translations, which the English's code blocks hold, skip the `console` check.",
+]
+stop_if = [
+  "A translation cannot say the English with its code blocks, code spans, link targets, block skeleton and centered blocks.",
+  "The pinned renderer draws a stray `**`, `](`, `]（`, `*` or `_` in a README, or a break between two wide characters, that no wording mends.",
+  "A language reviewer finds the English itself misleading, or a finding of theirs is left with no disposition.",
+  "The English README must change beyond its bar.",
+  "`tests/test_front_door.py` must change beyond `DOORS`, the `console` check's exemption and its docstring, and the test of `.gitattributes`.",
+]
+
+[[step]]
+do = "Hold each translation of the README to the English in tests written first, as a door, with the READMEs kept in LF by `.gitattributes`."
+proof = ["tests/test_translations.py", "tests/test_front_door.py"]
+proof_has = ["git fetch --unshallow", "east_asian_width", "raw HTML omitted", "/README*.md text eol=lf"]
+
+[[step]]
+do = "Offer the README in Brazilian Portuguese, Spanish and simplified Chinese under a bar of the four languages, each reviewed by an AI agent expert in its language."
+proof = ["README.md", "README.pt-BR.md", "README.es.md", "README.zh-CN.md", ".gitattributes"]
+proof_has = ["README.pt-BR.md", "简体中文", "translation of README.md, git blob", "/README*.md text eol=lf"]
+
+[[step]]
+do = "Say in `AGENTS.md` and the contributing guide that the README's translations are the exception to English and follow it, and name them in the Layout."
+proof = ["AGENTS.md", "CONTRIBUTING.md"]
+proof_has = ["README.<lang>.md", "test_translations", "kept in LF", "carries its translations"]
