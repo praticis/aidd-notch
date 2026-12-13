@@ -22,6 +22,7 @@ OPENING = re.compile(r'\A(<p align="center">\n.*?\n</p>\n)\n(<p align="center">\
 HEAD = re.compile(r"<!-- translation of README\.md, git blob ([0-9a-f]{40}) -->\n\n((?:>[^\n]*\n)+)\n")
 CENTERED = re.compile(r'^<p align="center">\n.*?\n</p>$', re.S | re.M)
 PRE = re.compile(r"<pre\b.*?</pre>", re.S)
+FILLERS = "ᅟᅠㅤﾠ⠀"
 
 
 
@@ -84,16 +85,22 @@ def centered(text):
     return [re.sub(r'\balt="[^"]*"', 'alt=""', block) for block in CENTERED.findall(text)]
 
 
+def shows_nothing(fragment):
+    """Whether a piece of HTML shows a reader nothing, its tags taken out and its entities read: only spaces, format
+    and control characters such as a zero-width space, and the Hangul and Braille fillers, which are drawn blank."""
+    words = html.unescape(re.sub(r"<[^>]*>", "", fragment))
+    return all(char.isspace() or unicodedata.category(char) in ("Cc", "Cf") or char in FILLERS for char in words)
+
+
 def blank_alts(text, page):
-    """Each `alt` a screen reader would find empty once its entities are read: in the HTML of the source, and in an
-    image the pinned renderer draws."""
-    return [alt for alt in re.findall(r'\balt="([^"]*)"', text + page) if not html.unescape(alt).strip()]
+    """Each `alt` that shows a reader nothing: in the HTML of the source, and in an image the pinned renderer draws."""
+    return [alt for alt in re.findall(r'\balt="([^"]*)"', text + page) if shows_nothing(alt)]
 
 
 def wordless(page):
-    """The links of a drawn page that show no word; a zero-width space still counts as one, as in the index."""
+    """The links of a drawn page that show a reader nothing."""
     return [target for target, words in re.findall(r'<a href="([^"]*)"[^>]*>(.*?)</a>', page, re.S)
-            if not html.unescape(re.sub(r"<[^>]*>", "", words)).strip()]
+            if shows_nothing(words)]
 
 
 def brackets(text):
@@ -210,12 +217,14 @@ def test_a_translation_holds_the_englishs_code_links_and_blocks(name):
     ("signature-light.svg", "signature-dark.svg", "centered blocks"),
     ("**Estado: inicial.**", "Estado: inicial.", "drawn tags"), ('alt="Um logo"', 'alt=""', "an empty alt"),
     ('alt="Um logo"', 'alt="&nbsp;"', "an empty alt"), ('alt="Um logo"', 'alt="&#32;"', "an empty alt"),
+    ('alt="Um logo"', 'alt="&#8203;"', "an empty alt"),
     ("dados, em", "dados, <sub>em</sub>", "drawn tags"),
     ("## Início", "<div>\nNota **solta**\n</div>\n\n## Início", "drawn tags"),
     ("guarda um plano", "guarda\\\num plano", "drawn tags"),
     ("## Início rápido\n\n", "## Início rápido\n\n---\n\n", "drawn tags"),
     ("[`pages/`](pages/STANDING.md)", "`pages/`[](pages/STANDING.md)", "a link with no words"),
     ("[`pages/`](pages/STANDING.md)", "`pages/`[&nbsp;](pages/STANDING.md)", "a link with no words"),
+    ("[`pages/`](pages/STANDING.md)", "`pages/`[&#8288;](pages/STANDING.md)", "a link with no words"),
     ("dados, em", "dados, https://example.com em", "drawn tags"),
     ("dados, em", "dados, www.example.com em", "drawn tags"),
     ("dados, em", "dados, <https://example.com> em", "drawn tags"),
@@ -244,7 +253,15 @@ def test_what_a_translation_writes_its_own_way_is_accepted(english, translated):
 def test_a_drawn_image_with_an_empty_alt_is_found():
     english = ENGLISH.replace("[two]", "![two]")
     assert "an empty alt" in held(TRANSLATED.replace("[dois]", "![&nbsp;]"), english)
+    assert "an empty alt" in held(TRANSLATED.replace("[dois]", "![&#8203;]"), english)
     assert "an empty alt" not in held(TRANSLATED.replace("[dois]", "![dois]"), english)
+
+
+@pytest.mark.parametrize("fragment, nothing", [
+    ("", True), ("&nbsp;", True), ("&#8203;", True), ("&shy;", True), ("\x7f", True), (FILLERS, True),
+    ('<img src="a.png" alt="">', True), ("&#8203;x", False)])
+def test_what_shows_nothing_is_found(fragment, nothing):
+    assert shows_nothing(fragment) == nothing
 
 
 @pytest.mark.parametrize("name", TRANSLATIONS)
