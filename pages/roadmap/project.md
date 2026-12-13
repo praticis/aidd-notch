@@ -81,14 +81,15 @@
   - **Depends on:** P7
   - **Not to do:** write the contract in `docs/`, which is N8's: these pages hold today's text, moved; or change `pyproject.toml`, `ci.yml`, the tool's code or the format
   - **State:** done on 2026-12-11 ([card](../cards/P10.md))
-- [ ] P12 The README in Portuguese, Spanish and Chinese
+- [ ] P12 The documentation in Portuguese, Spanish and Chinese
   - **Done when:**
-    1. each translation carries the git blob of the English README it follows, and a test fails when the English changes without it
-    2. a test holds each translation to the English's code blocks, code spans, link targets, block skeleton and centered blocks, and finds no stray `**` drawn
-    3. a bar of the four languages, the same in each file, opens each README below the logo
-    4. each translation says at its top that the English holds, and that an AI agent expert in its language, who did not write it, reviewed it
-    5. `AGENTS.md` says the README's translations are the exception to English, and that a change to the README carries them
+    1. each translation names the git blob of the English page it follows, and a test fails when that page changes without it
+    2. a test holds each translation to its English's code, block skeleton and centered blocks, and each link to the same page or its translation
+    3. the README, `docs/`, the contributing guide and the security policy are offered in Brazilian Portuguese, Spanish and simplified Chinese
+    4. a bar of the four languages, the same in each file, opens each README below the logo
+    5. each translation says in one sentence that the English holds, names no one who wrote or reviewed it, and follows its glossary
+    6. `AGENTS.md` says the documentation's translations are the exception to English, and that a change to a page carries its translations
   - **Verified by:** the author (a review by an agent expert in each language is in the pull request, not in the tree)
   - **Depends on:** P10
-  - **Not to do:** translate `docs/`, `AGENTS.md`, the guides, the forms or the pages, or make `status` speak another language
-  - **State:** in progress, 3 of 3 steps ([card](../cards/P12.md))
+  - **Not to do:** translate `AGENTS.md`, the forms, the pull request template or the pages, or make the tool speak another language
+  - **State:** in progress, 3 of 8 steps ([card](../cards/P12.md))
