@@ -126,19 +126,21 @@ def stray(text):
 
 def wide(before, after):
     """Whether a line break between two characters shows as a space where none belongs: one wide, the other wide or
-    ambiguous (`“`, `…`, `—`)."""
+    ambiguous (`“`, `…`, `—`), or both ambiguous punctuation; an accented letter or `×` is ambiguous too, and keeps its
+    space."""
     kinds = {unicodedata.east_asian_width(before), unicodedata.east_asian_width(after)}
-    return bool(kinds & {"W", "F"}) and kinds <= {"W", "F", "A"}
+    marks = kinds == {"A"} and all(unicodedata.category(mark)[0] == "P" for mark in (before, after))
+    return bool(kinds & {"W", "F"}) and kinds <= {"W", "F", "A"} or marks
 
 
 def wide_breaks(text):
     """Each line break a reader would see as a space between wide characters: inline tags taken out, each block's
-    border kept apart, and code as a letter."""
+    border kept apart, code as a letter, and a line of one character on both sides of its breaks."""
     page = PRE.sub("\x1f", render.draw(text))
     page = re.sub(r"<code>.*?</code>", "x", page, flags=re.S)
     border = r"</?(?:p|li|ul|ol|h[1-6]|blockquote|table|thead|tbody|tr|th|td|hr|br)\b[^>]*>|<!--.*?-->"
     page = html.unescape(re.sub(r"<[^>]*>", "", re.sub(border, "\x1f", page, flags=re.S)))
-    return [f"{before}\\n{after}" for before, after in re.findall(r"(.)\n(.)", page) if wide(before, after)]
+    return [f"{before}\\n{after}" for before, after in re.findall(r"(.)\n(?=(.))", page) if wide(before, after)]
 
 
 def readmes(names):
@@ -269,6 +271,7 @@ def test_the_chinese_breaks_no_line_between_wide_characters():
 
 @pytest.mark.parametrize("text, seen", [
     ("**状态：早期。**\n目前", True), ("目前，\n状态", True), ("目前“\n状态", True),
-    ("目前\nstatus", False), ("段一。\n\n段二", False), ("目前\n`x`", False), ("- 一项\n- 二项", False)])
+    ("目前\nstatus", False), ("段一。\n\n段二", False), ("目前\n`x`", False), ("- 一项\n- 二项", False),
+    ("status\n状\n态。", True), ("目前…\n—状态", True), ("目前”\n“状态", True), ("café\nà la", False), ("2×\n×3", False)])
 def test_a_line_broken_between_wide_characters_is_found(text, seen):
     assert bool(wide_breaks(text)) == seen
