@@ -148,25 +148,38 @@ def stray(text):
     return re.findall(r"\]\(|\]（|\]\[|\[\^|[*_]+", visible(text))
 
 
+def broad(char):
+    return unicodedata.east_asian_width(char) in ("W", "F")
+
+
+def bridge(char):
+    """An ambiguous mark that is no letter (`“`, `…`, `×`, `①`, `Ⅰ`), which takes the width of the text around it."""
+    return unicodedata.east_asian_width(char) == "A" and unicodedata.category(char)[0] != "L"
+
+
+def reaches(run):
+    """Whether a run, read away from a break, crosses only ambiguous marks before a wide character."""
+    return next((broad(char) for char in run if not bridge(char)), False)
+
+
 def wide(before, after):
-    """Whether a line break between two characters shows as a space where none belongs: one wide, the other wide or an
-    ambiguous mark (`“`, `…`, `—`, `×`), or both ambiguous punctuation; an ambiguous letter, accented or Greek, keeps
-    its space, and so does a `×` away from a wide character."""
-    kinds = [unicodedata.east_asian_width(char) for char in (before, after)]
-    marks = [unicodedata.category(char)[0] for char in (before, after)]
-    if {"W", "F"} & set(kinds):
-        return all(kind in ("W", "F") or kind == "A" and mark in ("P", "S") for kind, mark in zip(kinds, marks))
-    return kinds == ["A", "A"] and marks == ["P", "P"]
+    """Whether a line break between two lines shows as a space where none belongs: each neighbor wide or an ambiguous
+    mark, and a wide character reached through those marks on one side; an ambiguous letter, accented or Greek, keeps
+    its space, and so do marks between Latin words, as after `2×` or `Wait…`."""
+    near = before[-1:] + after[:1]
+    return len(near) == 2 and all(broad(char) or bridge(char) for char in near) and (
+        reaches(reversed(before)) or reaches(after))
 
 
 def wide_breaks(text):
-    """Each line break a reader would see as a space between wide characters: inline tags taken out, each block's
-    border kept apart, code as a letter, and a line of one character on both sides of its breaks."""
+    """Each line break a reader would see as a space where none belongs, with the two characters around it: inline tags
+    taken out, each block's border kept apart, and code as a letter."""
     page = PRE.sub("\x1f", render.draw(text))
     page = re.sub(r"<code>.*?</code>", "x", page, flags=re.S)
     border = r"</?(?:p|li|ul|ol|h[1-6]|blockquote|table|thead|tbody|tr|th|td|hr|br)\b[^>]*>|<!--.*?-->"
     page = html.unescape(re.sub(r"<[^>]*>", "", re.sub(border, "\x1f", page, flags=re.S)))
-    return [f"{before}\\n{after}" for before, after in re.findall(r"(.)\n(?=(.))", page) if wide(before, after)]
+    return [f"{before[-1:]}\\n{after[:1]}" for before, after in re.findall(r"(.*)\n(?=(.*))", page)
+            if wide(before, after)]
 
 
 def readmes(names):
@@ -336,6 +349,8 @@ def test_the_chinese_breaks_no_line_between_wide_characters():
     ("**状态：早期。**\n目前", True), ("目前，\n状态", True), ("目前“\n状态", True),
     ("目前\nstatus", False), ("段一。\n\n段二", False), ("目前\n`x`", False), ("- 一项\n- 二项", False),
     ("status\n状\n态。", True), ("目前…\n—状态", True), ("目前”\n“状态", True), ("café\nà la", False), ("2×\n×3", False),
-    ("目前\nα", False), ("目前\nécrit", False), ("三\n×四", True)])
+    ("目前\nα", False), ("目前\nécrit", False), ("三\n×四", True), ("步骤\n①", True), ("Ⅰ\n目前", True),
+    ("目前…\n→状态", True), ("步骤①\n②完成", True), ("目前\n©", False), ("30°\n±2", False), ("2×\n→3", False),
+    ("Wait…\n“Hello”", False), ("“\n★", False)])
 def test_a_line_broken_between_wide_characters_is_found(text, seen):
     assert bool(wide_breaks(text)) == seen
