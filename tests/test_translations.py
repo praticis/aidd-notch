@@ -1,6 +1,6 @@
-"""The README's translations: each names, by its git blob, the English it follows, and holds the English's code, links,
-blocks and centered blocks; each README opens with the logo and the bar of the four languages; and what the pinned
-renderer draws of each shows no stray mark, nor, in Chinese, a line broken between two wide characters."""
+"""The README's translations: each names, by its git blob, the English it follows, and holds the English's code, link
+targets, drawn tags and centered blocks; each README opens with the logo and the bar of the four languages; and what
+the pinned renderer draws of each shows no stray mark, nor, in Chinese, a line broken between two wide characters."""
 import hashlib
 import html
 import re
@@ -71,10 +71,12 @@ def spans(page):
     return Counter(re.findall(r"<code>(.*?)</code>", PRE.sub("", page), re.S))
 
 
-def skeleton(page):
-    """The blocks of a drawn page in order, each with its bold runs, breaks and rules, and each piece of HTML that the
-    pinned renderer omits and GitHub shows."""
-    return re.findall(r"<(h[1-6]|p|li|tr|pre|blockquote|ul|ol|table|strong|br|hr)\b|(<!-- raw HTML omitted -->)", page)
+def tags(page):
+    """Each tag of a drawn page in order, with its attributes, and each piece of HTML that the pinned renderer omits and
+    GitHub shows, `<!-- raw HTML omitted -->`: an `alt` or a `title` is a reader's words, so only its value is free; a
+    code block counts as one tag, and a code span as none, since `spans` counts them."""
+    found = re.findall(r"<(?!/?code\b)[^>]*>", PRE.sub("<pre>", page))
+    return [re.sub(r'\b(alt|title)="[^"]*"', r'\1=""', tag) for tag in found]
 
 
 def centered(text):
@@ -88,11 +90,13 @@ def wordless(page):
 
 
 def held(text, english):
-    """What a translation, its head taken out, does not hold of the English."""
+    """What a translation, its head taken out, does not hold of the English: its link targets are counted, not ordered,
+    since a link written by reference is found after the inline ones, and the drawn tags hold their order."""
     mine = headless(text)
     page, model = render.draw(mine), render.draw(english)
     wrong = {"code blocks": PRE.findall(page) != PRE.findall(model), "code spans": spans(page) != spans(model),
-             "link targets": targets(mine) != targets(english), "block skeleton": skeleton(page) != skeleton(model),
+             "link targets": Counter(targets(mine)) != Counter(targets(english)),
+             "drawn tags": tags(page) != tags(model),
              "centered blocks": centered(mine) != centered(english),
              "an empty alt": re.search(r'\balt="\s*"', mine) is not None, "a link with no words": bool(wordless(page))}
     return [what for what, found in wrong.items() if found]
@@ -145,12 +149,14 @@ def readmes(names):
 LOGO = '<p align="center">\n  <img src=".github/assets/logo/signature-light.svg" alt="A logo" height="100">\n</p>\n'
 SHOWN = "```console\n$ aidd-notch status\nDone: B1\n```\n\n"
 ENGLISH = (f"{LOGO}\n{BAR}\n**Status: early.** It keeps a plan as data, in [`pages/`](pages/STANDING.md).\n\n"
-           f"## Quick start\n\n- One item.\n- Another, with `check`.\n\n{SHOWN}| A | B |\n|---|---|\n| one | two |\n")
+           f"## Quick start\n\n1. One item.\n2. Another, with `check`.\n\n{SHOWN}| A | B |\n|---|---|\n"
+           "| one | [two](docs/example.md) |\n")
 TRANSLATED = (f"{LOGO.replace('A logo', 'Um logo')}\n{BAR}\n"
               f"<!-- translation of README.md, git blob {blob(ENGLISH)} -->\n\n"
               "> Tradução do [README em inglês](README.md), que vale onde divergirem.\n\n"
               "**Estado: inicial.** Ele guarda um plano como dados, em [`pages/`](pages/STANDING.md).\n\n"
-              f"## Início rápido\n\n- Um item.\n- Outro, com `check`.\n\n{SHOWN}| A | B |\n|---|---|\n| um | dois |\n")
+              f"## Início rápido\n\n1. Um item.\n2. Outro, com `check`.\n\n{SHOWN}| A | B |\n|---|---|\n"
+              "| um | [dois](docs/example.md) |\n")
 
 
 @pytest.mark.parametrize("name", TRANSLATIONS)
@@ -179,21 +185,39 @@ def test_a_translation_holds_the_englishs_code_links_and_blocks(name):
 
 
 @pytest.mark.parametrize("old, new, what", [
-    ("- Outro, com `check`.\n", "", "block skeleton"), ("Done: B1", "Done: B2", "code blocks"),
+    ("2. Outro, com `check`.\n", "", "drawn tags"), ("Done: B1", "Done: B2", "code blocks"),
     ("com `check`", "com `verificar`", "code spans"), ("(pages/STANDING.md)", "(pages/ROADMAP.md)", "link targets"),
-    ("## Início rápido", "### Início rápido", "block skeleton"),
+    ("(pages/STANDING.md)", "(./pages/STANDING.md)", "link targets"),
+    ("## Início rápido", "### Início rápido", "drawn tags"),
     ("signature-light.svg", "signature-dark.svg", "centered blocks"),
-    ("**Estado: inicial.**", "Estado: inicial.", "block skeleton"), ('alt="Um logo"', 'alt=""', "an empty alt"),
-    ("dados, em", "dados, <sub>em</sub>", "block skeleton"),
-    ("## Início", "<div>\nNota **solta**\n</div>\n\n## Início", "block skeleton"),
-    ("guarda um plano", "guarda\\\num plano", "block skeleton"),
-    ("## Início rápido\n\n", "## Início rápido\n\n---\n\n", "block skeleton"),
+    ("**Estado: inicial.**", "Estado: inicial.", "drawn tags"), ('alt="Um logo"', 'alt=""', "an empty alt"),
+    ("dados, em", "dados, <sub>em</sub>", "drawn tags"),
+    ("## Início", "<div>\nNota **solta**\n</div>\n\n## Início", "drawn tags"),
+    ("guarda um plano", "guarda\\\num plano", "drawn tags"),
+    ("## Início rápido\n\n", "## Início rápido\n\n---\n\n", "drawn tags"),
     ("[`pages/`](pages/STANDING.md)", "`pages/`[](pages/STANDING.md)", "a link with no words"),
-    ("[`pages/`](pages/STANDING.md)", "`pages/`[&nbsp;](pages/STANDING.md)", "a link with no words")])
+    ("[`pages/`](pages/STANDING.md)", "`pages/`[&nbsp;](pages/STANDING.md)", "a link with no words"),
+    ("dados, em", "dados, https://example.com em", "drawn tags"),
+    ("dados, em", "dados, www.example.com em", "drawn tags"),
+    ("dados, em", "dados, <https://example.com> em", "drawn tags"),
+    ("dados, em", "dados, equipe@example.com em", "drawn tags"),
+    ("[dois](docs/example.md)", "![dois](docs/example.md)", "drawn tags"),
+    ('(docs/example.md)', '(docs/example.md "Exemplo")', "drawn tags"),
+    ("guarda um plano", "guarda *um* plano", "drawn tags"), ("Outro, com", "~~Outro~~, com", "drawn tags"),
+    ("1. Um item.", "1. [ ] Um item.", "drawn tags"), ("1. Um item.\n2. Outro", "0. Um item.\n1. Outro", "drawn tags")])
 def test_what_a_translation_drops_or_changes_is_found(old, new, what):
     assert held(TRANSLATED, ENGLISH) == []
     assert TRANSLATED.count(old) == 1
     assert what in held(TRANSLATED.replace(old, new), ENGLISH)
+
+
+@pytest.mark.parametrize("english, translated", [
+    (ENGLISH,
+     TRANSLATED.replace("[`pages/`](pages/STANDING.md)", "[`pages/`][pages]") + "\n[pages]: pages/STANDING.md\n"),
+    (ENGLISH.replace("(pages/STANDING.md)", '(pages/STANDING.md "The pages")'),
+     TRANSLATED.replace("(pages/STANDING.md)", '(pages/STANDING.md "As páginas")'))])
+def test_what_a_translation_writes_its_own_way_is_accepted(english, translated):
+    assert held(translated, english) == []
 
 
 @pytest.mark.parametrize("name", TRANSLATIONS)
