@@ -1,124 +1,56 @@
 """The README's translations: each names, by its git blob, the English it follows, and holds the English's code, link
 targets, drawn tags and centered blocks; each README opens with the logo and the bar of the four languages; and what
 the pinned renderer draws of each shows no stray mark, nor, in Chinese, a line broken between two wide characters."""
-import hashlib
 import html
 import re
 import unicodedata
 from collections import Counter
 
 import pytest
-from test_front_door import DOORS, ROOT, read, targets
+from doors import ROOT, read, targets
+from test_front_door import DOORS
+from translations import (BAR, CENTERED, FILLERS, PRE, blank_alts, blob, brackets, centered, decoded, head, headless,
+                          lone_return, mapped, mark, opening, readmes, shows_nothing, spans, stray, unmarked, wordless)
 
 from aidd_notch import render
 
 TRANSLATIONS = ["README.pt-BR.md", "README.es.md", "README.zh-CN.md"]
 READMES = ["README.md", *TRANSLATIONS]
-BAR = ('<p align="center">\n  <a href="README.md">English</a> ·\n'
-       '  <a href="README.pt-BR.md">Português (Brasil)</a> ·\n  <a href="README.es.md">Español</a> ·\n'
-       '  <a href="README.zh-CN.md">简体中文</a>\n</p>\n')
-# A blank line ends an HTML block: the logo's, then the bar's.
-OPENING = re.compile(r'\A(<p align="center">\n.*?\n</p>\n)\n(<p align="center">\n.*?\n</p>\n)\n', re.S)
-HEAD = re.compile(r"<!-- translation of README\.md, git blob ([0-9a-f]{40}) -->\n\n((?:>[^\n]*\n)+)\n")
-CENTERED = re.compile(r'^<p align="center">\n.*?\n</p>$', re.S | re.M)
-PRE = re.compile(r"<pre\b.*?</pre>", re.S)
-IMAGE = re.compile(r'<img\b[^>]*?\balt="([^"]*)"[^>]*>')
-FILLERS = "\u115f\u1160\u3164\uffa0\u2800"
 
 
-
-def opening(text):
-    """A README's logo block and bar, and what follows them; none when it does not open with them."""
-    found = OPENING.match(text)
-    return found and (found[1], found[2], text[found.end():])
-
-
-def head(text):
-    """The head of a translation right after its bar: the mark and the quoted paragraph; none when it has none."""
-    found = opening(text)
-    return found and HEAD.match(found[2])
-
-
-def headless(text):
-    """A translation without its head: what it shares with the English."""
-    found, top = opening(text), head(text)
-    return f"{found[0]}\n{found[1]}\n{found[2][top.end():]}" if top else text
-
-
-def blob(text):
-    """The git blob id of a text as `read_text` gives it, in LF: under `/README*.md text eol=lf`, what git stores, even
-    when an editor rewrote the file in CRLF."""
-    data = text.encode()
-    return hashlib.sha1(b"blob %d\0" % len(data) + data).hexdigest()
-
-
-def drift(name, text, english):
+def drift(name, text, english, source="README.md"):
     """Why a translation does not follow the English it names, and how to see what changed."""
-    top = head(text)
-    if not top:
-        return [f"{name}: no mark of the English it follows right after the bar"]
-    old, new = top[1], blob(english)
+    old, new = mark(text, source), blob(english)
+    if not old:
+        return [f"{name}: no mark of {source}, the English it follows, where its mark goes"]
     return [] if old == new else [
-        f"{name} follows README.md at {old}, and README.md is now {new}: commit README.md (in a shallow clone, run "
+        f"{name} follows {source} at {old}, and {source} is now {new}: commit {source} (in a shallow clone, run "
         f"`git fetch --unshallow`), see what changed with `git diff {old} {new}`, carry it into {name} and mark it "
         f"{new}, with a review by an agent expert in its language unless only the bar changed, or ask the author to"]
 
 
-def lone_return(data):
-    """Whether bytes hold a carriage return with no line feed after it, which `read_text` reads as a line break and
-    git keeps: the mark would name no blob."""
-    return re.search(rb"\r(?!\n)", data) is not None
-
-
-def spans(page):
-    return Counter(re.findall(r"<code>(.*?)</code>", PRE.sub("", page), re.S))
-
-
-def tags(page):
+def tags(page, route=lambda target: target):
     """Each tag of a drawn page in order, with its attributes, and each piece of HTML that the pinned renderer omits and
     GitHub shows, `<!-- raw HTML omitted -->`: an `alt` or a `title` is a reader's words, so only its value is free; a
-    code block counts as one tag, and a code span as none, since `spans` counts them."""
-    found = re.findall(r"<(?!/?code\b)[^>]*>", PRE.sub("<pre>", page))
-    return [re.sub(r'\b(alt|title)="[^"]*"', r'\1=""', tag) for tag in found]
+    code block counts as one tag, and a code span as none, since `spans` counts them. An address is read as a browser
+    reads it, and, given a route, as the one a translation must have in its place."""
+    found = [re.sub(r'\b(alt|title)="[^"]*"', r'\1=""', tag) for tag in re.findall(
+        r"<(?!/?code\b)[^>]*>", PRE.sub("<pre>", page))]
+    return [re.sub(r'\b(href|src)="([^"]*)"', lambda m: f'{m[1]}="{route(decoded(m[2]))}"', tag) for tag in found]
 
 
-def centered(text):
-    return [re.sub(r'\balt="[^"]*"', 'alt=""', block) for block in CENTERED.findall(text)]
-
-
-def shows_nothing(fragment):
-    """Whether a piece of HTML shows a reader nothing, its tags taken out and its entities read: no letter, number,
-    punctuation or symbol, only spaces, marks, and control, format or unassigned characters, such as a zero-width space
-    or a variation selector, and the Hangul and Braille fillers, which are drawn blank."""
-    words = html.unescape(re.sub(r"<[^>]*>", "", fragment))
-    return all(unicodedata.category(char)[0] in "ZCM" or char in FILLERS for char in words)
-
-
-def blank_alts(text, page):
-    """Each `alt` that shows a reader nothing: in the HTML of the source, and in an image the pinned renderer draws."""
-    return [alt for alt in re.findall(r'\balt="([^"]*)"', text + page) if shows_nothing(alt)]
-
-
-def wordless(page):
-    """The links of a drawn page that show a reader nothing, an image counting as its `alt`, which a screen reader reads
-    as the link's name."""
-    return [target for target, words in re.findall(r'<a href="([^"]*)"[^>]*>(.*?)</a>', page, re.S)
-            if shows_nothing(IMAGE.sub(r"\1", words))]
-
-
-def brackets(text):
-    """The brackets a reader sees, which a link by reference with no definition shows as its source."""
-    return Counter(re.findall(r"[\[\]]", visible(text)))
-
-
-def held(text, english):
-    """What a translation, its head taken out, does not hold of the English: its link targets are counted, not ordered,
-    since a link written by reference is found after the inline ones, and the drawn tags hold their order."""
-    mine = headless(text)
+def held(text, english, pair=None):
+    """What a translation, its head or its mark and note taken out, does not hold of the English: its link targets are
+    counted, not ordered, since a link written by reference is found after the inline ones, and the drawn tags hold
+    their order. Given the pages and the language a translation is of, each target of the English, outside its
+    centered blocks, which are held whole, is the one the translation must have there."""
+    mine = unmarked(text) if pair and pair[0] != "README.md" else headless(text)
+    route = (lambda target: target) if pair is None else (lambda target: mapped(*pair, target))
     page, model = render.draw(mine), render.draw(english)
     wrong = {"code blocks": PRE.findall(page) != PRE.findall(model), "code spans": spans(page) != spans(model),
-             "link targets": Counter(targets(mine)) != Counter(targets(english)),
-             "drawn tags": tags(page) != tags(model),
+             "link targets": Counter(targets(CENTERED.sub("", mine)))
+             != Counter(map(route, targets(CENTERED.sub("", english)))),
+             "drawn tags": tags(page) != tags(model, route),
              "centered blocks": centered(mine) != centered(english),
              "visible brackets": brackets(mine) != brackets(english),
              "an empty alt": bool(blank_alts(mine, page)), "a link with no words": bool(wordless(page))}
@@ -134,18 +66,6 @@ def head_faults(name, text):
     one = re.fullmatch(r"<blockquote>\n<p>(?:(?!</?p>).)*</p>\n</blockquote>\n", drawn, re.S)
     only = re.findall(r'<a href="([^"]*)"', drawn) == ["README.md"] and not re.search(r"<img|raw HTML omitted", drawn)
     return [] if one and only else [f"{name}: the head is more than one quoted paragraph whose only link is README.md"]
-
-
-def visible(text):
-    """The words a reader sees of what the pinned renderer draws, code taken out."""
-    page = re.sub(r"<pre\b.*?</pre>|<code>.*?</code>|<!--.*?-->", " ", render.draw(text), flags=re.S)
-    return html.unescape(re.sub(r"<[^>]*>", "", page))
-
-
-def stray(text):
-    """What a reader would see of the Markdown itself: a `**`, a `](` or `]（`, the `][` of a link by reference with no
-    definition, the `[^` of a footnote with no text, or a lone `*` or `_`."""
-    return re.findall(r"\]\(|\]（|\]\[|\[\^|[*_]+", visible(text))
 
 
 def broad(char):
@@ -180,11 +100,6 @@ def wide_breaks(text):
     page = html.unescape(re.sub(r"<[^>]*>", "", re.sub(border, "\x1f", page, flags=re.S)))
     return [f"{before[-1:]}\\n{after[:1]}" for before, after in re.findall(r"(.*)\n(?=(.*))", page)
             if wide(before, after)]
-
-
-def readmes(names):
-    """The translations among some names, in any case: a `readme.fr.md` is one the bar would have to name."""
-    return sorted(name for name in names if re.fullmatch(r"readme\..+\.md", name, re.I))
 
 
 LOGO = '<p align="center">\n  <img src=".github/assets/logo/signature-light.svg" alt="A logo" height="100">\n</p>\n'
@@ -224,7 +139,7 @@ def test_the_english_has_no_lone_carriage_return():
 
 @pytest.mark.parametrize("name", TRANSLATIONS)
 def test_a_translation_holds_the_englishs_code_links_and_blocks(name):
-    assert held(read(name), read("README.md")) == []
+    assert held(read(name), read("README.md"), ("README.md", name, name.split(".")[1])) == []
 
 
 @pytest.mark.parametrize("old, new, what", [

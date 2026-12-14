@@ -92,4 +92,4 @@
   - **Verified by:** the author (a review by an agent expert in each language is in the pull request, not in the tree)
   - **Depends on:** P10
   - **Not to do:** translate `AGENTS.md`, the forms, the pull request template or the pages, or make the tool speak another language
-  - **State:** in progress, 3 of 8 steps ([card](../cards/P12.md))
+  - **State:** in progress, 4 of 8 steps ([card](../cards/P12.md))

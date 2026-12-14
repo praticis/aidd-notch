@@ -1,0 +1,215 @@
+"""The documentation's translations: each page of `docs/`, the contributing guide and the security policy, in each
+language of the README's bar, in its folder of `docs/`; each names by its git blob the English it follows, and holds
+its English's code, skeleton and links, each link to the page of its language where there is one; each opens with its
+glossary's note, marks a link to a page only in English, and follows its glossary."""
+import re
+import unicodedata
+
+import pytest
+from doors import DOCS, LANGS, ROOT, broken, index, read
+from test_front_door import DOORS, MACHINE
+from test_translations import drift, held, wide_breaks
+from translations import (BAR, FIXED, avoided, blob, body, counterpart, glossary, glossary_faults, misrouted,
+                          note_faults, pairs, stray, unmarked, unmarked_links)
+
+PAIRS = pairs()
+PAGES = [pair for pair in PAIRS if pair[0] != "README.md"]
+
+
+def missing(files):
+    """The translations the pages of the bar's languages lack, and the pages in a language's folder with no English."""
+    want = {translation for _, translation, _ in PAIRS}
+    return sorted(f"{name}: missing" for name in want - set(files)) + sorted(
+        f"{name}: no English page" for name in set(files) - want)
+
+
+def written():
+    return [*(name for name in (f"README.{lang}.md" for lang in LANGS) if (ROOT / name).exists()),
+            *(page.relative_to(ROOT).as_posix() for lang in LANGS for page in (ROOT / "docs" / lang).glob("*.md"))]
+
+
+def test_each_source_has_its_translation_in_each_language():
+    assert missing(written()) == []
+    # A folder of `docs/` is a language of the bar: another one's pages would be read as English pages.
+    assert [folder.name for folder in (ROOT / "docs").iterdir() if folder.is_dir() and folder.name not in LANGS] == []
+
+
+def test_a_missing_or_stray_translation_is_found():
+    every = [translation for _, translation, _ in PAIRS]
+    assert missing(every) == []
+    assert missing([name for name in every if name != "docs/pt-BR/state.md"]) == ["docs/pt-BR/state.md: missing"]
+    assert missing([*every, "docs/pt-BR/extra.md"]) == ["docs/pt-BR/extra.md: no English page"]
+
+
+def test_each_translation_is_a_door():
+    assert {translation for _, translation, _ in PAIRS} <= set(DOORS)
+
+
+@pytest.mark.parametrize("source, name, lang", PAGES)
+def test_each_translation_names_the_blob_of_its_english(source, name, lang):
+    assert drift(name, read(name), read(source), source) == []
+
+
+ENGLISH = ("# What `check` finds\n\n[← Contents](../README.md#contents)\n\n"
+           "- **The shape:** a key the format does not know ([What a value may hold](values.md)).\n"
+           "- **The rules:** see [the state](state.md).\n")
+NOTE = "> Esta página é uma tradução do [original em inglês](../check.md); onde os dois divergirem, vale o inglês.\n"
+TRANSLATED = (f"<!-- translation of docs/check.md, git blob {blob(ENGLISH)} -->\n\n# O que o `check` encontra\n\n"
+              f"[← Conteúdo](../../README.pt-BR.md#conteúdo)\n\n{NOTE}\n"
+              "- **A forma:** uma chave que o formato não conhece ([O que um valor pode conter](values.md)).\n"
+              "- **As regras:** veja [o estado](state.md).\n")
+PAIR = ("docs/check.md", "docs/pt-BR/check.md", "pt-BR")
+
+
+def test_a_page_that_does_not_follow_its_english_is_found():
+    assert drift(PAIR[1], TRANSLATED, ENGLISH, PAIR[0]) == []
+    [message] = drift(PAIR[1], TRANSLATED, ENGLISH + "- A new line.\n", PAIR[0])
+    assert message.startswith(f"{PAIR[1]} follows docs/check.md at {blob(ENGLISH)}")
+    assert "`git fetch --unshallow`" in message
+    other = TRANSLATED.replace("of docs/check.md", "of docs/state.md")
+    assert drift(PAIR[1], other, ENGLISH, PAIR[0]) == [f"{PAIR[1]}: no mark of docs/check.md, the English it follows, "
+                                                       "where its mark goes"]
+
+
+@pytest.mark.parametrize("source, name, lang", PAGES)
+def test_a_translation_holds_its_englishs_code_and_skeleton(source, name, lang):
+    assert held(read(name), read(source), (source, name, lang)) == []
+
+
+@pytest.mark.parametrize("old, new, what", [
+    ("- **As regras:** veja [o estado](state.md).\n", "", "drawn tags"),
+    ("(values.md)", "(../values.md)", "link targets"),
+    ("(values.md)", "(./values.md)", "link targets"), ("`check` encontra", "verificar encontra", "code spans")])
+def test_what_a_translated_page_drops_or_changes_is_found(old, new, what):
+    assert held(TRANSLATED, ENGLISH, PAIR) == []
+    assert what in held(TRANSLATED.replace(old, new), ENGLISH, PAIR)
+
+
+@pytest.mark.parametrize("source, name, lang", PAIRS)
+def test_a_translation_links_the_same_page_or_its_translation(source, name, lang):
+    assert misrouted(source, name, lang, body(read(name), source), read(source)) == []
+
+
+OWNED = "https://github.com/praticis/aidd-notch/blob/main/docs/"
+
+
+@pytest.mark.parametrize("english, old, new, fault", [
+    (ENGLISH, "(values.md)", "(../values.md)", True), (ENGLISH, "(values.md)", "(./values.md)", True),
+    (ENGLISH, "#conteúdo", "#início-rápido", True), (ENGLISH, "(state.md)", "(state.md#x)", True),
+    (ENGLISH, "[o estado](state.md)", "[o estado][e]\n\n[e]: state.md\n", False),
+    (ENGLISH.replace("(state.md)", f"({OWNED}state.md)"), "(state.md)", f"({OWNED}state.md)", True),
+    (ENGLISH.replace("(state.md)", f"({OWNED}state.md)"), "(state.md)", f"({OWNED}pt-BR/state.md)", False),
+    (ENGLISH.replace("[the state](state.md)", '<a href="state.md">the state</a>'), "[o estado](state.md)",
+     '<a href="../state.md">o estado</a>', True),
+    (ENGLISH.replace("[the state](state.md)", '<a href="state.md">the state</a>'), "[o estado](state.md)",
+     '<a href="state.md">o estado</a>', False)])
+def test_a_link_that_is_not_the_one_its_english_must_have_there_is_found(english, old, new, fault):
+    assert misrouted(*PAIR, unmarked(TRANSLATED), ENGLISH) == []
+    assert TRANSLATED.count(old) == 1
+    assert bool(misrouted(*PAIR, unmarked(TRANSLATED.replace(old, new)), english)) == fault
+
+
+@pytest.mark.parametrize("anchor, lost", [("#conteúdo", []), ("#conte%C3%BAdo", ["no such heading"]),
+                                          ("#conte&uacute;do", ["no such heading"])])
+def test_an_anchor_written_other_than_raw_is_found(anchor, lost):
+    # The pinned renderer writes every anchor encoded, so the links compare as a browser reads them; the page's own
+    # text keeps the raw form, which the front door's link check holds.
+    assert [line.rpartition(": ")[2] for line in broken(PAIR[1], text=f"[a](../../README.pt-BR.md{anchor})")] == lost
+
+
+@pytest.mark.parametrize("lang", LANGS)
+def test_each_readme_translation_links_each_page_of_its_language_once(lang):
+    pages = [counterpart(page, lang) for page in DOCS]
+    assert index(read(f"README.{lang}.md"), pages, glossary(lang)["fixed"]["contents"]) == []
+
+
+def test_the_index_of_a_translation_is_read_under_its_heading():
+    text = "## Conteúdo\n\n- [A](docs/pt-BR/a.md)\n"
+    assert index(text, ["docs/pt-BR/a.md", "docs/pt-BR/b.md"], "Conteúdo") == ["docs/pt-BR/b.md: not in the index"]
+
+
+@pytest.mark.parametrize("source, name, lang", PAIRS)
+def test_each_translation_opens_with_the_note_of_its_glossary(source, name, lang):
+    words, text = glossary(lang), read(name)
+    assert note_faults(source, name, text, words) == []
+    if source in DOCS:
+        assert f"[{words['fixed']['back']}](" in text, f"{name} has no link back to its README's index"
+
+
+WORDS = {"fixed": {"note": NOTE[2:-1].replace("../check.md", "{english}")}}
+
+
+@pytest.mark.parametrize("old, new", [
+    (NOTE, NOTE.replace("inglês.\n", "inglês. Revisada em 12 de dezembro de 2026.\n")),
+    (NOTE, f"{NOTE}> Traduzida e revisada por agentes de IA.\n"), (NOTE, "> Tradução do original.\n"),
+    (NOTE, NOTE.replace("../check.md", "check.md"))])
+def test_a_note_that_says_more_or_other_is_found(old, new):
+    assert note_faults(*PAIR[:2], TRANSLATED, WORDS) == []
+    assert note_faults(*PAIR[:2], TRANSLATED.replace(old, new), WORDS) != []
+
+
+@pytest.mark.parametrize("source, name, lang", PAIRS)
+def test_a_link_to_a_page_only_in_english_says_so(source, name, lang):
+    assert unmarked_links(name, read(name), glossary(lang)["fixed"]["only_in_english"]) == []
+
+
+GUIDE = ("As regras estão no [`AGENTS.md`](../../AGENTS.md) (em inglês). Veja [o estado](state.md) e o "
+         "[aviso](https://github.com/praticis/aidd-notch/security/advisories/new).\n")
+
+
+@pytest.mark.parametrize("text, marker, faults", [
+    (GUIDE, "(em inglês)", 0), (GUIDE.replace(" (em inglês)", ""), "(em inglês)", 1),
+    (GUIDE.replace("(state.md)", "(state.md) (em inglês)"), "(em inglês)", 1),
+    (GUIDE.replace("new).\n", "new) (em inglês).\n"), "(em inglês)", 1),
+    ("规则在 [`AGENTS.md`](../../AGENTS.md)（英文）。\n", "（英文）", 0), ("规则在 [`AGENTS.md`](../../AGENTS.md)。\n", "（英文）", 1)])
+def test_a_link_to_english_with_no_mark_or_a_mark_elsewhere_is_found(text, marker, faults):
+    assert len(unmarked_links("docs/pt-BR/CONTRIBUTING.md", text, marker)) == faults
+
+
+def test_the_glossaries_agree_and_are_followed():
+    glossaries = {lang: glossary(lang) for lang in LANGS}
+    assert glossary_faults(glossaries) == []
+    for lang, words in glossaries.items():
+        assert f'README.{lang}.md">{words["fixed"]["language"]}</a>' in BAR, f"{lang}: not the bar's name"
+    assert [(name, avoided(lang, read(name), glossaries[lang])) for _, name, lang in PAIRS
+            if avoided(lang, read(name), glossaries[lang])] == []
+
+
+FULL = {key: "x" for key in FIXED}
+
+
+def test_a_glossary_that_disagrees_or_a_word_to_avoid_seen_is_found():
+    chinese = {"fixed": FULL, "term": [{"en": "project", "use": "项目"}, {"en": "item", "use": "条目", "avoid": ["项"]}]}
+    assert glossary_faults({"zh-CN": chinese}) == ["zh-CN: 项 is part of a word to use"]
+    other = {"fixed": dict(list(FULL.items())[1:]), "term": [{"en": "project", "use": "projeto"}]}
+    assert len(glossary_faults({"zh-CN": chinese, "pt-BR": other})) == 3
+    card = {"term": [{"en": "card", "use": "ficha", "avoid": [unicodedata.normalize("NFD", "cartão")]}]}
+    assert avoided("pt-BR", "Cartão de execução.\n", card) == [card["term"][0]["avoid"][0]]
+    assert avoided("es", "[Cómo se cierra un ítem](../../AGENTS.md#how-an-item-closes)\n",
+                   {"term": [{"en": "item", "use": "ítem", "avoid": ["item"]}]}) == []
+    assert avoided("zh-CN", "这个执行卡片\n", {"term": [{"en": "card", "use": "执行卡", "avoid": ["卡片"]}]}) == ["卡片"]
+
+
+def translations_and_glossaries():
+    return [*(name for _, name, _ in PAIRS), *(f"docs/{lang}/glossary.toml" for lang in LANGS)]
+
+
+def denormal(names, page=read):
+    return [name for name in names if not unicodedata.is_normalized("NFC", page(name))]
+
+
+def test_each_translation_and_glossary_is_in_nfc():
+    assert denormal(translations_and_glossaries()) == []
+    assert denormal(["a"], lambda name: unicodedata.normalize("NFD", "Conteúdo")) == ["a"]
+
+
+@pytest.mark.parametrize("lang", LANGS)
+def test_no_glossary_names_the_private_folder_or_a_machine(lang):
+    text = read(f"docs/{lang}/glossary.toml")
+    assert not re.search(r"\.local\b", text) and not MACHINE.search(text)
+
+
+@pytest.mark.parametrize("source, name, lang", PAGES)
+def test_the_renderer_draws_no_stray_mark_in_a_translated_page(source, name, lang):
+    assert stray(read(name)) == []
+    assert not lang.startswith("zh") or wide_breaks(read(name)) == []

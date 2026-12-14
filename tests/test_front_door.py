@@ -2,22 +2,20 @@
 reference in `docs/` once; what the README, the files beside it and the pages of `docs/` point at exists; and what they
 show of the examples is what the examples hold and what the tool prints."""
 import html
-import os
 import re
 import shlex
 import xml.etree.ElementTree as ET
-from pathlib import Path
 
 import pytest
 from conftest import run
+from doors import DOCS, LANGS, OWN, ROOT, broken, found, index, prose, read, resolve, targets
 
 from aidd_notch import cli, render
 
-ROOT = Path(__file__).resolve().parents[1]
-# The reference, a page per section, in any folder under `docs/`.
-DOCS = sorted(page.relative_to(ROOT).as_posix() for page in (ROOT / "docs").rglob("*.md"))
-# The pages a reader opens from the repository's root, whose relative links resolve against the tree.
-DOORS = ["README.md", *sorted(p.name for p in ROOT.glob("README.*.md")), "CONTRIBUTING.md", "SECURITY.md", *DOCS]
+# The pages a reader opens from the repository's root, whose relative links resolve against the tree: the English, and
+# each translation, in its language's folder of `docs/`.
+DOORS = ["README.md", *sorted(p.name for p in ROOT.glob("README.*.md")), "CONTRIBUTING.md", "SECURITY.md", *DOCS,
+         *sorted(p.relative_to(ROOT).as_posix() for lang in LANGS for p in (ROOT / "docs" / lang).glob("*.md"))]
 # What the README holds, in this order, and no more: the rest is in `docs/`, and the page stays short to read.
 HEADINGS = ["## Contents", "## Quick start", "## How it works"]
 LINES = 100
@@ -26,77 +24,7 @@ FORMS = [".github/ISSUE_TEMPLATE/config.yml", ".github/ISSUE_TEMPLATE/defect.yml
          ".github/ISSUE_TEMPLATE/capability.yml", ".github/pull_request_template.md"]
 LOGO = [".github/assets/logo/signature-light.svg", ".github/assets/logo/signature-dark.svg"]
 ALT = "aidd-notch logo: a woodpecker head with a notched red crest and a red beak"
-OWN = "https://github.com/praticis/aidd-notch/"
-# A fenced code block at a line's start, taken out before a page's links and anchors are read; another form stays in.
-FENCE = re.compile(r"^(`{3,}|~{3,})([\w-]*)[^\n]*\n(.*?)^\1[ \t]*$", re.S | re.M)
 SHELF = "examples/shelf"
-
-
-def read(name):
-    return (ROOT / name).read_text(encoding="utf-8")
-
-
-def prose(text):
-    """The text with its code taken out, fenced or in a span: a link shown as an example is no link."""
-    return re.sub(r"`[^`\n]*`", "", FENCE.sub("", text))
-
-
-def slugs(text):
-    """The anchors of a page's headings, by GitHub's rule as best known: lower case, no punctuation but `-` and `_`,
-    spaces as `-`, and a number after a repeat."""
-    found, seen = set(), {}
-    for heading in re.findall(r"^#{1,6}[ \t]+(.+?)[ \t#]*$", FENCE.sub("", text), re.M):
-        slug = re.sub(r"[^\w\- ]", "", heading.lower()).replace(" ", "-")
-        found.add(slug if slug not in seen else f"{slug}-{seen[slug]}")
-        seen[slug] = seen.get(slug, 0) + 1
-    return found
-
-
-def targets(text):
-    """Each target of a Markdown link or image, inline or by a reference's definition, of an HTML `href`, `src` or
-    `srcset`, and each bare link of this repository."""
-    body = prose(text)
-    return (re.findall(r"\]\(([^)\s]+)", body) + re.findall(r"^ {0,3}\[(?!\^)[^\]\n]+\]:[ \t]*<?([^\s>]+)", body, re.M)
-            + re.findall(r'\b(?:href|src|srcset)="([^"]+)"', body)
-            + re.findall(rf"(?<![(\"]){re.escape(OWN)}[^\s)\"'>]+", body))
-
-
-def mine(target):
-    """The file of this repository that an absolute link of it names, or None when it names none."""
-    named = re.match(re.escape(OWN) + r"(?:actions/workflows/([^/?#]+)|(?:blob|tree)/main/([^?#]+))", target)
-    return named and ROOT / (f".github/workflows/{named[1]}" if named[1] else named[2])
-
-
-def resolve(name, target):
-    """The file a link names, or None when it leaves the repository."""
-    if re.match(r"[a-z][a-z0-9+.-]*:", target):
-        return mine(target)
-    path = target.partition("#")[0]
-    # GitHub resolves a relative link by its text, as a URL: `docs/../README.md` is the README, with or without `docs/`.
-    return Path(os.path.normpath((ROOT / name).parent / path)) if path else ROOT / name
-
-
-def broken(name, relative=True, text=None):
-    """What the links of a file, or of a text read as that file, point at and do not find: a file, or a heading in a
-    page."""
-    lost = []
-    for target in sorted(set(targets(read(name) if text is None else text))):
-        if not relative and not target.startswith(OWN):
-            lost.append(f"{name}: {target}: not a link of this repository by its full address")
-            continue
-        # The tree checked here is the one `main` gets: a file on another branch may differ, or be gone.
-        if re.match(re.escape(OWN) + r"(?:blob|tree)/(?!main/)", target):
-            lost.append(f"{name}: {target}: not on main")
-            continue
-        file = resolve(name, target)
-        if file is None:
-            continue
-        if not file.exists():
-            lost.append(f"{name}: {target}: no such file")
-        elif "#" in target and file.suffix == ".md" and target.partition("#")[2] not in slugs(
-                file.read_text(encoding="utf-8")):
-            lost.append(f"{name}: {target}: no such heading")
-    return lost
 
 
 @pytest.mark.parametrize("name", [*DOORS, "AGENTS.md"])
@@ -192,19 +120,6 @@ def test_the_readme_is_short():
     assert short("line\n" * 100) and not short("line\n" * 101)
 
 
-def index(text, pages):
-    """What the `## Contents` of a README, read as the pinned renderer draws it, misses of the pages of `docs/`: a page
-    it does not link by words a reader sees, or links more than once; a zero-width space still counts as a word. A link
-    of another section only has to lead somewhere."""
-    section = found(r"<h2>Contents</h2>\n(.*?)(?=<h[1-6]>|\Z)", render.draw(text), "the README has no `## Contents`")
-    links = re.findall(r'<a href="([^"]*)"[^>]*>(.*?)</a>', section, re.S)
-    files = (resolve("README.md", target) for target, words in links if re.sub(r"<[^>]*>", "", words).strip())
-    linked = [file.relative_to(ROOT).as_posix() for file in files
-              if file is not None and file.is_relative_to(ROOT / "docs")]
-    return ([f"{page}: not in the index" for page in pages if page not in linked]
-            + [f"{page}: linked {linked.count(page)} times" for page in pages if linked.count(page) > 1])
-
-
 @pytest.mark.parametrize("hidden", ["<!-- [B](docs/b.md) -->", "[b]: docs/b.md", "![B](docs/b.md)", "[](docs/b.md)",
                                     "[ ](docs/b.md)", "[&nbsp;](docs/b.md)", "[<!-- B -->](docs/b.md)"])
 def test_a_link_the_reader_does_not_see_is_not_in_the_index(hidden):
@@ -241,12 +156,6 @@ def test_the_index_check_finds_a_page_it_misses():
     pages = ["docs/a.md", "docs/c.md", "docs/deeper/b.md", "docs/deeper/orphan.md"]
     assert index(text, pages) == ["docs/c.md: not in the index", "docs/deeper/orphan.md: not in the index",
                                   "docs/a.md: linked 2 times"]
-
-
-def found(pattern, text, what):
-    match = re.search(pattern, text, re.S)
-    assert match, what
-    return match[0] if match.lastindex is None else match[1]
 
 
 def test_the_readme_opens_with_the_logo_for_each_theme_and_the_badge():
@@ -364,6 +273,9 @@ def test_the_commands_table_lists_the_commands_there_are(capsys):
 
 
 def test_gitattributes_marks_the_pages_as_generated_and_keeps_the_readmes_in_lf():
-    # Each attribute reaches every clone: the READMEs stay in LF, the blob their translations name; any other `text`,
-    # `eol` or `filter` would change the bytes a checkout writes, and so what a closing compares with `HEAD`.
-    assert read(".gitattributes") == "/pages/** linguist-generated=true\n/README*.md text eol=lf\n"
+    # Each attribute reaches every clone: the READMEs, the guides and `docs/` stay in LF, the blob their translations
+    # name; any other `text`, `eol` or `filter` would change the bytes a checkout writes, and so what a closing compares
+    # with `HEAD`.
+    assert read(".gitattributes") == (
+        "/pages/** linguist-generated=true\n/README*.md text eol=lf\n/docs/**/*.md text eol=lf\n"
+        "/CONTRIBUTING.md text eol=lf\n/SECURITY.md text eol=lf\n")
