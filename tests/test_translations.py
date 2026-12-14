@@ -9,8 +9,9 @@ from collections import Counter
 import pytest
 from doors import ROOT, read, targets
 from test_front_door import DOORS
-from translations import (BAR, CENTERED, FILLERS, PRE, blank_alts, blob, brackets, centered, decoded, head, headless,
-                          lone_return, mapped, mark, opening, readmes, shows_nothing, spans, stray, unmarked, wordless)
+from translations import (BAR, CENTERED, FILLERS, PRE, SOURCES, blank_alts, blob, brackets, centered, decoded, head,
+                          headless, lone_return, mapped, mark, opening, readmes, shows_nothing, spans, stray, unmarked,
+                          wordless)
 
 from aidd_notch import render
 
@@ -132,9 +133,13 @@ def test_a_new_english_is_found_with_what_to_run(tmp_path):
     assert drift("README.pt-BR.md", TRANSLATED, (tmp_path / "README.md").read_text(encoding="utf-8")) == []
 
 
-def test_the_english_has_no_lone_carriage_return():
-    assert not lone_return((ROOT / "README.md").read_bytes())
-    assert lone_return(b"a\rb") and not lone_return(b"a\r\nb")
+@pytest.mark.parametrize("name", SOURCES)
+def test_the_english_has_no_lone_carriage_return(name):
+    assert not lone_return((ROOT / name).read_bytes())
+
+
+def test_a_lone_carriage_return_is_found():
+    assert lone_return(b"a\rb") and lone_return(b"a\r") and not lone_return(b"a\r\nb")
 
 
 @pytest.mark.parametrize("name", TRANSLATIONS)
