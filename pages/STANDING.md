@@ -4,7 +4,7 @@
 
 - **Done:** P2, P3, P5, P7, P8, P10, N1, N2, N3, N4, N5, N6
 - **In progress:**
-  - [P12](cards/P12.md), 6 of 8 steps; next step: **7.** Offer `docs/` and the guides in Spanish with its glossary, its README's links pointing to them, each reviewed by an AI agent expert in it.
+  - [P12](cards/P12.md), 7 of 8 steps; next step: **8.** Offer `docs/` and the guides in simplified Chinese with its glossary, its README's links pointing to them, each reviewed by an AI agent expert in it.
 - **Can start:** N7 (without a card)
 - **Waiting:** N8 ← N7; N9 ← N8; A1 ← N9
 - **Sketches:** P9, N11, A2, A3, A4, A5

@@ -16,9 +16,7 @@
 
 <!-- translation of README.md, git blob c5b2e65a5af8d8d5cbda13b309a43428bc260d66 -->
 
-> Esta es una traducción del [README en inglés](README.md), que prevalece donde los dos difieran; la referencia en
-> `docs/` y la salida de la herramienta están en inglés. Traducida y revisada por agentes de IA, y revisada por un agente
-> experto en español que no la escribió, el 12 de diciembre de 2026.
+> Esta página es una traducción del [original en inglés](README.md); donde los dos difieran, vale el inglés.
 
 **aidd-notch guarda el plan de un proyecto como datos.** Los ítems de una hoja de ruta, la ficha de ejecución de cada
 ítem y el estado del trabajo viven en archivos TOML; las páginas Markdown que lee una persona se generan a partir de
@@ -27,29 +25,29 @@ ellos; y un comando dice en qué punto está el trabajo.
 Existe para el trabajo hecho a lo largo de muchas sesiones, por personas y por agentes de IA: el orden del trabajo, el
 estado de cada ítem y el siguiente paso tienen que estar en el repositorio, donde quien llega los lee y sigue adelante.
 
-**Estado: fase temprana.** Todavía no hay ninguna versión publicada, y los formatos aún pueden cambiar. Este proyecto
-lleva su propia hoja de ruta con la herramienta, en la raíz del repositorio: [`pages/STANDING.md`](pages/STANDING.md)
-dice qué está hecho, en qué punto está el trabajo y qué viene después.
+**Situación: fase temprana.** Todavía no hay ninguna versión publicada, y los formatos aún pueden cambiar. Este
+proyecto lleva su propia hoja de ruta con la herramienta, en la raíz del repositorio: lo que está hecho, en qué punto
+está el trabajo y lo que viene después están en [`pages/STANDING.md`](pages/STANDING.md) (en inglés).
 
 ## Contenido
 
 **Referencia**
 
-- [Cómo se ve](docs/example.md): un ítem y un paso de una ficha, del proyecto de ejemplo.
-- [Las piezas](docs/pieces.md): el ítem, la ficha, el estado y las páginas, y quién escribe cada uno.
-- [Comandos](docs/commands.md): qué hace cada comando, y qué dice su código de salida.
-- [El `notch.toml` de un proyecto](docs/notch-toml.md): sus carpetas, su idioma, sus etiquetas y sus repositorios.
-- [Lo que encuentra `check`](docs/check.md): cada tipo de hallazgo, desde la forma de los datos hasta lo que impide una escritura.
-- [El estado](docs/state.md): lo que escriben `step` y `close`, el bloqueo, y lo que se promete.
-- [La carpeta de las páginas](docs/pages-folder.md): lo que `render` borra, lo que conserva, y lo que impide una escritura.
-- [Lo que puede contener un valor](docs/values.md): los límites de un texto, y cómo lo muestra una página.
+- [Cómo se ve](docs/es/example.md): un ítem y un paso de una ficha, del proyecto de ejemplo.
+- [Las piezas](docs/es/pieces.md): el ítem, la ficha, el estado y las páginas, y quién escribe cada uno.
+- [Comandos](docs/es/commands.md): qué hace cada comando, y qué dice su código de salida.
+- [El `notch.toml` de un proyecto](docs/es/notch-toml.md): sus carpetas, su idioma, sus etiquetas y sus repositorios.
+- [Lo que encuentra `check`](docs/es/check.md): cada tipo de hallazgo, desde la forma de los datos hasta lo que impide una escritura.
+- [El estado](docs/es/state.md): lo que escriben `step` y `close`, el bloqueo, y lo que se promete.
+- [La carpeta de las páginas](docs/es/pages-folder.md): lo que `render` borra, lo que conserva, y lo que impide una escritura.
+- [Lo que puede contener un valor](docs/es/values.md): los límites de un texto, y cómo lo muestra una página.
 
 **Este proyecto**
 
-- [En qué punto está el trabajo](pages/STANDING.md): la hoja de ruta de este proyecto, llevada por la herramienta, y lo que viene después.
-- [Contribuir](CONTRIBUTING.md): cómo ejecutar los tests, y cómo se incorpora un cambio.
-- [Seguridad](SECURITY.md): cómo informar de una vulnerabilidad, en privado; nunca en un issue público.
-- [Licencia](LICENSE): MIT, el código y el logotipo.
+- La hoja de ruta de este proyecto, llevada por la herramienta, y lo que viene después: [En qué punto está el trabajo](pages/STANDING.md) (en inglés).
+- [Contribuir](docs/es/CONTRIBUTING.md): cómo ejecutar los tests, y cómo se incorpora un cambio.
+- [Seguridad](docs/es/SECURITY.md): cómo informar de una vulnerabilidad, en privado; nunca en un issue público.
+- MIT, para el código y el logotipo: [Licencia](LICENSE) (en inglés).
 
 ## Inicio rápido
 
