@@ -10,7 +10,7 @@ import urllib.parse
 from collections import Counter
 from itertools import zip_longest
 
-from doors import DOCS, LANGS, OWN, ROOT, anchors, mine, prose, read, resolve
+from doors import DOCS, LANGS, OWN, ROOT, addresses, anchors, mine, prose, read, resolve
 
 from aidd_notch import render
 
@@ -209,8 +209,9 @@ def drawn(text):
 
 
 def written_html(text):
-    """The addresses of the HTML a page writes outside its centered blocks, which the pinned renderer omits."""
-    return re.findall(r'\b(?:href|src|srcset)="([^"]+)"', prose(CENTERED.sub("", text)))
+    """The addresses of the HTML a page writes outside its centered blocks, which the pinned renderer omits, read as
+    the front door reads them."""
+    return addresses(prose(CENTERED.sub("", text)))
 
 
 def misrouted(source, translation, lang, text, english, page=read):

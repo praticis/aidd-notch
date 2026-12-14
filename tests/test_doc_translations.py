@@ -6,7 +6,7 @@ import re
 import unicodedata
 
 import pytest
-from doors import DOCS, LANGS, ROOT, anchors, broken, index, read, translations_in
+from doors import DOCS, LANGS, ROOT, anchors, broken, index, read, targets, translations_in
 from test_front_door import DOORS, MACHINE
 from test_translations import drift, held, wide_breaks
 from translations import (BAR, FIXED, avoided, blob, body, counterpart, glossary, glossary_faults, misrouted,
@@ -120,7 +120,12 @@ SIGNED = ENGLISH.replace("(state.md)", "(state.md) ![a sign](sign.svg)")
     (ENGLISH.replace("(values.md)", "(./values.md)"), "(values.md)", "(./values.md)", False),
     (ENGLISH.replace("(values.md)", "(./values.md)"), "(values.md)", "(values.md)", True),
     (SIGNED, "(state.md)", "(state.md) ![um sinal](sign.svg)", True),
-    (SIGNED, "(state.md)", "(state.md) ![um sinal](../sign.svg)", False)])
+    (SIGNED, "(state.md)", "(state.md) ![um sinal](../sign.svg)", False),
+    # HTML in another form than `href="…"` is read all the same, on both sides.
+    (ENGLISH.replace("[the state](state.md)", "<a href = 'state.md'>the state</a>"), "[o estado](state.md)",
+     "<a href = '../state.md'>o estado</a>", True),
+    (ENGLISH.replace("[the state](state.md)", "<a href = 'state.md'>the state</a>"), "[o estado](state.md)",
+     "<a href = 'state.md'>o estado</a>", False)])
 def test_a_link_that_is_not_the_one_its_english_must_have_there_is_found(english, old, new, fault):
     assert misrouted(*PAIR, unmarked(TRANSLATED), ENGLISH) == []
     assert TRANSLATED.count(old) == 1
@@ -237,6 +242,28 @@ def test_the_renderer_draws_no_stray_mark_in_a_translated_page(source, name, lan
 def test_a_glossary_that_lacks_a_fixed_word_is_found(key):
     words = {"fixed": {name: "x" for name in FIXED if name != key}, "term": []}
     assert glossary_faults({"pt-BR": words}) == [f"pt-BR: no {key} in [fixed]"]
+
+
+@pytest.mark.parametrize("text, found", [
+    ("<a href = \"a.md\">a</a> <a href='b.md'>b</a> <a href=c.md>c</a> <A HREF=\"d.md\">d</A>\n<img src=\n\"e.svg\">\n",
+     ["a.md", "b.md", "c.md", "d.md", "e.svg"]),
+    ('<a title="a > b" href="x.md">x</a>\n', ["x.md"]),
+    # A query string's `href=` is part of an address, not an attribute.
+    ("[a](https://example.com/?href=x.md&src=y.md)\n", ["https://example.com/?href=x.md&src=y.md"])])
+def test_an_html_address_is_read_in_each_form_html_allows(text, found):
+    assert targets(text) == found
+    assert [line for line in broken(PAIR[1], text=text) if "form not read" in line] == []
+
+
+@pytest.mark.parametrize("written", ["<a href=>a</a>", "<a href= >a</a>", "<a href=`a.md`>a</a>", "<img SRC=>"])
+def test_an_html_address_in_a_form_not_read_is_found(written):
+    name = written.split()[1].split("=")[0]
+    assert broken(PAIR[1], text=f"{written}\n") == [f'{PAIR[1]}: {name}= in a form not read: write it '
+                                                     f'{name.lower()}="…"']
+
+
+def test_a_spaced_html_address_that_leads_nowhere_is_found():
+    assert broken(PAIR[1], text='<a href = "nope.md">x</a>\n') == [f"{PAIR[1]}: nope.md: no such file"]
 
 
 def test_a_repeated_heading_takes_a_number():

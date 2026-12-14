@@ -10,6 +10,10 @@ ROOT = Path(__file__).resolve().parents[1]
 OWN = "https://github.com/praticis/aidd-notch/"
 # A fenced code block at a line's start, taken out before a page's links and anchors are read; another form stays in.
 FENCE = re.compile(r"^(`{3,}|~{3,})([\w-]*)[^\n]*\n(.*?)^\1[ \t]*$", re.S | re.M)
+# An address an HTML attribute gives, in each form HTML allows: in double quotes, single quotes or none, with spaces
+# around `=`, in any case. After `?` or `&`, an `href=` is a query string's, part of an address.
+ADDRESS = re.compile(r"""(?i)(?<![?&])\b(?:href|src|srcset)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'=<>`]+))""")
+ATTRIBUTE = re.compile(r"(?i)(?<![?&])\b(href|src|srcset)\s*=")
 
 
 def read(name):
@@ -52,11 +56,21 @@ def slugs(text):
 
 def targets(text):
     """Each target of a Markdown link or image, inline or by a reference's definition, of an HTML `href`, `src` or
-    `srcset`, and each bare link of this repository."""
+    `srcset`, and each bare link of this repository. A `srcset` is read as one address, so that one of two candidates
+    leads nowhere."""
     body = prose(text)
     return (re.findall(r"\]\(([^)\s]+)", body) + re.findall(r"^ {0,3}\[(?!\^)[^\]\n]+\]:[ \t]*<?([^\s>]+)", body, re.M)
-            + re.findall(r'\b(?:href|src|srcset)="([^"]+)"', body)
-            + re.findall(rf"(?<![(\"]){re.escape(OWN)}[^\s)\"'>]+", body))
+            + addresses(body) + re.findall(rf"(?<![(\"]){re.escape(OWN)}[^\s)\"'>]+", ADDRESS.sub(" ", body)))
+
+
+def addresses(body):
+    """The addresses the HTML of a text's prose gives, in order."""
+    return ["".join(value) for value in ADDRESS.findall(body)]
+
+
+def unread(body):
+    """The attributes of the HTML of a text's prose whose address is in a form not read, such as `href=` with none."""
+    return ATTRIBUTE.findall(ADDRESS.sub(" ", body))
 
 
 def mine(target):
@@ -76,9 +90,11 @@ def resolve(name, target):
 
 def broken(name, relative=True, text=None):
     """What the links of a file, or of a text read as that file, point at and do not find: a file, or a heading in a
-    page."""
-    lost = []
-    for target in sorted(set(targets(read(name) if text is None else text))):
+    page; and an HTML address in a form not read, which would be checked nowhere."""
+    text = read(name) if text is None else text
+    lost = [f'{name}: {attribute}= in a form not read: write it {attribute.lower()}="…"'
+            for attribute in unread(prose(text))]
+    for target in sorted(set(targets(text))):
         if not relative and not target.startswith(OWN):
             lost.append(f"{name}: {target}: not a link of this repository by its full address")
             continue
