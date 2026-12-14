@@ -10,16 +10,21 @@ ROOT = Path(__file__).resolve().parents[1]
 OWN = "https://github.com/praticis/aidd-notch/"
 # A fenced code block at a line's start, taken out before a page's links and anchors are read; another form stays in.
 FENCE = re.compile(r"^(`{3,}|~{3,})([\w-]*)[^\n]*\n(.*?)^\1[ \t]*$", re.S | re.M)
+# HTML's spaces, the only ones that part a tag's name, attributes and values for a browser: another that Python's `\s`
+# holds, such as a no-break space or a vertical tab, is part of a name or a value.
+SPACE = r" \t\n\f\r"
 # An attribute of an HTML tag as a browser reads it: a name, and maybe `=` and a value in double quotes, single quotes
 # or none; and a tag, whose name CommonMark allows, up to the `>` outside a quoted value. A Markdown link's address, an
 # autolink and prose are in no tag, though they may hold `src=`; a quoted value is no attribute, though it may too.
-ATTRIBUTE = re.compile(r"""(=?[^\s/<>=]++)(?:\s*+(=)\s*+("[^"]*+"|'[^']*+'|[^\s<>]*+))?+""")
-TAG = re.compile(rf"<[a-z][a-z0-9-]*+(?=[\s/>])((?:[\s/]++|{ATTRIBUTE.pattern})*+)>", re.I)
+ATTRIBUTE = re.compile(rf"""(=?[^{SPACE}/<>=]++)(?:[{SPACE}]*+(=)[{SPACE}]*+("[^"]*+"|'[^']*+'|[^{SPACE}<>]*+))?+""")
+TAG = re.compile(rf"<[a-z][a-z0-9-]*+(?=[{SPACE}/>])((?:[{SPACE}/]++|{ATTRIBUTE.pattern})*+)>", re.I)
 # The start of a tag with more than its name. A browser may read one where TAG reads none: with a `<` or a lone `=`
 # where an attribute goes, with no `>`, or after a quote left open; its links would be checked nowhere.
-START = re.compile(r"<[a-z][a-z0-9-]*+(?=[\s/])", re.I)
+START = re.compile(rf"<[a-z][a-z0-9-]*+(?=[{SPACE}/])", re.I)
 # An address in a form CommonMark draws: in double quotes, single quotes or none; another is not read.
-VALUE = re.compile(r""""([^"]*)"|'([^']*)'|([^\s"'=<>`]+)""")
+VALUE = re.compile(rf""""([^"]*)"|'([^']*)'|([^{SPACE}"'=<>`]+)""")
+# The spaces that end a Markdown address for the pinned renderer: another, such as a no-break space, is part of it.
+BREAK = r" \t\n\r"
 
 
 def read(name):
@@ -63,10 +68,11 @@ def slugs(text):
 def targets(text):
     """Each target of a Markdown link or image, inline or by a reference's definition, of an HTML `href`, `src` or
     `srcset`, and each bare link of this repository. A `srcset` is read as one address, so that one of two candidates
-    leads nowhere."""
+    leads nowhere. A definition's address may start on the next line."""
     body = prose(text)
-    return (re.findall(r"\]\(([^)\s]+)", body) + re.findall(r"^ {0,3}\[(?!\^)[^\]\n]+\]:[ \t]*<?([^\s>]+)", body, re.M)
-            + addresses(body) + re.findall(rf"(?<![(\"]){re.escape(OWN)}[^\s)\"'>]+", TAG.sub(" ", body)))
+    return (re.findall(rf"\]\(([^){BREAK}]+)", body)
+            + re.findall(rf"^ {{0,3}}\[(?!\^)[^\]\n]+\]:[ \t]*+(?:\n[ \t]*+)?+<?([^{BREAK}>]+)", body, re.M)
+            + addresses(body) + re.findall(rf"(?<![(\"]){re.escape(OWN)}[^{BREAK})\"'>]+", TAG.sub(" ", body)))
 
 
 def attributes(body):

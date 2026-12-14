@@ -53,6 +53,11 @@ def test_every_link_of_a_form_is_full_and_leads_somewhere(name):
     ("docs/a-page.md", "[a](../README.md#no-such-heading)", "no such heading"),
     ("docs/no-such-folder/a-page.md", "[a](../../README.md#no-such-heading)", "no such heading"),
     ("AGENTS.md", "[a](README.md#no-such-heading)", "no such heading"),
+    # The pinned renderer ends an address only at an ASCII space, and a definition's may start on the next line.
+    ("README.md", f"[a](AGENTS.md{chr(0xA0)}x)", "no such file"),
+    ("README.md", f"[a]\n\n[a]: AGENTS.md{chr(0x3000)}x", "no such file"),
+    ("README.md", "[a]\n\n[a]:\n  no-such-file.md", "no such file"),
+    ("README.md", f"<{OWN}blob/main/AGENTS.md{chr(0x2003)}x>", "no such file"),
 ])
 def test_the_link_check_finds_what_a_link_misses(name, text, lost):
     assert [line.rpartition(": ")[2] for line in broken(name, name not in FORMS, text)] == [lost]

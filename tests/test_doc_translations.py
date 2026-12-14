@@ -340,6 +340,27 @@ def test_a_spaced_html_address_that_leads_nowhere_is_found():
     assert broken(PAIR[1], text='<a href = "nope.md">x</a>\n') == [f"{PAIR[1]}: nope.md: no such file"]
 
 
+# A browser parts a tag only at HTML's spaces: at another, such as a no-break space, it reads no link, or another
+# address.
+@pytest.mark.parametrize("odd", [chr(0xA0), chr(0xB), chr(0x2003), chr(0x3000)])
+@pytest.mark.parametrize("written, lost", [
+    ('<a{}href="nope.md">x</a>', ""), ('<a title="x"{}href="nope.md">x</a>', ""), ('<a href{}="nope.md">x</a>', ""),
+    ("<a href=state.md{}x>x</a>", "no such file"), ('<a href={}"state.md">x</a>', 'write it href="…"')])
+def test_a_space_html_does_not_count_parts_no_tag(odd, written, lost):
+    faults = broken(PAIR[1], text=f"<div>\n{written.format(odd)}\n</div>\n")
+    assert [line.rpartition(": ")[2] for line in faults] == ([lost] if lost else [])
+
+
+@pytest.mark.parametrize("space", [" ", "\t", "\n", "\f", "\r"])
+def test_each_space_of_html_parts_a_tag(space):
+    assert targets(f'<div>\n<a{space}title="x"{space}href{space}={space}"a.md"{space}>x</a>\n</div>\n') == ["a.md"]
+    english = ENGLISH + '\n<div>\n<a href="state.md">the state</a>\n</div>\n'
+    translated = TRANSLATED + f'\n<div>\n<a{space}href="state.md">o estado</a>\n</div>\n'
+    assert misrouted(*PAIR, unmarked(translated), english) == []
+    assert misrouted(*PAIR, unmarked(translated.replace(f"<a{space}", f"<a{chr(0xA0)}")), english) == [
+        f"{PAIR[1]}: None where state.md"]
+
+
 def test_a_repeated_heading_takes_a_number():
     # A link back by the place of a heading reads the anchors in order, a repeat by its number, as GitHub writes it.
     assert anchors("## A\n\n## B\n\n## A\n") == ["a", "b", "a-1"]
