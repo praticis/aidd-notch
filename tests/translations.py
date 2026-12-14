@@ -179,9 +179,9 @@ def moved(english, translation, anchor, page):
 def written(path, source, translation, other):
     """The path a translation writes where its English writes `path` to a page whose translation, or itself, is `other`:
     the English's own where nothing moves, and otherwise from where the translation is, the `./` and the trailing `/`
-    kept."""
+    kept; a full link moves only to another page."""
     if path.startswith(OWN):
-        return re.sub(r"(?<=/main/)[^?#]+", other, path)
+        return path if other == destination(source, path) else re.sub(r"(?<=/main/)[^?#]+", other, path)
     if other == destination(source, path) and (ROOT / source).parent == (ROOT / translation).parent:
         return path
     new = relative(other, translation)

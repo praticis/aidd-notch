@@ -101,6 +101,7 @@ def test_a_translation_links_the_same_page_or_its_translation(source, name, lang
 
 
 OWNED = "https://github.com/praticis/aidd-notch/blob/main/docs/"
+TREE = "https://github.com/praticis/aidd-notch/tree/main/docs/"
 
 
 SIGNED = ENGLISH.replace("(state.md)", "(state.md) ![a sign](sign.svg)")
@@ -125,7 +126,10 @@ SIGNED = ENGLISH.replace("(state.md)", "(state.md) ![a sign](sign.svg)")
     (ENGLISH.replace("[the state](state.md)", "<a href = 'state.md'>the state</a>"), "[o estado](state.md)",
      "<a href = '../state.md'>o estado</a>", True),
     (ENGLISH.replace("[the state](state.md)", "<a href = 'state.md'>the state</a>"), "[o estado](state.md)",
-     "<a href = 'state.md'>o estado</a>", False)])
+     "<a href = 'state.md'>o estado</a>", False),
+    # A full link that leads to no page of a language stays as its English writes it, its trailing `/` too.
+    (ENGLISH.replace("(state.md)", f"({TREE})"), "(state.md)", f"({TREE})", False),
+    (ENGLISH.replace("(state.md)", f"({TREE})"), "(state.md)", f"({TREE[:-1]})", True)])
 def test_a_link_that_is_not_the_one_its_english_must_have_there_is_found(english, old, new, fault):
     assert misrouted(*PAIR, unmarked(TRANSLATED), ENGLISH) == []
     assert TRANSLATED.count(old) == 1
@@ -260,6 +264,14 @@ def test_an_html_address_in_a_form_not_read_is_found(written):
     name = written.split()[1].split("=")[0]
     assert broken(PAIR[1], text=f"{written}\n") == [f'{PAIR[1]}: {name}= in a form not read: write it '
                                                      f'{name.lower()}="…"']
+
+
+def test_a_srcset_of_two_candidates_leads_nowhere():
+    # Read as one address, it is refused wherever it is, so no translation maps one candidate and not the other.
+    logo = "../../.github/assets/logo/signature-"
+    srcset = f"{logo}light.svg 1x, {logo}dark.svg 2x"
+    assert broken(PAIR[1], text=f'<img srcset="{srcset}" alt="x">\n') == [f"{PAIR[1]}: {srcset}: no such file"]
+    assert broken(PAIR[1], text=f'<img srcset="{logo}light.svg" alt="x">\n') == []
 
 
 def test_a_spaced_html_address_that_leads_nowhere_is_found():
