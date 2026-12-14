@@ -1,6 +1,10 @@
 """The front door's reader against the pinned renderer, which says what is code, an HTML block and a definition: a link
 a browser follows is read, wherever the page writes it, and a link shown as code is none."""
+import os
 import re
+import sys
+import threading
+from pathlib import Path
 
 import doors
 import pytest
@@ -10,6 +14,7 @@ from test_front_door import DOORS, FORMS, headings, sections
 from translations import decoded, misrouted, unmarked
 
 from aidd_notch import render
+from aidd_notch.store import Refused
 
 # A browser follows each to `nope.md`, which no file is. In an HTML block a backtick is a character; a fence closes at
 # one as long or longer, indented or not; a code span closes at a run of backticks of its own length; a definition is
@@ -80,6 +85,39 @@ def test_the_page_read_is_the_pinned_renderers_with_its_html_kept():
         assert "raw HTML omitted" in render.draw(text) or doors.whole(text) == render.draw(text)
     assert doors.whole('<div>\n`<a href="nope.md">y</a>`\n</div>\n') == '<div>\n`<a href="nope.md">y</a>`\n</div>\n'
     assert render.draw('<div>\n`<a href="nope.md">y</a>`\n</div>\n') == "<!-- raw HTML omitted -->\n"
+
+
+@pytest.mark.skipif(sys.platform != "linux", reason="current RSS requires Linux /proc/self/statm")
+def test_the_page_read_keeps_no_memory_of_its_draws():
+    # The wheel's own call keeps each page's tree, some 50 KiB of the README's: 2,000 reads would hold 100 MiB.
+    def resident():
+        return int(Path("/proc/self/statm").read_text().split()[1]) * os.sysconf("SC_PAGE_SIZE")
+    text = read("README.md")
+    doors.whole(text)
+    before = resident()
+    for _ in range(2000):
+        doors.whole(text)
+    assert resident() - before < 8 * 1024 * 1024
+
+
+def test_the_page_read_leaves_the_tools_draw_safe():
+    # The page read swaps the renderer's options for its own draw: after it, in a failure too, the tool's draw drops the
+    # HTML again; and with another thread alive, which could draw meanwhile with the HTML kept, it refuses.
+    raw = "<div>\nx\n</div>\n"
+    assert doors.whole(raw) == raw and render.draw(raw) == "<!-- raw HTML omitted -->\n"
+    with pytest.raises(Refused):
+        doors.whole("a \ud800 b")
+    assert render.draw(raw) == "<!-- raw HTML omitted -->\n"
+    alive = threading.Event()
+    other = threading.Thread(target=alive.wait)
+    other.start()
+    try:
+        with pytest.raises(RuntimeError, match="no other thread"):
+            doors.whole(raw)
+    finally:
+        alive.set()
+        other.join()
+    assert doors.whole(raw) == raw and render.draw(raw) == "<!-- raw HTML omitted -->\n"
 
 
 def test_an_address_is_read_as_a_browser_reads_it():

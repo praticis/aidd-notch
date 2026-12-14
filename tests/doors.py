@@ -3,9 +3,11 @@ index of a README links of `docs/`."""
 import html
 import os
 import re
+import threading
 import urllib.parse
 from collections import Counter
 from pathlib import Path
+from unittest import mock
 
 from aidd_notch import render
 
@@ -48,12 +50,16 @@ def translations_in(root=ROOT):
 
 def whole(text):
     """A page as the pinned renderer draws it with its HTML kept: what is code, an HTML block or a definition is the
-    renderer's to say, by the wheel's own call, with the tool's options and the one more that keeps the HTML. A link or
+    renderer's to say, by the tool's own draw, with the tool's options and the one more that keeps the HTML. A link or
     an image of Markdown, inline, by a definition or bare, is drawn as a tag; code is drawn escaped, so that a link
     shown as an example is no tag; and the HTML stays as written, for its tags to be read. That GitHub draws the same
     page, and what its sanitizer keeps of it, is best effort."""
-    return render.cmark.markdown_to_html_with_extensions(
-        text, options=render.options | render.cmark.Options.CMARK_OPT_UNSAFE, extensions=render.EXTENSIONS)
+    # The wheel's own call keeps each page's tree; the tool's draw frees it. Its options are swapped for this draw
+    # alone, and a draw in another thread meanwhile would keep the HTML too, or leave it kept after.
+    if threading.active_count() > 1:
+        raise RuntimeError("the page read swaps the renderer's options: no other thread may draw meanwhile")
+    with mock.patch.object(render, "options", render.options | render.cmark.Options.CMARK_OPT_UNSAFE):
+        return render.draw(text)
 
 
 def worded(page):
