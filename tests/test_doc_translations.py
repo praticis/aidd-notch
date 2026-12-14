@@ -170,7 +170,9 @@ TITLE, BACK = "# O que o `check` encontra\n\n", "[← Conteúdo](../../README.pt
 @pytest.mark.parametrize("moved", [
     TRANSLATED.replace(f"{TITLE}{BACK}{NOTE}\n", f"{NOTE}\n{TITLE}{BACK}"),
     TRANSLATED.replace(f"{NOTE}\n", "").replace(").\n- **As", f").\n\n{NOTE}\n- **As"),
-    TRANSLATED.replace(f"{BACK}{NOTE}\n", f"{NOTE}\n{BACK}")])
+    TRANSLATED.replace(f"{BACK}{NOTE}\n", f"{NOTE}\n{BACK}"),
+    # After a link back in other words than the glossary's, the note is not after the link back.
+    TRANSLATED.replace("[← Conteúdo]", "[← Índice]")])
 def test_a_note_out_of_its_place_is_found(moved):
     assert moved != TRANSLATED and moved.count(NOTE) == 1
     assert note_faults(*PAIR[:2], moved, WORDS) != []
@@ -271,7 +273,9 @@ def test_a_glossary_that_lacks_a_fixed_word_is_found(key):
      ["a.md", "b.md", "c.md", "d.md", "e.svg"]),
     ('<a title="a > b" href="x.md">x</a>\n', ["x.md"]),
     # A query string's `href=` is part of an address, not an attribute.
-    ("[a](https://example.com/?href=x.md&src=y.md)\n", ["https://example.com/?href=x.md&src=y.md"])])
+    ("[a](https://example.com/?href=x.md&src=y.md)\n", ["https://example.com/?href=x.md&src=y.md"]),
+    # A link of this repository in an attribute is read once, not again as a bare link.
+    (f"<a href='{OWNED}state.md'>x</a>\n", [f"{OWNED}state.md"])])
 def test_an_html_address_is_read_in_each_form_html_allows(text, found):
     assert targets(text) == found
     assert [line for line in broken(PAIR[1], text=text) if "form not read" in line] == []
