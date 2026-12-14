@@ -47,10 +47,16 @@ def foreign(names):
     return [name for name in names if not re.fullmatch(r"docs/(?:[^/]+/)*[^/]+\.md|docs/[^/]+/glossary\.toml", name)]
 
 
-def test_docs_holds_only_pages_and_glossaries():
-    assert foreign(path.relative_to(ROOT).as_posix() for path in (ROOT / "docs").rglob("*") if path.is_file()) == []
-    assert foreign(["docs/a.md", "docs/pt-BR/glossary.toml", "docs/pt-BR/y.MD", "docs/y.markdown"]) == [
-        "docs/pt-BR/y.MD", "docs/y.markdown"]
+def files(root=ROOT):
+    return sorted(path.relative_to(root).as_posix() for path in (root / "docs").rglob("*") if path.is_file())
+
+
+def test_docs_holds_only_pages_and_glossaries(tmp_path):
+    assert foreign(files()) == []
+    for name in ("docs/a.md", "docs/pt-BR/glossary.toml", "docs/pt-BR/y.MD", "docs/y.markdown"):
+        (tmp_path / name).parent.mkdir(parents=True, exist_ok=True)
+        (tmp_path / name).write_text("# y\n", encoding="utf-8")
+    assert foreign(files(tmp_path)) == ["docs/pt-BR/y.MD", "docs/y.markdown"]
 
 
 def test_a_page_deeper_in_a_language_folder_is_read(tmp_path):
@@ -291,7 +297,9 @@ def test_a_glossary_that_lacks_a_fixed_word_is_found(key):
     # Only a tag holds attributes: a Markdown link's address may hold `src=`, and a browser reads an attribute right
     # after a quoted value.
     ("[a](https://example.com/#src=y).\n", ["https://example.com/#src=y"]),
-    ('<p><a title="x"href="y.md">y</a></p>\n', ["y.md"])])
+    ('<p><a title="x"href="y.md">y</a></p>\n', ["y.md"]),
+    # An autolink is no tag: it is read as a bare link.
+    (f"<{OWNED}state.md>\n", [f"{OWNED}state.md"])])
 def test_an_html_address_is_read_in_each_form_html_allows(text, found):
     assert targets(text) == found
     assert [line for line in broken(PAIR[1], text=text) if "form not read" in line] == []
