@@ -6,7 +6,7 @@ import re
 import unicodedata
 
 import pytest
-from doors import DOCS, LANGS, ROOT, anchors, broken, index, read
+from doors import DOCS, LANGS, ROOT, anchors, broken, index, read, translations_in
 from test_front_door import DOORS, MACHINE
 from test_translations import drift, held, wide_breaks
 from translations import (BAR, FIXED, avoided, blob, body, counterpart, glossary, glossary_faults, misrouted,
@@ -23,9 +23,9 @@ def missing(files):
         f"{name}: no English page" for name in set(files) - want)
 
 
-def written():
-    return [*(name for name in (f"README.{lang}.md" for lang in LANGS) if (ROOT / name).exists()),
-            *(page.relative_to(ROOT).as_posix() for lang in LANGS for page in (ROOT / "docs" / lang).glob("*.md"))]
+def written(root=ROOT):
+    return [*(name for name in (f"README.{lang}.md" for lang in LANGS) if (root / name).exists()),
+            *translations_in(root)]
 
 
 def test_each_source_has_its_translation_in_each_language():
@@ -39,6 +39,14 @@ def test_a_missing_or_stray_translation_is_found():
     assert missing(every) == []
     assert missing([name for name in every if name != "docs/pt-BR/state.md"]) == ["docs/pt-BR/state.md: missing"]
     assert missing([*every, "docs/pt-BR/extra.md"]) == ["docs/pt-BR/extra.md: no English page"]
+
+
+def test_a_page_deeper_in_a_language_folder_is_read(tmp_path):
+    for name in ("README.pt-BR.md", "docs/pt-BR/check.md", "docs/pt-BR/sub/x.md"):
+        (tmp_path / name).parent.mkdir(parents=True, exist_ok=True)
+        (tmp_path / name).write_text("# x\n", encoding="utf-8")
+    assert written(tmp_path) == ["README.pt-BR.md", "docs/pt-BR/check.md", "docs/pt-BR/sub/x.md"]
+    assert "docs/pt-BR/sub/x.md: no English page" in missing(written(tmp_path))
 
 
 def test_each_translation_is_a_door():

@@ -18,9 +18,16 @@ def read(name):
 
 # The languages of the English README's bar: each has its README beside it and its folder of `docs/`.
 LANGS = re.findall(r'href="README\.([\w-]+)\.md"', read("README.md"))
-# The reference, a page per section, in any folder under `docs/` but a language's.
+# The reference, a page per section, at the first level of `docs/`, whose only folders are the languages': read at any
+# depth all the same, so that a page in another folder is still a door.
 DOCS = sorted(page.relative_to(ROOT).as_posix() for page in (ROOT / "docs").rglob("*.md")
               if page.relative_to(ROOT / "docs").parts[0] not in LANGS)
+
+
+def translations_in(root=ROOT):
+    """Each page in a language's folder of `docs/`, at any depth: one deeper than its English is still a door, and
+    one with no English page."""
+    return sorted(page.relative_to(root).as_posix() for lang in LANGS for page in (root / "docs" / lang).rglob("*.md"))
 
 
 def prose(text):

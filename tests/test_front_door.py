@@ -8,14 +8,14 @@ import xml.etree.ElementTree as ET
 
 import pytest
 from conftest import run
-from doors import DOCS, LANGS, OWN, ROOT, broken, found, index, prose, read, resolve, targets
+from doors import DOCS, OWN, ROOT, broken, found, index, prose, read, resolve, targets, translations_in
 
 from aidd_notch import cli, render
 
 # The pages a reader opens from the repository's root, whose relative links resolve against the tree: the English, and
 # each translation, in its language's folder of `docs/`.
 DOORS = ["README.md", *sorted(p.name for p in ROOT.glob("README.*.md")), "CONTRIBUTING.md", "SECURITY.md", *DOCS,
-         *sorted(p.relative_to(ROOT).as_posix() for lang in LANGS for p in (ROOT / "docs" / lang).glob("*.md"))]
+         *translations_in()]
 # What the README holds, in this order, and no more: the rest is in `docs/`, and the page stays short to read.
 HEADINGS = ["## Contents", "## Quick start", "## How it works"]
 LINES = 100
