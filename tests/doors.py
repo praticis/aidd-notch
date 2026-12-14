@@ -1,29 +1,30 @@
 """What a page of the front door points at: the tree, a page's anchors and links, where a link leads, and what the
 index of a README links of `docs/`."""
+import html
 import os
 import re
+import urllib.parse
+from collections import Counter
 from pathlib import Path
 
 from aidd_notch import render
 
 ROOT = Path(__file__).resolve().parents[1]
 OWN = "https://github.com/praticis/aidd-notch/"
-# A fenced code block at a line's start, taken out before a page's links and anchors are read; another form stays in.
-FENCE = re.compile(r"^(`{3,}|~{3,})([\w-]*)[^\n]*\n(.*?)^\1[ \t]*$", re.S | re.M)
 # HTML's spaces, the only ones that part a tag's name, attributes and values for a browser: another that Python's `\s`
 # holds, such as a no-break space or a vertical tab, is part of a name or a value.
 SPACE = r" \t\n\f\r"
 # An attribute of an HTML tag as a browser reads it: a name, and maybe `=` and a value in double quotes, single quotes
-# or none; and a tag, whose name CommonMark allows, up to the `>` outside a quoted value. A Markdown link's address, an
-# autolink and prose are in no tag, though they may hold `src=`; a quoted value is no attribute, though it may too.
+# or none; and a tag, whose name CommonMark allows, up to the `>` outside a quoted value. A drawn page escapes its words
+# and its code, which are in no tag, though they may hold `src=`; a quoted value is no attribute, though it may too.
 ATTRIBUTE = re.compile(rf"""(=?[^{SPACE}/<>=]++)(?:[{SPACE}]*+(=)[{SPACE}]*+("[^"]*+"|'[^']*+'|[^{SPACE}<>]*+))?+""")
 TAG = re.compile(rf"<[a-z][a-z0-9-]*+(?=[{SPACE}/>])((?:[{SPACE}/]++|{ATTRIBUTE.pattern})*+)>", re.I)
 # The start of a tag with more than its name. A browser may read one where TAG reads none: with a `<` or a lone `=`
 # where an attribute goes, with no `>`, or after a quote left open; its links would be checked nowhere.
 START = re.compile(rf"<[a-z][a-z0-9-]*+(?=[{SPACE}/])", re.I)
-# An address in a form CommonMark draws: in double quotes, single quotes or none; another is not read.
+# An address in a form CommonMark keeps: in double quotes, single quotes or none; another is not read.
 VALUE = re.compile(rf""""([^"]*)"|'([^']*)'|([^{SPACE}"'=<>`]+)""")
-# The spaces that end a Markdown address for the pinned renderer: another, such as a no-break space, is part of it.
+# The spaces that end a bare link for the pinned renderer: another, such as a no-break space, is part of it.
 BREAK = r" \t\n\r"
 
 
@@ -45,17 +46,29 @@ def translations_in(root=ROOT):
     return sorted(page.relative_to(root).as_posix() for lang in LANGS for page in (root / "docs" / lang).rglob("*.md"))
 
 
-def prose(text):
-    """The text with its code taken out, fenced or in a span: a link shown as an example is no link."""
-    return re.sub(r"`[^`\n]*`", "", FENCE.sub("", text))
+def whole(text):
+    """A page as the pinned renderer draws it with its HTML kept: what is code, an HTML block or a definition is the
+    renderer's to say, by the wheel's own call, with the tool's options and the one more that keeps the HTML. A link or
+    an image of Markdown, inline, by a definition or bare, is drawn as a tag; code is drawn escaped, so that a link
+    shown as an example is no tag; and the HTML stays as written, for its tags to be read. That GitHub draws the same
+    page, and what its sanitizer keeps of it, is best effort."""
+    return render.cmark.markdown_to_html_with_extensions(
+        text, options=render.options | render.cmark.Options.CMARK_OPT_UNSAFE, extensions=render.EXTENSIONS)
+
+
+def worded(page):
+    """The words of a drawn page read as HTML, its tags and its code taken out: a tag the pinned renderer draws as
+    words, such as `<a href="a.md"title="a">` in a sentence, which GitHub may keep for a browser to read."""
+    return html.unescape(TAG.sub(" ", re.sub(r"<code[^>]*>[^<]*</code>", " ", page)))
 
 
 def anchors(text):
-    """The anchors of a page's headings, in order, by GitHub's rule as best known: lower case, no punctuation but `-`
+    """The anchors of a page's headings, in order, each of a heading the pinned renderer draws from Markdown, so that
+    one in code or in HTML is none, by GitHub's rule as best known: its words in lower case, no punctuation but `-`
     and `_`, spaces as `-`, and a number after a repeat."""
     found, seen = [], {}
-    for heading in re.findall(r"^#{1,6}[ \t]+(.+?)[ \t#]*$", FENCE.sub("", text), re.M):
-        slug = re.sub(r"[^\w\- ]", "", heading.lower()).replace(" ", "-")
+    for heading in re.findall(r"<h[1-6]>(.*?)</h[1-6]>", render.draw(text), re.S):
+        slug = re.sub(r"[^\w\- ]", "", html.unescape(re.sub(r"<[^>]*>", "", heading)).lower()).replace(" ", "-")
         found.append(slug if slug not in seen else f"{slug}-{seen[slug]}")
         seen[slug] = seen.get(slug, 0) + 1
     return found
@@ -65,19 +78,52 @@ def slugs(text):
     return set(anchors(text))
 
 
-def targets(text):
-    """Each target of a Markdown link or image, inline or by a reference's definition, of an HTML `href`, `src` or
-    `srcset`, and each bare link of this repository. A `srcset` is read as one address, so that one of two candidates
-    leads nowhere. A definition's address may start on the next line."""
-    body = prose(text)
-    return (re.findall(rf"\]\(([^){BREAK}]+)", body)
-            + re.findall(rf"^ {{0,3}}\[(?!\^)[^\]\n]+\]:[ \t]*+(?:\n[ \t]*+)?+<?([^{BREAK}>]+)", body, re.M)
-            + addresses(body) + re.findall(rf"(?<![(\"]){re.escape(OWN)}[^{BREAK})\"'>]+", TAG.sub(" ", body)))
+def followed(text, page=None):
+    """Each address a page gives a browser, in order and as a browser reads it: of a link or an image the pinned
+    renderer draws from Markdown and of an `href`, `src` or `srcset` of the HTML it keeps, then of a tag it draws as
+    words. A `srcset` is read as one address, so that one of two candidates leads nowhere. A footnote's own links, the
+    only ones the renderer gives an `id` or a `class`, are none."""
+    page = whole(text) if page is None else page
+    own = Counter(re.findall(r'<a href="([^"]*)" (?:id|class)=', render.draw(text)))
+    found = []
+    for address in addresses(page) + addresses(worded(page)):
+        if own[address]:
+            own[address] -= 1
+        else:
+            found.append(urllib.parse.unquote(html.unescape(address)))
+    return found
+
+
+def targets(text, page=None):
+    """Each target of a page: each address it gives a browser, and each bare link of this repository among its words
+    that is no link, as in an HTML block."""
+    page = whole(text) if page is None else page
+    found = followed(text, page)
+    bare = re.findall(rf"(?<![(\"]){re.escape(OWN)}[^{BREAK})\"'<>]+", worded(page))
+    return found + list((Counter(bare) - Counter(found)).elements())
+
+
+def listed(text):
+    """Each address a form in YAML writes, wherever it writes it, in code too: a form is no page, and its Markdown is
+    indented as a page's code is. A Markdown link's, a definition's, an HTML attribute's, and each link of this
+    repository."""
+    return (re.findall(rf"\]\(([^){BREAK}]+)", text)
+            + re.findall(rf"^[ \t]*+\[(?!\^)[^\]\n]+\]:[ \t]*+(?:\n[ \t]*+)?+<?([^{BREAK}>]+)", text, re.M)
+            + addresses(text) + re.findall(rf"{re.escape(OWN)}[^{BREAK})\"'>]+", text))
+
+
+def addressed(name, text):
+    """The targets of a file, or of a text read as that file, and what of its HTML is in a form not read: a page's as
+    the pinned renderer draws it, and a form's in YAML as written."""
+    if not name.endswith(".md"):
+        return listed(text), unread(text)
+    page = whole(text)
+    return targets(text, page), unread(page)
 
 
 def attributes(body):
-    """Each `href`, `src` or `srcset` with `=` in a tag of a text's prose, in order, with its address, or None when it
-    is in a form not read."""
+    """Each `href`, `src` or `srcset` with `=` in a tag of a drawn page, in order, with its address, or None when it is
+    in a form not read."""
     found = []
     for tag in TAG.finditer(body):
         for name, sign, written in ATTRIBUTE.findall(tag[1]):
@@ -88,15 +134,16 @@ def attributes(body):
 
 
 def addresses(body):
-    """The addresses the HTML of a text's prose gives, in order."""
+    """The addresses the tags of a drawn page give, in order."""
     return [address for _, address in attributes(body) if address is not None]
 
 
 def unread(body):
-    """What of the HTML of a text's prose is in a form not read: an address, such as `href=` with none, and a tag."""
+    """What of the HTML of a drawn page is in a form not read: an address, such as `href=` with none, in a tag it keeps
+    or draws as words, and a tag it keeps."""
     tags = {tag.start() for tag in TAG.finditer(body)}
-    return ([f'{name}= in a form not read: write it {name.lower()}="…"' for name, address in attributes(body)
-             if address is None]
+    return ([f'{name}= in a form not read: write it {name.lower()}="…"'
+             for name, address in attributes(body) + attributes(worded(body)) if address is None]
             + [f'{start[0]}: a tag not read: write its attributes name="…" and end it with >'
                for start in START.finditer(body) if start.start() not in tags])
 
@@ -119,9 +166,9 @@ def resolve(name, target):
 def broken(name, relative=True, text=None):
     """What the links of a file, or of a text read as that file, point at and do not find: a file, or a heading in a
     page; and an HTML address or tag in a form not read, which would be checked nowhere."""
-    text = read(name) if text is None else text
-    lost = [f"{name}: {fault}" for fault in unread(prose(text))]
-    for target in sorted(set(targets(text))):
+    given, faults = addressed(name, read(name) if text is None else text)
+    lost = [f"{name}: {fault}" for fault in faults]
+    for target in sorted(set(given)):
         if not relative and not target.startswith(OWN):
             lost.append(f"{name}: {target}: not a link of this repository by its full address")
             continue

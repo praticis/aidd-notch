@@ -154,11 +154,11 @@ def test_a_link_that_is_not_the_one_its_english_must_have_there_is_found(english
     assert bool(misrouted(*PAIR, unmarked(TRANSLATED.replace(old, new)), english)) == fault
 
 
-@pytest.mark.parametrize("anchor, lost", [("#conteúdo", []), ("#conte%C3%BAdo", ["no such heading"]),
-                                          ("#conte&uacute;do", ["no such heading"])])
-def test_an_anchor_written_other_than_raw_is_found(anchor, lost):
-    # The pinned renderer writes every anchor encoded, so the links compare as a browser reads them; the page's own
-    # text keeps the raw form, which the front door's link check holds.
+@pytest.mark.parametrize("anchor, lost", [("#conteúdo", []), ("#conte%C3%BAdo", []), ("#conte&uacute;do", []),
+                                          ("#conte%C3%BA", ["no such heading"])])
+def test_an_anchor_is_read_as_a_browser_reads_it(anchor, lost):
+    # The pinned renderer writes every anchor encoded, and a browser reads it back: the link check reads the links as
+    # the renderer draws them, so an anchor encoded or written with an entity leads where the raw one does.
     assert [line.rpartition(": ")[2] for line in broken(PAIR[1], text=f"[a](../../README.pt-BR.md{anchor})")] == lost
 
 
@@ -313,7 +313,7 @@ def test_an_html_address_in_a_form_not_read_is_found(written):
 
 
 # A browser reads a tag of an HTML block with a `<` or a lone `=` where an attribute goes, with no `>`, or after a quote
-# left open, and follows its links. A sentence's `<b ` is refused too: `&lt;b ` reads the same.
+# left open, and follows its links. A sentence's `<b ` in an HTML block is refused too: `&lt;b ` reads the same.
 @pytest.mark.parametrize("written, start", [
     ('<a href="nope.md" x=a<b>x</a>', "<a"), ('<a href="nope.md"\n', "<a"), ('<A HREF="nope.md"\n', "<A"),
     ('<a = href="nope.md">x</a>', "<a"), ('<!-- <i title=" --><a href="nope.md">x</a>', "<a"),

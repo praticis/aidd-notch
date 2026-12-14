@@ -10,7 +10,7 @@ import urllib.parse
 from collections import Counter
 from itertools import zip_longest
 
-from doors import DOCS, LANGS, OWN, ROOT, addresses, anchors, mine, prose, read, resolve
+from doors import DOCS, LANGS, OWN, ROOT, anchors, followed, mine, read, resolve
 
 from aidd_notch import render
 
@@ -202,26 +202,17 @@ def mapped(source, translation, lang, target, page=read):
     return (written(path, source, translation, other) if path else "") + sign + anchor
 
 
-def drawn(text):
-    """The addresses of a page's links and images, in order, as the pinned renderer draws them and a browser reads
-    them."""
-    return [decoded(target) for target in re.findall(r'<(?:a href|img src)="([^"]*)"', render.draw(text))]
-
-
-def written_html(text):
-    """The addresses of the HTML a page writes outside its centered blocks, which the pinned renderer omits, read as
-    the front door reads them."""
-    return addresses(prose(CENTERED.sub("", text)))
+def links(text):
+    """The addresses of a page outside its centered blocks, in order, as the front door reads them: of the links and
+    images the pinned renderer draws, and of the HTML it keeps."""
+    return followed(CENTERED.sub("", text))
 
 
 def misrouted(source, translation, lang, text, english, page=read):
     """Each link of a translation, its mark and note taken out, that is not the one the English's link in its place
     must have there."""
-    def route(found):
-        return [mapped(source, translation, lang, target, page) for target in found]
-    shown = zip_longest(drawn(text), route(drawn(english)))
-    hidden = zip_longest(written_html(text), route(written_html(english)))
-    return [f"{translation}: {got} where {want}" for got, want in (*shown, *hidden) if got != want]
+    route = [mapped(source, translation, lang, target, page) for target in links(english)]
+    return [f"{translation}: {got} where {want}" for got, want in zip_longest(links(text), route) if got != want]
 
 
 def glossary(lang):

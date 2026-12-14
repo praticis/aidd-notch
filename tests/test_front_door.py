@@ -8,7 +8,7 @@ import xml.etree.ElementTree as ET
 
 import pytest
 from conftest import run
-from doors import DOCS, OWN, ROOT, broken, found, index, prose, read, resolve, targets, translations_in
+from doors import DOCS, OWN, ROOT, addressed, broken, found, index, read, resolve, targets, translations_in, whole
 
 from aidd_notch import cli, render
 
@@ -58,6 +58,8 @@ def test_every_link_of_a_form_is_full_and_leads_somewhere(name):
     ("README.md", f"[a]\n\n[a]: AGENTS.md{chr(0x3000)}x", "no such file"),
     ("README.md", "[a]\n\n[a]:\n  no-such-file.md", "no such file"),
     ("README.md", f"<{OWN}blob/main/AGENTS.md{chr(0x2003)}x>", "no such file"),
+    # A form is YAML, which the renderer draws as code where it is indented: its bare links are read all the same.
+    (FORMS[1], f"value: >-\n        See {OWN}blob/main/no-such-file.md\n", "no such file"),
 ])
 def test_the_link_check_finds_what_a_link_misses(name, text, lost):
     assert [line.rpartition(": ")[2] for line in broken(name, name not in FORMS, text)] == [lost]
@@ -65,7 +67,7 @@ def test_the_link_check_finds_what_a_link_misses(name, text, lost):
 
 def sections(name, text):
     """The targets of the links of a file, or of a text read as that file, that lead to a heading of AGENTS.md."""
-    return [target for target in targets(text) if resolve(name, target) == ROOT / "AGENTS.md"
+    return [target for target in addressed(name, text)[0] if resolve(name, target) == ROOT / "AGENTS.md"
             and re.search(re.escape("AGENTS.md#") + r"[\w-]+\Z", target)]
 
 
@@ -97,10 +99,9 @@ def test_agents_names_no_machine():
 
 def headings(text):
     """Each heading of a page, in order, as `#`s and its words: those the pinned renderer draws, in any form and in any
-    container, then those written in HTML, which it omits and GitHub keeps."""
-    drawn = re.findall(r"<h([1-6])>(.*?)</h\1>", render.draw(text), re.S)
-    written = re.findall(r"<h([1-6])\b[^>]*>(.*?)</h[1-6]>", prose(text), re.S | re.I)
-    return [f"{'#' * int(level)} {words.strip()}".rstrip() for level, words in drawn + written]
+    container, and those written in HTML, which it keeps for GitHub."""
+    drawn = re.findall(r"<h([1-6])\b[^>]*>(.*?)</h[1-6]>", whole(text), re.S | re.I)
+    return [f"{'#' * int(level)} {words.strip()}".rstrip() for level, words in drawn]
 
 
 def test_the_readme_holds_only_an_index_a_quick_start_and_how_it_works():
