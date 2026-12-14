@@ -41,6 +41,18 @@ def test_a_missing_or_stray_translation_is_found():
     assert missing([*every, "docs/pt-BR/extra.md"]) == ["docs/pt-BR/extra.md: no English page"]
 
 
+def foreign(names):
+    """The files of `docs/` that are neither a page in `.md` nor a language's glossary: a page in another case or
+    extension, `.MD` or `.markdown`, is one no test reads, and GitHub draws it all the same."""
+    return [name for name in names if not re.fullmatch(r"docs/(?:[^/]+/)*[^/]+\.md|docs/[^/]+/glossary\.toml", name)]
+
+
+def test_docs_holds_only_pages_and_glossaries():
+    assert foreign(path.relative_to(ROOT).as_posix() for path in (ROOT / "docs").rglob("*") if path.is_file()) == []
+    assert foreign(["docs/a.md", "docs/pt-BR/glossary.toml", "docs/pt-BR/y.MD", "docs/y.markdown"]) == [
+        "docs/pt-BR/y.MD", "docs/y.markdown"]
+
+
 def test_a_page_deeper_in_a_language_folder_is_read(tmp_path):
     for name in ("README.pt-BR.md", "docs/pt-BR/check.md", "docs/pt-BR/sub/x.md"):
         (tmp_path / name).parent.mkdir(parents=True, exist_ok=True)
