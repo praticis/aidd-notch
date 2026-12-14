@@ -24,10 +24,12 @@ def drift(name, text, english, source="README.md"):
     old, new = mark(text, source), blob(english)
     if not old:
         return [f"{name}: no mark of {source}, the English it follows, where its mark goes"]
+    # Only a README has the bar, whose change alone touches no sentence.
+    unless = " unless only the bar changed" if source == "README.md" else ""
     return [] if old == new else [
         f"{name} follows {source} at {old}, and {source} is now {new}: commit {source} (in a shallow clone, run "
         f"`git fetch --unshallow`), see what changed with `git diff {old} {new}`, carry it into {name} and mark it "
-        f"{new}, with a review by an agent expert in its language unless only the bar changed, or ask the author to"]
+        f"{new}, with a review by an agent expert in its language{unless}, or ask the author to"]
 
 
 def tags(page, route=lambda target: target):

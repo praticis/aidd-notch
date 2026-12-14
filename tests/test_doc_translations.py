@@ -74,6 +74,8 @@ def test_a_page_that_does_not_follow_its_english_is_found():
     [message] = drift(PAIR[1], TRANSLATED, ENGLISH + "- A new line.\n", PAIR[0])
     assert message.startswith(f"{PAIR[1]} follows docs/check.md at {blob(ENGLISH)}")
     assert "`git fetch --unshallow`" in message
+    # A page with no bar hears nothing of it: only a README's change to the bar alone needs no review.
+    assert "only the bar" not in message and message.endswith("expert in its language, or ask the author to")
     other = TRANSLATED.replace("of docs/check.md", "of docs/state.md")
     assert drift(PAIR[1], other, ENGLISH, PAIR[0]) == [f"{PAIR[1]}: no mark of docs/check.md, the English it follows, "
                                                        "where its mark goes"]
