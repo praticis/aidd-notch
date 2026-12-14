@@ -163,7 +163,25 @@ def test_each_translation_opens_with_the_note_of_its_glossary(source, name, lang
         assert f"[{words['fixed']['back']}](" in text, f"{name} has no link back to its README's index"
 
 
-WORDS = {"fixed": {"note": NOTE[2:-1].replace("../check.md", "{english}")}}
+WORDS = {"fixed": {"note": NOTE[2:-1].replace("../check.md", "{english}"), "back": "← Conteúdo"}}
+TITLE, BACK = "# O que o `check` encontra\n\n", "[← Conteúdo](../../README.pt-BR.md#conteúdo)\n\n"
+
+
+@pytest.mark.parametrize("moved", [
+    TRANSLATED.replace(f"{TITLE}{BACK}{NOTE}\n", f"{NOTE}\n{TITLE}{BACK}"),
+    TRANSLATED.replace(f"{NOTE}\n", "").replace(").\n- **As", f").\n\n{NOTE}\n- **As"),
+    TRANSLATED.replace(f"{BACK}{NOTE}\n", f"{NOTE}\n{BACK}")])
+def test_a_note_out_of_its_place_is_found(moved):
+    assert moved != TRANSLATED and moved.count(NOTE) == 1
+    assert note_faults(*PAIR[:2], moved, WORDS) != []
+
+
+def test_a_guides_note_goes_right_after_its_title():
+    note = "> " + WORDS["fixed"]["note"].format(english="../../CONTRIBUTING.md") + "\n"
+    top = f"<!-- translation of CONTRIBUTING.md, git blob {'0' * 40} -->\n\n"
+    pair = ("CONTRIBUTING.md", "docs/pt-BR/CONTRIBUTING.md")
+    assert note_faults(*pair, f"{top}# Como contribuir\n\n{note}\nTexto.\n", WORDS) == []
+    assert note_faults(*pair, f"{top}{note}\n# Como contribuir\n\nTexto.\n", WORDS) != []
 
 
 @pytest.mark.parametrize("old, new", [

@@ -229,10 +229,20 @@ def glossary(lang):
 
 
 def note_faults(source, translation, text, words):
-    """What a translation's first quote is when it is not its glossary's note, one line with a link to the English."""
-    want = "> " + words["fixed"]["note"].format(english=relative(source, translation)) + "\n"
-    first = re.search(r"^(?:>[^\n]*\n)+", text, re.M)
-    return [] if first and first[0] == want else [f"{translation}: its first quote is not the note {want.strip()}"]
+    """What a translation's quote in the place of the note is when it is not its glossary's note, one line with a link
+    to the English: the README's right after its mark, past the bar, and another page's right after its mark and its
+    title, and on a page of `docs/` after the link back to the index too."""
+    fixed = words["fixed"]
+    want = "> " + fixed["note"].format(english=relative(source, translation)) + "\n"
+    if source == "README.md":
+        top, where = head(text), "its mark"
+        quote = top and top[2]
+    else:
+        back = rf"\[{re.escape(fixed['back'])}\]\([^)\s]+\)\n\n" if source in DOCS else ""
+        where = "its link back" if back else "its title"
+        top = re.match(MARK.pattern + r"# [^\n]+\n\n" + back + r"((?:>[^\n]*\n)+)", text)
+        quote = top and top[3]
+    return [] if quote == want else [f"{translation}: no note {want.strip()} right after {where}"]
 
 
 def english_only(translation, target):
