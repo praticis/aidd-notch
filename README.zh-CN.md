@@ -16,33 +16,33 @@
 
 <!-- translation of README.md, git blob c5b2e65a5af8d8d5cbda13b309a43428bc260d66 -->
 
-> 本文是[英文 README](README.md) 的翻译，两者不一致时以英文为准；`docs/` 中的参考文档和工具的输出均为英文。本文由 AI 智能体翻译并审校；另有一位精通简体中文、未参与翻译的 AI 智能体于 2026 年 12 月 12 日对其进行了独立审校。
+> 本页译自[英文原文](README.md)；两者不一致时，以英文为准。
 
 **aidd-notch 把项目的计划作为数据保存。** 路线图中的条目、每个条目的执行卡和工作的状态都保存在 TOML 文件中；人阅读的 Markdown 页面由它们生成；一条命令就能说明工作进展到了哪里。
 
 它面向跨越多个会话、由人和 AI 智能体共同完成的工作：工作的顺序、每个条目的状态和下一步都必须保存在仓库中，后来者读到它们，就能接着做下去。
 
-**状态：早期。** 目前还没有发布版本，格式仍可能变化。本项目用这个工具在仓库根目录维护自己的路线图：[`pages/STANDING.md`](pages/STANDING.md) 说明哪些已经完成、工作进展到了哪里以及接下来做什么。
+**现状：尚处早期。** 目前还没有发布版本，格式仍可能变化。本项目用这个工具在仓库根目录维护自己的路线图，哪些已经完成、工作进展到了哪里以及接下来做什么，都写在 [`pages/STANDING.md`](pages/STANDING.md)（英文）。
 
 ## 目录
 
 **参考**
 
-- [它的样子](docs/example.md)：示例项目中的一个条目，以及一张执行卡中的一个步骤。
-- [组成部分](docs/pieces.md)：条目、执行卡、状态和页面，以及它们各由谁来写。
-- [命令](docs/commands.md)：每条命令做什么，以及它的退出码说明什么。
-- [项目的 `notch.toml`](docs/notch-toml.md)：它的文件夹、语言、标签和仓库。
-- [`check` 能发现什么](docs/check.md)：每一类问题，从数据的结构到妨碍写入的情形。
-- [状态](docs/state.md)：`step` 和 `close` 写入什么、锁，以及承诺了什么。
-- [页面文件夹](docs/pages-folder.md)：`render` 删除什么、保留什么，以及什么会妨碍写入。
-- [值可以包含什么](docs/values.md)：文本的限制，以及页面如何显示它。
+- [它的样子](docs/zh-CN/example.md)：示例项目中的一个条目，以及一张执行卡中的一个步骤。
+- [组成部分](docs/zh-CN/pieces.md)：条目、执行卡、状态和页面，以及它们各由谁来写。
+- [命令](docs/zh-CN/commands.md)：每条命令做什么，以及它的退出码说明什么。
+- [项目的 `notch.toml`](docs/zh-CN/notch-toml.md)：它的文件夹、语言、标签和仓库。
+- [`check` 能发现什么](docs/zh-CN/check.md)：每一类问题，从数据的结构到妨碍写入的情形。
+- [状态](docs/zh-CN/state.md)：`step` 和 `close` 写入什么、锁，以及承诺了什么。
+- [页面文件夹](docs/zh-CN/pages-folder.md)：`render` 删除什么、保留什么，以及什么会妨碍写入。
+- [值可以包含什么](docs/zh-CN/values.md)：文本的限制，以及页面如何显示它。
 
 **本项目**
 
-- [工作进展](pages/STANDING.md)：由工具维护的本项目路线图，以及接下来做什么。
-- [参与贡献](CONTRIBUTING.md)：如何运行测试，以及改动如何进入项目。
-- [安全](SECURITY.md)：如何私下报告漏洞；切勿在公开 issue 中报告。
-- [许可证](LICENSE)：MIT，适用于代码和标志。
+- 由工具维护的本项目路线图，以及接下来做什么：[工作进展](pages/STANDING.md)（英文）。
+- [参与贡献](docs/zh-CN/CONTRIBUTING.md)：如何运行测试，以及改动如何进入项目。
+- [安全](docs/zh-CN/SECURITY.md)：如何私下报告漏洞；切勿在公开 issue 中报告。
+- MIT，适用于代码和标志：[许可证](LICENSE)（英文）。
 
 ## 快速开始
 

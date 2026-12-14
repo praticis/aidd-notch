@@ -1,0 +1,228 @@
+# The words of the Simplified Chinese translation: what is fixed, the register, and each term of the English.
+
+[fixed]
+language = "简体中文"
+contents = "目录"
+back = "← 目录"
+only_in_english = "（英文）"
+note = "本页译自[英文原文]({english})；两者不一致时，以英文为准。"
+
+[style]
+register = "Plain written technical Chinese, as in README.zh-CN.md: short sentences, active voice, the reader addressed as 你 only where the English addresses them; no colloquialisms, no long Europeanised attributive chains, no word-for-word passives or calques."
+punctuation = "Full-width punctuation (，。：；（）、“”) in the Chinese text, ASCII inside code, commands, paths and what the tool prints; one space between Chinese and a Latin word, a number or code, none next to full-width punctuation; punctuation outside bold (**标签**：); no line break between two wide characters."
+
+[[term]]
+en = "card"
+use = "执行卡"
+avoid = ["卡片"]
+why = "The README's word for the execution card; used for the short 'card' too, so the reader meets one word for one thing."
+
+[[term]]
+en = "step"
+use = "步骤"
+avoid = ["阶段"]
+why = "The ordinary word for a numbered step of a procedure; 阶段 is a phase, which a card's step is not."
+
+[[term]]
+en = "tick"
+use = "勾选"
+avoid = ["打勾"]
+why = "The word Chinese interfaces use for checking a box; 打勾 is colloquial."
+
+[[term]]
+en = "mark"
+use = "指纹"
+avoid = ["标记"]
+why = "A mark is 8 hex digits computed from a text, which Chinese technical writing calls a fingerprint; 标记 would read as a tag or a label. The combining marks of a script are 附加符号, another word."
+
+[[term]]
+en = "finding"
+use = "问题"
+avoid = ["发现项"]
+why = "The README says 每一类问题 for each kind of finding; 发现项 is a calque."
+
+[[term]]
+en = "write"
+use = "写入"
+why = "The usual word for writing to a file or a state; the noun, a write, is 一次写入."
+
+[[term]]
+en = "proof"
+use = "证据"
+avoid = ["证明"]
+why = "What a step leaves is evidence, a file, as the README says; 证明 is a demonstration. To attest is 证实."
+
+[[term]]
+en = "closing"
+use = "关闭记录"
+avoid = ["结案"]
+why = "The closing is the record that close writes; the act is 关闭, and 关闭记录 names what stays in the state file."
+
+[[term]]
+en = "sketch"
+use = "草案"
+avoid = ["草稿"]
+why = "The README's word: an item not yet given an end; 草稿 is a rough copy of a text."
+
+[[term]]
+en = "best effort"
+use = "尽力而为"
+avoid = ["尽最大努力"]
+why = "The set phrase for a promise without a guarantee."
+
+[[term]]
+en = "renderer"
+use = "渲染器"
+avoid = ["渲染引擎"]
+why = "The usual word for what turns Markdown into HTML."
+
+[[term]]
+en = "drawn"
+use = "渲染"
+avoid = ["绘制"]
+why = "What the renderer does to a page or a value; 绘制 is drawing graphics. To show, what a reader sees, stays 显示."
+
+[[term]]
+en = "release"
+use = "发布版本"
+avoid = ["释放"]
+why = "The README's word; 释放 is releasing a resource."
+
+[[term]]
+en = "kind"
+use = "类别"
+why = "The kind of a finding's code, and of a value; the README's 每一类问题 says the same."
+
+[[term]]
+en = "generator"
+use = "生成器"
+why = "What writes the pages; the pages are 生成的."
+
+[[term]]
+en = "state file"
+use = "状态文件"
+why = "The file state/<ID>.toml, named after the state, 状态."
+
+[[term]]
+en = "record"
+use = "记录"
+why = "A tick's line or a closing in a state file; the README says 一条记录."
+
+[[term]]
+en = "label"
+use = "标签"
+avoid = ["标号"]
+why = "The words of the pages a project may give; the README's word. A language tag stays 语言标签, the standard term."
+
+[[term]]
+en = "up to date"
+use = "保持同步"
+why = "A card up to date with its item follows its changes; what is not is 过时."
+
+[[term]]
+en = "regular file"
+use = "普通文件"
+avoid = ["常规文件"]
+why = "The usual term in Chinese for a POSIX regular file."
+
+[[term]]
+en = "what stands in a write's way"
+use = "妨碍写入"
+why = "The README's phrase: 妨碍写入的情形, 什么会妨碍写入."
+
+[[term]]
+en = "the pages' folder"
+use = "页面文件夹"
+why = "The README's phrase, and the title of its page."
+
+[[term]]
+en = "dormant"
+use = "潜伏"
+avoid = ["休眠"]
+why = "A delimiter that does nothing until a neighbour wakes it lies in wait; 休眠 is a machine's sleep."
+
+[[term]]
+en = "in its place"
+use = "在其位置"
+why = "Both a value in its place on a page and a finding reported where the file is."
+
+[[term]]
+en = "status"
+use = "现状"
+why = "Where a project stands, as in the README's opening; 状态 is kept for the state, which only the tool writes."
+
+[[term]]
+en = "example project"
+use = "示例项目"
+avoid = ["样例项目"]
+why = "The README's phrase for examples/shelf and examples/estante."
+
+[[term]]
+en = "capability"
+use = "能力"
+why = "A need entered as a capability with a neutral name; 功能 would read as a feature of one client."
+
+[[term]]
+en = "defect"
+use = "缺陷"
+avoid = ["故障"]
+why = "The usual word for a bug reported in an issue; 漏洞 is kept for a vulnerability."
+
+[[term]]
+en = "the author"
+use = "作者"
+why = "The person who owns the project and decides; the ordinary word."
+
+[[term]]
+en = "item"
+use = "条目"
+why = "The README's word for an item of a roadmap; 项目 is kept for the project."
+
+[[term]]
+en = "family"
+use = "系列"
+avoid = ["家族"]
+why = "The README's word for a family of items, one roadmap file; 家族 is a kinship."
+
+[[term]]
+en = "map"
+use = "总图"
+avoid = ["地图"]
+why = "map.toml, the overview of a roadmap's families; 地图 is a geographic map."
+
+[[term]]
+en = "slot"
+use = "槽位"
+avoid = ["插槽"]
+why = "A place in a label, such as {done}, that the generator fills; 插槽 is a hardware slot."
+
+[[term]]
+en = "stale"
+use = "过时"
+avoid = ["陈旧"]
+why = "A card no longer up to date with its item; the opposite of 保持同步."
+
+[[term]]
+en = "lock"
+use = "锁"
+why = "The file .aidd-notch.lock that a write holds; the ordinary word, 持有一把锁."
+
+[[term]]
+en = "given"
+use = "给出"
+why = "A commit given to close; 给出的提交. Where notch.toml gives other folders, 另行指定 is the natural phrase."
+
+[[term]]
+en = "exit code"
+use = "退出码"
+why = "The README's word; a command exits with a code, 以 1 退出."
+
+[[term]]
+en = "script"
+use = "文字系统"
+why = "A writing system, as in letters of any script; 脚本 would read as a program."
+
+[[term]]
+en = "in any case"
+use = "大小写"
+why = "Of letters, upper or lower: 不论大小写, or 不论字母大小写."
