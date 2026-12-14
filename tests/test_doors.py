@@ -6,7 +6,7 @@ import doors
 import pytest
 from doors import OWN, anchors, broken, read, targets
 from test_doc_translations import ENGLISH, PAIR, TRANSLATED
-from test_front_door import DOORS, FORMS, headings
+from test_front_door import DOORS, FORMS, headings, sections
 from translations import decoded, misrouted, unmarked
 
 from aidd_notch import render
@@ -73,8 +73,10 @@ def test_each_link_the_pinned_renderer_draws_of_a_case_is_read():
 
 
 def test_the_page_read_is_the_pinned_renderers_with_its_html_kept():
-    # Where a text writes no HTML, the two draws are one page.
-    for text in (*FOLLOWED, *SHOWN, *KEPT):
+    # Where a text writes no HTML, the two draws are one page, with the tool's extensions: autolinks, tables, struck
+    # words and tasks.
+    extended = "See https://example.com/a and www.example.com.\n\n| a |\n| - |\n| [b](nope.md) |\n\n~~c~~\n\n- [ ] d\n"
+    for text in (*FOLLOWED, *SHOWN, *KEPT, extended):
         assert "raw HTML omitted" in render.draw(text) or doors.whole(text) == render.draw(text)
     assert doors.whole('<div>\n`<a href="nope.md">y</a>`\n</div>\n') == '<div>\n`<a href="nope.md">y</a>`\n</div>\n'
     assert render.draw('<div>\n`<a href="nope.md">y</a>`\n</div>\n') == "<!-- raw HTML omitted -->\n"
@@ -157,6 +159,11 @@ def test_a_forms_yaml_is_read_as_written():
     # No renderer here draws a form, whose Markdown is indented as a page's code is: each address counts, in code too.
     assert broken(FORMS[0], False, f'  - url: "{OWN}blob/main/no-such-file.md"\n') == [
         f"{FORMS[0]}: {OWN}blob/main/no-such-file.md: no such file"]
-    deep = "      value: |\n        Text.\n\n        [a](AGENTS.md), `[b](README.md)` and\n\n        [c]: SECURITY.md\n"
+    assert broken(FORMS[0], False, f'  - url: "{OWN}blob/main/AGENTS.md{chr(0xA0)}x"\n') == [
+        f"{FORMS[0]}: {OWN}blob/main/AGENTS.md{chr(0xA0)}x: no such file"]
+    deep = ("      value: |\n        Text.\n\n        [a](AGENTS.md), `[b](README.md)` and\n\n        [c]: SECURITY.md\n"
+            "        [d]:\n          CONTRIBUTING.md\n")
     assert [line.rpartition(": ")[2] for line in broken(FORMS[0], False, deep)] == [
-        "not a link of this repository by its full address"] * 3
+        "not a link of this repository by its full address"] * 4
+    section = f"{OWN}blob/main/AGENTS.md#principles"
+    assert sections(FORMS[0], f"      value: |\n        See {section} for more.\n") == [section]
