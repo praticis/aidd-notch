@@ -15,7 +15,7 @@ stop_if = [
   "The pinned renderer draws a stray `**`, `](`, `]（`, `*` or `_` in a translation, or a break between two wide characters, that no wording mends.",
   "A language reviewer finds the English itself misleading, or a finding of theirs is left with no disposition.",
   "An English page must change beyond the README's bar and what `AGENTS.md`, its Layout too, and the contributing guide say of translations.",
-  "`tests/test_front_door.py` must change beyond `DOCS`, `DOORS`, the `console` exemption, the index's heading, its helpers' move and the `.gitattributes` test.",
+  "`test_front_door.py` must change beyond `DOCS`, `DOORS`, its helpers and link cases, the `console` exemption, the index's heading and the `.gitattributes` test.",
 ]
 
 [[step]]
