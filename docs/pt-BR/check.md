@@ -1,0 +1,33 @@
+<!-- translation of docs/check.md, git blob 5072ebd5aa81b8935f5bdd2718c18912d946c6d5 -->
+
+# O que o `check` encontra
+
+[← Conteúdo](../../README.pt-BR.md#conteúdo)
+
+> Esta página é uma tradução do [original em inglês](../check.md); onde os dois divergirem, vale o inglês.
+
+- **A forma dos dados:** uma chave que o formato não conhece, uma que falta, um valor de outro tipo e um texto ou uma
+  lista fora dos limites ([O que um valor pode conter](values.md)).
+- **As regras:** um único modo de um item terminar; dependências que existem e não fecham ciclo; a ficha de um item
+  aberto em dia com o item e com o que ela manda ler; passos em ordem; em um item aberto, cada passo marcado com a sua
+  prova: o arquivo no lugar, contendo o que o passo pede.
+- **O estado:** uma marcação que não corresponde mais ao seu passo (editado, ou deslocado por um passo posto antes dele
+  ou retirado); um item fechado e editado depois do fechamento; um arquivo de estado sem item ou sem ficha, o registro
+  de um passo que a ficha não tem, uma data que não existe no calendário (`2026-02-30`) e um arquivo fora da única forma
+  que a ferramenta escreve.
+- **As páginas:** uma página que não é o que os dados geram agora e uma página que não mostraria o que os dados dizem.
+  Cada página passa pelo renderizador do GitHub e tem de ser o texto do gerador com cada valor no seu lugar, e mais
+  nada. O achado de uma página aponta onde ela começa a divergir, não o que a quebrou: quando um valor muda, é o valor
+  apontado, ou o vizinho que o JSON indica em `other`; um delimitador deixado inerte em outro valor pode fazer com que
+  seja apontado um terceiro.
+- **Um arquivo que não pode ser lido** como texto, ou que não é um arquivo comum (uma pasta, um FIFO, um link que não
+  leva a nada), é um achado no lugar onde está, assim como uma pasta que não pode ser listada.
+- **O que impede uma escrita:** veja [A pasta das páginas](pages-folder.md).
+- **Como dados:** `check --json` imprime `{"format": 1, "title", "items", "families", "cards", "pages", "findings"}`,
+  cada achado com um `code` estável, seu `file`, seu `place` e seus `params`, na ordem do texto, em ASCII. Cada valor
+  de um `place` é um texto: o que a frase do achado escreve, exceto em `read`, que é o número do `[[read]]` contado a
+  partir de 1, e em `closed`, que fica vazio; quando o valor nos dados não é um texto (um `id` dado como lista), isso
+  é melhor esforço. Um código nunca é reaproveitado; cada um tem um tipo (`shape`, `rule`, `page`, `commit`),
+  definido em `src/aidd_notch/findings.py`. A partir da primeira versão publicada, os códigos e as chaves de `[labels]`
+  mantêm o nome. Um código ou parâmetro novo é um acréscimo; o `format` só muda quando um campo muda de sentido ou
+  deixa de existir.

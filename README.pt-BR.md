@@ -16,9 +16,7 @@
 
 <!-- translation of README.md, git blob c5b2e65a5af8d8d5cbda13b309a43428bc260d66 -->
 
-> Esta é uma tradução do [README em inglês](README.md), que prevalece onde os dois divergirem; a referência em `docs/`
-> e a saída da ferramenta estão em inglês. Traduzida e revisada por agentes de IA, e revisada por um agente especialista
-> em português do Brasil que não a escreveu, em 12 de dezembro de 2026.
+> Esta página é uma tradução do [original em inglês](README.md); onde os dois divergirem, vale o inglês.
 
 **O aidd-notch guarda o plano de um projeto como dados.** Os itens de um roadmap, a ficha de execução de cada item e o
 estado do trabalho ficam em arquivos TOML; as páginas Markdown que uma pessoa lê são geradas a partir deles; e um comando
@@ -28,32 +26,33 @@ Ele existe para o trabalho feito ao longo de muitas sessões, por pessoas e por 
 estado de cada item e o próximo passo precisam estar no repositório, onde quem chega os lê e segue adiante.
 
 **Situação: fase inicial.** Ainda não há uma versão publicada, e os formatos ainda podem mudar. Este projeto mantém o
-próprio roadmap com a ferramenta, na raiz do repositório: [`pages/STANDING.md`](pages/STANDING.md) diz o que está
-feito, em que ponto o trabalho está e o que vem a seguir.
+próprio roadmap com a ferramenta, na raiz do repositório: o que está feito, em que ponto o trabalho está e o que vem a
+seguir estão em [`pages/STANDING.md`](pages/STANDING.md) (em inglês).
 
 ## Conteúdo
 
 **Referência**
 
-- [Como é](docs/example.md): um item e um passo de uma ficha, do projeto de exemplo.
-- [As peças](docs/pieces.md): o item, a ficha, o estado e as páginas, e quem escreve cada um.
-- [Comandos](docs/commands.md): o que cada comando faz, e o que seu código de saída diz.
-- [O `notch.toml` de um projeto](docs/notch-toml.md): suas pastas, o idioma, os rótulos e os repositórios.
-- [O que o `check` encontra](docs/check.md): cada tipo de achado, da forma dos dados ao que impede uma escrita.
-- [O estado](docs/state.md): o que `step` e `close` escrevem, a trava, e o que é prometido.
-- [A pasta das páginas](docs/pages-folder.md): o que `render` apaga, o que mantém, e o que impede uma escrita.
-- [O que um valor pode conter](docs/values.md): os limites de um texto, e como uma página o mostra.
+- [Como é](docs/pt-BR/example.md): um item e um passo de uma ficha, do projeto de exemplo.
+- [As peças](docs/pt-BR/pieces.md): o item, a ficha, o estado e as páginas, e quem escreve cada um.
+- [Comandos](docs/pt-BR/commands.md): o que cada comando faz, e o que o código de saída dele diz.
+- [O `notch.toml` de um projeto](docs/pt-BR/notch-toml.md): as pastas, o idioma, os rótulos e os repositórios dele.
+- [O que o `check` encontra](docs/pt-BR/check.md): cada tipo de achado, da forma dos dados ao que impede uma escrita.
+- [O estado](docs/pt-BR/state.md): o que `step` e `close` escrevem, a trava, e o que é prometido.
+- [A pasta das páginas](docs/pt-BR/pages-folder.md): o que `render` apaga, o que mantém, e o que impede uma escrita.
+- [O que um valor pode conter](docs/pt-BR/values.md): os limites de um texto, e como uma página o mostra.
 
 **Este projeto**
 
-- [Em que ponto está o trabalho](pages/STANDING.md): o próprio roadmap deste projeto, mantido pela ferramenta, e o que vem a seguir.
-- [Como contribuir](CONTRIBUTING.md): como rodar os testes, e como uma mudança entra.
-- [Segurança](SECURITY.md): como relatar uma vulnerabilidade, de forma privada; nunca numa issue pública.
-- [Licença](LICENSE): MIT, o código e o logotipo.
+- O próprio roadmap deste projeto, mantido pela ferramenta, e o que vem a seguir:
+  [Em que ponto está o trabalho](pages/STANDING.md) (em inglês).
+- [Como contribuir](docs/pt-BR/CONTRIBUTING.md): como rodar os testes, e como uma mudança entra.
+- [Segurança](docs/pt-BR/SECURITY.md): como relatar uma vulnerabilidade, de forma privada; nunca em uma issue pública.
+- MIT, para o código e o logotipo: [Licença](LICENSE) (em inglês).
 
 ## Início rápido
 
-Requer Python 3.11 ou posterior. Ainda não há uma versão publicada, então instale a partir de um clone (num Python
+Requer Python 3.11 ou posterior. Ainda não há uma versão publicada, então instale a partir de um clone (em um Python
 gerenciado externamente, PEP 668, crie e ative um ambiente virtual antes de `pip install .`):
 
 ```bash
@@ -78,17 +77,17 @@ No card: B4, E1, E2
 ```
 
 `examples/shelf` é um projeto fictício: oito itens em duas famílias, e três fichas (uma fechada, uma em andamento e uma
-escrita e não começada). Sua pasta `pages/` guarda o que `render` gera. `examples/estante` é seu gêmeo em espanhol, com
-pastas de outros nomes e rótulos próprios, dados em seu `notch.toml`. Num checkout deste repositório, `./notch status`
-roda a ferramenta do checkout sobre o próprio roadmap deste projeto, sem nada instalado.
+escrita e não começada). A pasta `pages/` dele guarda o que `render` gera. `examples/estante` é o gêmeo dele em
+espanhol, com pastas de outros nomes e rótulos próprios, dados no `notch.toml` dele. Em um checkout deste repositório,
+`./notch status` roda a ferramenta do checkout sobre o próprio roadmap deste projeto, sem nada instalado.
 
 ## Como funciona
 
 1. Um item do roadmap diz o que fazer e quando está feito, ou, como esboço, o que lhe falta para ter um fim, em
    `roadmap/<family>.toml`.
-2. Sua ficha de execução diz como, passo a passo, cada passo com a prova que deixa, em `cards/<ID>.toml`.
+2. A ficha de execução dele diz como, passo a passo, cada passo com a prova que deixa, em `cards/<ID>.toml`.
 3. `step` marca um passo e `close` fecha o item, em `state/<ID>.toml`: só a ferramenta escreve o estado, e uma pessoa
    só apaga um registro à mão.
 4. `render` escreve as páginas Markdown a partir dos dados, e `check` diz o que não se sustenta, da forma dos dados às
    páginas.
-5. `status` diz o que está feito, o que está em andamento e seu próximo passo, o que pode começar e o que espera.
+5. `status` diz o que está feito, o que está em andamento e o próximo passo dele, o que pode começar e o que espera.
