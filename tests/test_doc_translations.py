@@ -6,7 +6,7 @@ import re
 import unicodedata
 
 import pytest
-from doors import DOCS, LANGS, ROOT, broken, index, read
+from doors import DOCS, LANGS, ROOT, anchors, broken, index, read
 from test_front_door import DOORS, MACHINE
 from test_translations import drift, held, wide_breaks
 from translations import (BAR, FIXED, avoided, blob, body, counterpart, glossary, glossary_faults, misrouted,
@@ -93,6 +93,9 @@ def test_a_translation_links_the_same_page_or_its_translation(source, name, lang
 OWNED = "https://github.com/praticis/aidd-notch/blob/main/docs/"
 
 
+SIGNED = ENGLISH.replace("(state.md)", "(state.md) ![a sign](sign.svg)")
+
+
 @pytest.mark.parametrize("english, old, new, fault", [
     (ENGLISH, "(values.md)", "(../values.md)", True), (ENGLISH, "(values.md)", "(./values.md)", True),
     (ENGLISH, "#conteúdo", "#início-rápido", True), (ENGLISH, "(state.md)", "(state.md#x)", True),
@@ -102,7 +105,12 @@ OWNED = "https://github.com/praticis/aidd-notch/blob/main/docs/"
     (ENGLISH.replace("[the state](state.md)", '<a href="state.md">the state</a>'), "[o estado](state.md)",
      '<a href="../state.md">o estado</a>', True),
     (ENGLISH.replace("[the state](state.md)", '<a href="state.md">the state</a>'), "[o estado](state.md)",
-     '<a href="state.md">o estado</a>', False)])
+     '<a href="state.md">o estado</a>', False),
+    # The English's own form stays where the page moves: its `./` here; and an image's address is a link too.
+    (ENGLISH.replace("(values.md)", "(./values.md)"), "(values.md)", "(./values.md)", False),
+    (ENGLISH.replace("(values.md)", "(./values.md)"), "(values.md)", "(values.md)", True),
+    (SIGNED, "(state.md)", "(state.md) ![um sinal](sign.svg)", True),
+    (SIGNED, "(state.md)", "(state.md) ![um sinal](../sign.svg)", False)])
 def test_a_link_that_is_not_the_one_its_english_must_have_there_is_found(english, old, new, fault):
     assert misrouted(*PAIR, unmarked(TRANSLATED), ENGLISH) == []
     assert TRANSLATED.count(old) == 1
@@ -213,3 +221,14 @@ def test_no_glossary_names_the_private_folder_or_a_machine(lang):
 def test_the_renderer_draws_no_stray_mark_in_a_translated_page(source, name, lang):
     assert stray(read(name)) == []
     assert not lang.startswith("zh") or wide_breaks(read(name)) == []
+
+
+@pytest.mark.parametrize("key", ["language", "contents", "back", "only_in_english", "note"])
+def test_a_glossary_that_lacks_a_fixed_word_is_found(key):
+    words = {"fixed": {name: "x" for name in FIXED if name != key}, "term": []}
+    assert glossary_faults({"pt-BR": words}) == [f"pt-BR: no {key} in [fixed]"]
+
+
+def test_a_repeated_heading_takes_a_number():
+    # A link back by the place of a heading reads the anchors in order, a repeat by its number, as GitHub writes it.
+    assert anchors("## A\n\n## B\n\n## A\n") == ["a", "b", "a-1"]
