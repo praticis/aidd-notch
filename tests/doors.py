@@ -10,10 +10,13 @@ ROOT = Path(__file__).resolve().parents[1]
 OWN = "https://github.com/praticis/aidd-notch/"
 # A fenced code block at a line's start, taken out before a page's links and anchors are read; another form stays in.
 FENCE = re.compile(r"^(`{3,}|~{3,})([\w-]*)[^\n]*\n(.*?)^\1[ \t]*$", re.S | re.M)
-# An address an HTML attribute gives, in each form HTML allows: in double quotes, single quotes or none, with spaces
-# around `=`, in any case. After `?` or `&`, an `href=` is a query string's, part of an address.
-ADDRESS = re.compile(r"""(?i)(?<![?&])\b(?:href|src|srcset)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'=<>`]+))""")
-ATTRIBUTE = re.compile(r"(?i)(?<![?&])\b(href|src|srcset)\s*=")
+# An attribute of an HTML tag as a browser reads it: a name, and maybe `=` and a value in double quotes, single quotes
+# or none; and a tag, whose name CommonMark allows, up to the `>` outside a quoted value. A Markdown link's address, an
+# autolink and prose are in no tag, though they may hold `src=`; a quoted value is no attribute, though it may too.
+ATTRIBUTE = re.compile(r"""(=?[^\s/<>=]++)(?:\s*+(=)\s*+("[^"]*+"|'[^']*+'|[^\s<>]*+))?+""")
+TAG = re.compile(rf"<[a-z][a-z0-9-]*+(?=[\s/>])((?:[\s/]++|{ATTRIBUTE.pattern})*+)>", re.I)
+# An address in a form CommonMark draws: in double quotes, single quotes or none; another is not read.
+VALUE = re.compile(r""""([^"]*)"|'([^']*)'|([^\s"'=<>`]+)""")
 
 
 def read(name):
@@ -60,17 +63,29 @@ def targets(text):
     leads nowhere."""
     body = prose(text)
     return (re.findall(r"\]\(([^)\s]+)", body) + re.findall(r"^ {0,3}\[(?!\^)[^\]\n]+\]:[ \t]*<?([^\s>]+)", body, re.M)
-            + addresses(body) + re.findall(rf"(?<![(\"]){re.escape(OWN)}[^\s)\"'>]+", ADDRESS.sub(" ", body)))
+            + addresses(body) + re.findall(rf"(?<![(\"]){re.escape(OWN)}[^\s)\"'>]+", TAG.sub(" ", body)))
+
+
+def attributes(body):
+    """Each `href`, `src` or `srcset` with `=` in a tag of a text's prose, in order, with its address, or None when it
+    is in a form not read."""
+    found = []
+    for tag in TAG.finditer(body):
+        for name, sign, written in ATTRIBUTE.findall(tag[1]):
+            if sign and name.lower() in ("href", "src", "srcset"):
+                value = VALUE.fullmatch(written)
+                found.append((name, value and "".join(value.groups(""))))
+    return found
 
 
 def addresses(body):
     """The addresses the HTML of a text's prose gives, in order."""
-    return ["".join(value) for value in ADDRESS.findall(body)]
+    return [address for _, address in attributes(body) if address is not None]
 
 
 def unread(body):
     """The attributes of the HTML of a text's prose whose address is in a form not read, such as `href=` with none."""
-    return ATTRIBUTE.findall(ADDRESS.sub(" ", body))
+    return [name for name, address in attributes(body) if address is None]
 
 
 def mine(target):

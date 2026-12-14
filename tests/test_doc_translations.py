@@ -275,13 +275,17 @@ def test_a_glossary_that_lacks_a_fixed_word_is_found(key):
     # A query string's `href=` is part of an address, not an attribute.
     ("[a](https://example.com/?href=x.md&src=y.md)\n", ["https://example.com/?href=x.md&src=y.md"]),
     # A link of this repository in an attribute is read once, not again as a bare link.
-    (f"<a href='{OWNED}state.md'>x</a>\n", [f"{OWNED}state.md"])])
+    (f"<a href='{OWNED}state.md'>x</a>\n", [f"{OWNED}state.md"]),
+    # Only a tag holds attributes: a Markdown link's address may hold `src=`, and a browser reads an attribute right
+    # after a quoted value.
+    ("[a](https://example.com/#src=y).\n", ["https://example.com/#src=y"]),
+    ('<p><a title="x"href="y.md">y</a></p>\n', ["y.md"])])
 def test_an_html_address_is_read_in_each_form_html_allows(text, found):
     assert targets(text) == found
     assert [line for line in broken(PAIR[1], text=text) if "form not read" in line] == []
 
 
-@pytest.mark.parametrize("written", ["<a href=>a</a>", "<a href= >a</a>", "<a href=`a.md`>a</a>", "<img SRC=>"])
+@pytest.mark.parametrize("written", ["<a href=>a</a>", "<a href= >a</a>", "<a href=`a.md`>a</a>", "<img SRC=>", "<a href=a=b>a</a>"])
 def test_an_html_address_in_a_form_not_read_is_found(written):
     name = written.split()[1].split("=")[0]
     assert broken(PAIR[1], text=f"{written}\n") == [f'{PAIR[1]}: {name}= in a form not read: write it '
@@ -294,6 +298,11 @@ def test_a_srcset_of_two_candidates_leads_nowhere():
     srcset = f"{logo}light.svg 1x, {logo}dark.svg 2x"
     assert broken(PAIR[1], text=f'<img srcset="{srcset}" alt="x">\n') == [f"{PAIR[1]}: {srcset}: no such file"]
     assert broken(PAIR[1], text=f'<img srcset="{logo}light.svg" alt="x">\n') == []
+
+
+def test_an_apostrophe_in_a_links_address_hides_no_attribute():
+    text = "[x](https://x.example/#src='../../pyproject.toml#)\n<img src='nope.svg' alt='x'>\n"
+    assert broken(PAIR[1], text=text) == [f"{PAIR[1]}: nope.svg: no such file"]
 
 
 def test_a_spaced_html_address_that_leads_nowhere_is_found():
