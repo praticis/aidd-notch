@@ -302,7 +302,7 @@ def test_a_glossary_that_lacks_a_fixed_word_is_found(key):
     (f"<{OWNED}state.md>\n", [f"{OWNED}state.md"])])
 def test_an_html_address_is_read_in_each_form_html_allows(text, found):
     assert targets(text) == found
-    assert [line for line in broken(PAIR[1], text=text) if "form not read" in line] == []
+    assert [line for line in broken(PAIR[1], text=text) if "not read" in line] == []
 
 
 @pytest.mark.parametrize("written", ["<a href=>a</a>", "<a href= >a</a>", "<a href=`a.md`>a</a>", "<img SRC=>", "<a href=a=b>a</a>"])
@@ -310,6 +310,16 @@ def test_an_html_address_in_a_form_not_read_is_found(written):
     name = written.split()[1].split("=")[0]
     assert broken(PAIR[1], text=f"{written}\n") == [f'{PAIR[1]}: {name}= in a form not read: write it '
                                                      f'{name.lower()}="…"']
+
+
+# A browser reads a tag of an HTML block with a `<` or a lone `=` where an attribute goes, with no `>`, or after a quote
+# left open, and follows its links. A sentence's `<b ` is refused too: `&lt;b ` reads the same.
+@pytest.mark.parametrize("written, start", [
+    ('<a href="nope.md" x=a<b>x</a>', "<a"), ('<a href="nope.md"\n', "<a"), ('<a = href="nope.md">x</a>', "<a"),
+    ('<!-- <i title=" --><a href="nope.md">x</a>', "<a"), ("When a <b c, it holds.", "<b")])
+def test_a_tag_not_read_is_found(written, start):
+    assert broken(PAIR[1], text=f"<div>\n{written}\n</div>\n") == [
+        f'{PAIR[1]}: {start}: a tag not read: write its attributes name="…" and end it with >']
 
 
 def test_a_srcset_of_two_candidates_leads_nowhere():

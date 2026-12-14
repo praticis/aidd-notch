@@ -15,6 +15,9 @@ FENCE = re.compile(r"^(`{3,}|~{3,})([\w-]*)[^\n]*\n(.*?)^\1[ \t]*$", re.S | re.M
 # autolink and prose are in no tag, though they may hold `src=`; a quoted value is no attribute, though it may too.
 ATTRIBUTE = re.compile(r"""(=?[^\s/<>=]++)(?:\s*+(=)\s*+("[^"]*+"|'[^']*+'|[^\s<>]*+))?+""")
 TAG = re.compile(rf"<[a-z][a-z0-9-]*+(?=[\s/>])((?:[\s/]++|{ATTRIBUTE.pattern})*+)>", re.I)
+# The start of a tag with more than its name. A browser may read one where TAG reads none: with a `<` or a lone `=`
+# where an attribute goes, with no `>`, or after a quote left open; its links would be checked nowhere.
+START = re.compile(r"<[a-z][a-z0-9-]*+(?=[\s/])", re.I)
 # An address in a form CommonMark draws: in double quotes, single quotes or none; another is not read.
 VALUE = re.compile(r""""([^"]*)"|'([^']*)'|([^\s"'=<>`]+)""")
 
@@ -84,8 +87,12 @@ def addresses(body):
 
 
 def unread(body):
-    """The attributes of the HTML of a text's prose whose address is in a form not read, such as `href=` with none."""
-    return [name for name, address in attributes(body) if address is None]
+    """What of the HTML of a text's prose is in a form not read: an address, such as `href=` with none, and a tag."""
+    tags = {tag.start() for tag in TAG.finditer(body)}
+    return ([f'{name}= in a form not read: write it {name.lower()}="…"' for name, address in attributes(body)
+             if address is None]
+            + [f'{start[0]}: a tag not read: write its attributes name="…" and end it with >'
+               for start in START.finditer(body) if start.start() not in tags])
 
 
 def mine(target):
@@ -105,10 +112,9 @@ def resolve(name, target):
 
 def broken(name, relative=True, text=None):
     """What the links of a file, or of a text read as that file, point at and do not find: a file, or a heading in a
-    page; and an HTML address in a form not read, which would be checked nowhere."""
+    page; and an HTML address or tag in a form not read, which would be checked nowhere."""
     text = read(name) if text is None else text
-    lost = [f'{name}: {attribute}= in a form not read: write it {attribute.lower()}="…"'
-            for attribute in unread(prose(text))]
+    lost = [f"{name}: {fault}" for fault in unread(prose(text))]
     for target in sorted(set(targets(text))):
         if not relative and not target.startswith(OWN):
             lost.append(f"{name}: {target}: not a link of this repository by its full address")
