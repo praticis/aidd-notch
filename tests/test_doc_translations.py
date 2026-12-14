@@ -315,8 +315,9 @@ def test_an_html_address_in_a_form_not_read_is_found(written):
 # A browser reads a tag of an HTML block with a `<` or a lone `=` where an attribute goes, with no `>`, or after a quote
 # left open, and follows its links. A sentence's `<b ` is refused too: `&lt;b ` reads the same.
 @pytest.mark.parametrize("written, start", [
-    ('<a href="nope.md" x=a<b>x</a>', "<a"), ('<a href="nope.md"\n', "<a"), ('<a = href="nope.md">x</a>', "<a"),
-    ('<!-- <i title=" --><a href="nope.md">x</a>', "<a"), ("When a <b c, it holds.", "<b")])
+    ('<a href="nope.md" x=a<b>x</a>', "<a"), ('<a href="nope.md"\n', "<a"), ('<A HREF="nope.md"\n', "<A"),
+    ('<a = href="nope.md">x</a>', "<a"), ('<!-- <i title=" --><a href="nope.md">x</a>', "<a"),
+    ("When a <b c, it holds.", "<b")])
 def test_a_tag_not_read_is_found(written, start):
     assert broken(PAIR[1], text=f"<div>\n{written}\n</div>\n") == [
         f'{PAIR[1]}: {start}: a tag not read: write its attributes name="…" and end it with >']
