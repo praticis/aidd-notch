@@ -344,8 +344,9 @@ def test_a_spaced_html_address_that_leads_nowhere_is_found():
 # address.
 @pytest.mark.parametrize("odd", [chr(0xA0), chr(0xB), chr(0x2003), chr(0x3000)])
 @pytest.mark.parametrize("written, lost", [
-    ('<a{}href="nope.md">x</a>', ""), ('<a title="x"{}href="nope.md">x</a>', ""), ('<a href{}="nope.md">x</a>', ""),
-    ("<a href=state.md{}x>x</a>", "no such file"), ('<a href={}"state.md">x</a>', 'write it href="…"')])
+    ('<a{}href="nope.md">x</a>', ""), ('<a{} href="nope.md">x</a>', ""), ('<a title="x"{}href="nope.md">x</a>', ""),
+    ('<a href{}="nope.md">x</a>', ""), ("<a href=state.md{}x>x</a>", "no such file"),
+    ('<a href={}"state.md">x</a>', 'write it href="…"')])
 def test_a_space_html_does_not_count_parts_no_tag(odd, written, lost):
     faults = broken(PAIR[1], text=f"<div>\n{written.format(odd)}\n</div>\n")
     assert [line.rpartition(": ")[2] for line in faults] == ([lost] if lost else [])
