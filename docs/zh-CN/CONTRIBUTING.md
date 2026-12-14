@@ -1,4 +1,4 @@
-<!-- translation of CONTRIBUTING.md, git blob b334202d1ce75b72750efa3079c7dbc5272ccea5 -->
+<!-- translation of CONTRIBUTING.md, git blob fc464fb11b25c6bc0153949e94171dd8d2467b7e -->
 
 # 为 aidd-notch 做贡献
 
@@ -10,7 +10,7 @@
 
 - **缺陷**：提交一个 issue，写明你运行的命令、它打印了什么（`check --json` 以数据形式给出问题）以及你预期的结果。把某个示例项目的副本精简到只剩这个案例，帮助最大。
 - **格式无法满足的需求**：提交一个 issue，按原则的要求把它作为一项能力提出，并附上示例项目中的一个案例，见[原则](../../AGENTS.md#principles)（英文）。
-- **误导人的句子**（在 README、`docs/` 或某个页面中）：提交一个修正它的拉取请求。对 README、`docs/` 或本指南的改动要带上它们的翻译，即 `README.<lang>.md` 和 `docs/<lang>/` 中的翻译，或者请作者来补上。
+- **误导人的句子**（在 README、`docs/` 或某个页面中）：提交一个修正它的拉取请求。改动有翻译的页面（README、`docs/` 中的页面、本指南或安全策略）时，要一并带上它的翻译，即 `README.<lang>.md` 和 `docs/<lang>/` 中的翻译，或者请作者来补上。
 
 ## 改动之前
 

@@ -1,4 +1,4 @@
-<!-- translation of CONTRIBUTING.md, git blob b334202d1ce75b72750efa3079c7dbc5272ccea5 -->
+<!-- translation of CONTRIBUTING.md, git blob fc464fb11b25c6bc0153949e94171dd8d2467b7e -->
 
 # Contribuir a aidd-notch
 
@@ -14,8 +14,8 @@ solo por dónde empezar.
 - **Una necesidad que el formato no cubre:** abre un issue que la nombre como capacidad, con un caso en un proyecto de
   ejemplo, como piden los [principios](../../AGENTS.md#principles) (en inglés).
 - **Una frase que induce a error,** en el README, en `docs/` o en una página: un pull request que la corrija. Un cambio
-  en el README, en `docs/` o en esta guía incluye sus traducciones, `README.<lang>.md` y las de `docs/<lang>/`, o pide
-  al autor que se encargue de ellas.
+  en una página que tiene traducciones (el README, una página de `docs/`, esta guía o la política de seguridad) incluye
+  sus traducciones, `README.<lang>.md` y las de `docs/<lang>/`, o pide al autor que se encargue de ellas.
 
 ## Antes de un cambio
 

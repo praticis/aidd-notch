@@ -1,4 +1,4 @@
-<!-- translation of CONTRIBUTING.md, git blob b334202d1ce75b72750efa3079c7dbc5272ccea5 -->
+<!-- translation of CONTRIBUTING.md, git blob fc464fb11b25c6bc0153949e94171dd8d2467b7e -->
 
 # Como contribuir com o aidd-notch
 
@@ -14,9 +14,9 @@ página só diz por onde começar.
   mostra o caso.
 - **Uma necessidade que o formato não atende:** abra uma issue que a apresente como uma capacidade, com um caso em um
   projeto de exemplo, como pedem os [princípios](../../AGENTS.md#principles) (em inglês).
-- **Uma frase enganosa,** no README, em `docs/` ou em uma página: um pull request que a corrija. Uma mudança no README,
-  em `docs/` ou neste guia traz junto as traduções correspondentes, os `README.<lang>.md` e as de `docs/<lang>/`, ou
-  pede ao autor do projeto que as traga.
+- **Uma frase enganosa,** no README, em `docs/` ou em uma página: um pull request que a corrija. Uma mudança em uma
+  página que tem traduções (o README, uma página de `docs/`, este guia ou a política de segurança) traz junto as
+  traduções correspondentes, os `README.<lang>.md` e as de `docs/<lang>/`, ou pede ao autor do projeto que as traga.
 
 ## Antes de uma mudança
 
