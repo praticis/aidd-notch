@@ -1,0 +1,59 @@
+item = "P12"
+item_mark = "f2384bc6"
+executes = "one agent after the author approves the plan"
+repos = ["aidd-notch"]
+ordered = true
+do_not = [
+  "Do not change `src/`, `examples/`, `tools/`, `.github/`, `pyproject.toml` or `notch`, or an English page but the README's bar and its words on translations.",
+  "Do not translate a code block, a code span, a file's name, `AGENTS.md`, the bar or what the tool prints, or link the English when a translation exists.",
+  "Do not let the writer of a translation review it, or name in a translation who or what wrote or reviewed it, or when.",
+  "Do not mark a translation with the blob of an English it was not reviewed against.",
+  "Do not weaken an existing test or check: only the README's translations, which the English's code blocks hold, skip the `console` check.",
+]
+stop_if = [
+  "A translation cannot say its English with its code, block skeleton, centered blocks and links.",
+  "The pinned renderer draws a stray `**`, `](`, `]（`, `*` or `_` in a translation, or a break between two wide characters, that no wording mends.",
+  "A language reviewer finds the English itself misleading, or a finding of theirs is left with no disposition.",
+  "An English page must change beyond the README's bar and what `AGENTS.md`, its Layout too, and the contributing guide say of translations.",
+  "`test_front_door.py` must change beyond `DOCS`, `DOORS`, its helpers and link cases, the `console` exemption, the index's heading and the `.gitattributes` test.",
+]
+
+[[step]]
+do = "Hold each translation of the README to the English in tests written first, as a door, with the READMEs kept in LF by `.gitattributes`."
+proof = ["tests/test_translations.py", "tests/test_front_door.py"]
+proof_has = ["git fetch --unshallow", "east_asian_width", "raw HTML omitted", "/README*.md text eol=lf"]
+
+[[step]]
+do = "Offer the README in Brazilian Portuguese, Spanish and simplified Chinese under a bar of the four languages, each reviewed by an AI agent expert in its language."
+proof = ["README.md", "README.pt-BR.md", "README.es.md", "README.zh-CN.md", ".gitattributes"]
+proof_has = ["README.pt-BR.md", "简体中文", "translation of README.md, git blob", "/README*.md text eol=lf"]
+
+[[step]]
+do = "Say in `AGENTS.md` and the contributing guide that the README's translations are the exception to English and follow it, and name them in the Layout."
+proof = ["AGENTS.md", "CONTRIBUTING.md"]
+proof_has = ["README.<lang>.md", "test_translations", "kept in LF", "carries its translations"]
+
+[[step]]
+do = "Hold each translation of `docs/` and the guides to its English in tests written first, with the helpers in modules and the pages kept in LF."
+proof = ["tests/test_doc_translations.py", "tests/doors.py", "tests/translations.py", ".gitattributes"]
+proof_has = ["test_a_translation_links_the_same_page_or_its_translation", "/docs/**/*.md text eol=lf"]
+
+[[step]]
+do = "Say in `AGENTS.md`, its Layout too, and the contributing guide that the documentation's translations are the exception to English and how a change carries them."
+proof = ["AGENTS.md", "CONTRIBUTING.md"]
+proof_has = ["docs/<lang>/", "test_doc_translations"]
+
+[[step]]
+do = "Offer `docs/` and the guides in Brazilian Portuguese with its glossary, its README's links pointing to them, each reviewed by an AI agent expert in it."
+proof = ["docs/pt-BR/check.md", "docs/pt-BR/commands.md", "docs/pt-BR/example.md", "docs/pt-BR/notch-toml.md", "docs/pt-BR/pages-folder.md", "docs/pt-BR/pieces.md", "docs/pt-BR/state.md", "docs/pt-BR/values.md", "docs/pt-BR/CONTRIBUTING.md", "docs/pt-BR/SECURITY.md", "docs/pt-BR/glossary.toml", "README.pt-BR.md"]
+proof_has = ["translation of docs/check.md, git blob", "Esta página é uma tradução do", "only_in_english", "tradução do [original em inglês](README.md)"]
+
+[[step]]
+do = "Offer `docs/` and the guides in Spanish with its glossary, its README's links pointing to them, each reviewed by an AI agent expert in it."
+proof = ["docs/es/check.md", "docs/es/commands.md", "docs/es/example.md", "docs/es/notch-toml.md", "docs/es/pages-folder.md", "docs/es/pieces.md", "docs/es/state.md", "docs/es/values.md", "docs/es/CONTRIBUTING.md", "docs/es/SECURITY.md", "docs/es/glossary.toml", "README.es.md"]
+proof_has = ["translation of docs/check.md, git blob", "Esta página es una traducción del", "only_in_english", "traducción del [original en inglés](README.md)"]
+
+[[step]]
+do = "Offer `docs/` and the guides in simplified Chinese with its glossary, its README's links pointing to them, each reviewed by an AI agent expert in it."
+proof = ["docs/zh-CN/check.md", "docs/zh-CN/commands.md", "docs/zh-CN/example.md", "docs/zh-CN/notch-toml.md", "docs/zh-CN/pages-folder.md", "docs/zh-CN/pieces.md", "docs/zh-CN/state.md", "docs/zh-CN/values.md", "docs/zh-CN/CONTRIBUTING.md", "docs/zh-CN/SECURITY.md", "docs/zh-CN/glossary.toml", "README.zh-CN.md"]
+proof_has = ["translation of docs/check.md, git blob", "本页译自", "only_in_english", "本页译自[英文原文](README.md)"]

@@ -7,6 +7,13 @@
   <a href="https://github.com/praticis/aidd-notch/actions/workflows/ci.yml"><img src="https://github.com/praticis/aidd-notch/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI status of the main branch"></a>
 </p>
 
+<p align="center">
+  <a href="README.md">English</a> ·
+  <a href="README.pt-BR.md">Português (Brasil)</a> ·
+  <a href="README.es.md">Español</a> ·
+  <a href="README.zh-CN.md">简体中文</a>
+</p>
+
 **aidd-notch keeps a project's plan as data.** The items of a roadmap, the execution card of each item and the state of
 the work live in TOML files; the Markdown pages a person reads are generated from them; and one command says where the
 work stands.

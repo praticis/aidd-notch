@@ -1,0 +1,230 @@
+# The words of the Spanish translation: what is fixed, the register, and each term of the English.
+
+[fixed]
+language = "Español"
+contents = "Contenido"
+back = "← Contenido"
+only_in_english = "(en inglés)"
+note = "Esta página es una traducción del [original en inglés]({english}); donde los dos difieran, vale el inglés."
+
+[style]
+register = "Neutral Spanish, with no regionalism, as in README.es.md: the reader is addressed as tú in an instruction (\"bórralo\", \"crea y activa\"), and a rule is said in the impersonal (\"se rechaza\", \"se comprueba\"). Plain words over calques; the repository's words (issue, pull request, commit, merge, tests, CI) stay in English, as Spanish-speaking developers say them."
+punctuation = "Spanish punctuation: ¿ and ¡ open what ? and ! close. A bold lead-in ends with its punctuation inside the bold, as in the English (\"**El estado:**\", \"**Una frase que induce a error,**\"). A sentence is rearranged so that a link to a page only in English ends it, with \"(en inglés)\" right after the link."
+words = "Forma serves both shape (un hallazgo de forma) and form (la única forma que escribe la herramienta). Best effort is sin garantía for what the tool does, and en la medida de lo posible when the effort is people's (a maintainer's answer). Settle is asentar (asienta una corrección); refuse is rechazar with an object or in the passive (se rechaza), and negarse with no object (un comando se niega)."
+
+[[term]]
+en = "card"
+use = "ficha"
+avoid = ["tarjeta"]
+why = "The word of the Spanish example's folders and labels (fichas, ficha de ejecución); a tarjeta is a physical card."
+
+[[term]]
+en = "step"
+use = "paso"
+avoid = ["etapa"]
+why = "A card's numbered instruction, as the example's labels say it (Pasos, próximo paso); an etapa is a phase."
+
+[[term]]
+en = "tick"
+use = "marcar"
+avoid = ["tildar"]
+why = "The verb of the example (marca un paso) and of README.es.md; the noun is una marca, and a ticked step is un paso marcado. Tildar is regional."
+
+[[term]]
+en = "mark"
+use = "huella"
+avoid = ["sello"]
+why = "The 8 hex digits that fingerprint a text; marca is taken by tick, so a mark is a huella, as a hash is a huella digital."
+
+[[term]]
+en = "finding"
+use = "hallazgo"
+why = "What check finds, as README.es.md says it; neither an error nor a warning."
+
+[[term]]
+en = "write"
+use = "escritura"
+why = "As a noun, one run of a command that writes (Toda escritura toma un bloqueo); as a verb, escribir."
+
+[[term]]
+en = "proof"
+use = "prueba"
+avoid = ["evidencia"]
+why = "The example's label (Prueba); evidencia is a calque of evidence."
+
+[[term]]
+en = "closing"
+use = "cierre"
+avoid = ["clausura"]
+why = "The example's label (Cierre); a closing closes an item, cerrar."
+
+[[term]]
+en = "sketch"
+use = "boceto"
+avoid = ["borrador"]
+why = "The example's label (Boceto): an item that has no end yet; a borrador is a draft of a text."
+
+[[term]]
+en = "best effort"
+use = "sin garantía"
+avoid = ["mejor esfuerzo"]
+why = "What is tried and not promised: va sin garantía, queda sin garantía. Mejor esfuerzo is a calque."
+
+[[term]]
+en = "renderer"
+use = "renderizador"
+why = "The program that turns Markdown into HTML (cmark-gfm), as Spanish-speaking developers name it."
+
+[[term]]
+en = "drawn"
+use = "dibujar"
+avoid = ["pintar"]
+why = "What the renderer and a page do with a text (la página dibuja el inglés, se dibuja como código); renderizar is kept for no verb."
+
+[[term]]
+en = "release"
+use = "versión publicada"
+avoid = ["lanzamiento"]
+why = "As README.es.md says it (Todavía no hay ninguna versión publicada); lanzamiento is marketing."
+
+[[term]]
+en = "kind"
+use = "tipo"
+why = "As README.es.md says it (cada tipo de hallazgo), and for a value's type (un valor de otro tipo)."
+
+[[term]]
+en = "generator"
+use = "generador"
+why = "What writes the pages from the data; a label is texto del generador."
+
+[[term]]
+en = "state file"
+use = "archivo de estado"
+avoid = ["fichero"]
+why = "Archivo is the neutral word for a file; fichero is the word of Spain, and in this text it would also clash with ficha."
+
+[[term]]
+en = "record"
+use = "registro"
+why = "A tick's line or a closing's lines in a state file, as README.es.md says it (borrar un registro a mano)."
+
+[[term]]
+en = "label"
+use = "etiqueta"
+avoid = ["rótulo"]
+why = "As README.es.md says it (sus etiquetas); a language tag is a código de idioma, so that etiqueta means only a label."
+
+[[term]]
+en = "up to date"
+use = "al día"
+avoid = ["actualizada"]
+why = "A card al día con su ítem; one that is not is desfasada. Actualizada reads as just changed."
+
+[[term]]
+en = "regular file"
+use = "archivo regular"
+why = "The term of file systems: not a folder, a FIFO or a link."
+
+[[term]]
+en = "what stands in a write's way"
+use = "lo que impide una escritura"
+why = "As README.es.md says it in its index; when something stands in a command's way, algo impide su escritura."
+
+[[term]]
+en = "the pages' folder"
+use = "la carpeta de las páginas"
+avoid = ["directorio"]
+why = "As README.es.md says it; carpeta is the word of the whole translation for a folder."
+
+[[term]]
+en = "dormant"
+use = "latente"
+avoid = ["dormido"]
+why = "A delimiter that does nothing in its value and wakes next to another; dormido is literal."
+
+[[term]]
+en = "in its place"
+use = "en su sitio"
+avoid = ["en su lugar"]
+why = "Where the finding or the value belongs; en su lugar also means instead, and would mislead."
+
+[[term]]
+en = "status"
+use = "situación"
+why = "The project's standing (Situación: fase temprana); estado is taken by state. The command keeps its name, status."
+
+[[term]]
+en = "example project"
+use = "proyecto de ejemplo"
+why = "As README.es.md says it; the examples are made up, inventados."
+
+[[term]]
+en = "capability"
+use = "capacidad"
+avoid = ["funcionalidad"]
+why = "A need named neutrally, as the principles ask; funcionalidad is a calque of functionality."
+
+[[term]]
+en = "defect"
+use = "defecto"
+why = "What the tool does wrong; the issue form's word, plainer than error, which a command prints."
+
+[[term]]
+en = "the author"
+use = "el autor"
+why = "The example's label (el autor): the person who owns the project and merges."
+
+[[term]]
+en = "item"
+use = "ítem"
+avoid = ["elemento"]
+why = "The example's label (Ítem) and README.es.md's word for an entry of a roadmap, with its accent."
+
+[[term]]
+en = "family"
+use = "familia"
+why = "A roadmap's group of items, a file of its own; the example's label (Las familias)."
+
+[[term]]
+en = "map"
+use = "mapa"
+why = "The roadmap's map.toml, which names its families; el mapa, as the file is called."
+
+[[term]]
+en = "slot"
+use = "hueco"
+avoid = ["ranura"]
+why = "A place in a label that the tool fills ({done}); a hueco is left to fill, a ranura is a slot of hardware."
+
+[[term]]
+en = "stale"
+use = "desfasada"
+avoid = ["obsoleta"]
+why = "A card no longer up to date with its item; obsoleta reads as retired."
+
+[[term]]
+en = "lock"
+use = "bloqueo"
+avoid = ["candado"]
+why = "The file a write holds so that another waits; the word of file systems."
+
+[[term]]
+en = "given"
+use = "dado"
+why = "A commit given to close with --commit: un commit dado."
+
+[[term]]
+en = "exit code"
+use = "código de salida"
+why = "As README.es.md says it; a command sale con 0, 1, 2 or 3."
+
+[[term]]
+en = "script"
+use = "sistema de escritura"
+avoid = ["alfabeto"]
+why = "A writing system, as in letters of any script; escritura alone is taken by write, and an alfabeto is only one kind."
+
+[[term]]
+en = "in any case"
+use = "en mayúsculas o minúsculas"
+why = "Of letters, whatever their case (also cambiando solo mayúsculas y minúsculas, for renamed only in case, and con mayúsculas, for uppercase); caso would be a calque."

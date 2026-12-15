@@ -9,6 +9,8 @@ The rules for people and agents alike are in [`AGENTS.md`](AGENTS.md). This page
 - **A need the format does not meet:** open an issue that names it as a capability, as the
   [principles](AGENTS.md#principles) ask, with a case in an example project.
 - **A sentence that misleads,** in the README, in `docs/` or in a page: a pull request that mends it.
+  A change to a page that has translations (the README, a page of `docs/`, this guide or the security policy)
+  carries its translations, `README.<lang>.md` and those in `docs/<lang>/`, or asks the author to carry them.
 
 ## Before a change
 

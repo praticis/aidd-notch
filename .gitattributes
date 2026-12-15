@@ -1,1 +1,5 @@
 /pages/** linguist-generated=true
+/README*.md text eol=lf
+/docs/**/*.md text eol=lf
+/CONTRIBUTING.md text eol=lf
+/SECURITY.md text eol=lf

@@ -1,0 +1,211 @@
+# The words of the Brazilian Portuguese translation: what is fixed, the register, and each term of the English.
+
+[fixed]
+language = "Português (Brasil)"
+contents = "Conteúdo"
+back = "← Conteúdo"
+only_in_english = "(em inglês)"
+note = "Esta página é uma tradução do [original em inglês]({english}); onde os dois divergirem, vale o inglês."
+
+[style]
+register = "você, quando o texto se dirige ao leitor; frases impessoais no resto; sem o possessivo \"seu\" quando ele puder ser lido como \"de você\"; sem calques: \"drawn\" é \"renderizada\", ou \"passa pelo renderizador\""
+punctuation = "o negrito de um rótulo termina com os dois-pontos dentro, como no inglês; \"em um\" e \"em uma\", não \"num\" e \"numa\"; a marca (em inglês) fecha a frase ou o item, nunca no meio; \"o comando sai com o código N\" na 1.ª vez de cada página; \"commit informado\" para \"given commit\""
+
+[[term]]
+en = "card"
+use = "ficha"
+avoid = ["cartão"]
+why = "a ficha de execução de um item"
+
+[[term]]
+en = "step"
+use = "passo"
+why = "um passo da ficha"
+
+[[term]]
+en = "tick"
+use = "marcação; marcar"
+avoid = ["tique"]
+why = "a linha que `step` escreve; não confundir com a marca"
+
+[[term]]
+en = "mark"
+use = "marca"
+why = "o hash de 8 dígitos de um item ou de um passo"
+
+[[term]]
+en = "finding"
+use = "achado"
+avoid = ["descoberta", "constatação"]
+why = "o que `check` encontra"
+
+[[term]]
+en = "write"
+use = "escrita"
+why = "o que `render`, `step` e `close` fazem nos arquivos"
+
+[[term]]
+en = "proof"
+use = "prova"
+why = "o arquivo que um passo deixa"
+
+[[term]]
+en = "closing"
+use = "fechamento; fechar"
+why = "o registro de `close`"
+
+[[term]]
+en = "sketch"
+use = "esboço"
+why = "um item sem `done_when`"
+
+[[term]]
+en = "best effort"
+use = "melhor esforço"
+why = "um dos três tipos do que é prometido"
+
+[[term]]
+en = "renderer"
+use = "renderizador"
+why = "o cmark-gfm que o GitHub usa"
+
+[[term]]
+en = "drawn"
+use = "renderizada, ou \"passa pelo renderizador\""
+avoid = ["desenhada"]
+why = "o que o renderizador faz com uma página"
+
+[[term]]
+en = "release"
+use = "versão publicada"
+why = "uma versão no índice de pacotes"
+
+[[term]]
+en = "kind"
+use = "tipo"
+why = "o tipo de um achado"
+
+[[term]]
+en = "generator"
+use = "gerador"
+why = "o que escreve as páginas"
+
+[[term]]
+en = "state file"
+use = "arquivo de estado"
+why = "`state/<ID>.toml`"
+
+[[term]]
+en = "record"
+use = "registro"
+why = "uma linha de um arquivo de estado"
+
+[[term]]
+en = "label"
+use = "rótulo"
+why = "uma palavra das páginas, de `[labels]`"
+
+[[term]]
+en = "up to date"
+use = "em dia"
+why = "a ficha em dia com o item"
+
+[[term]]
+en = "regular file"
+use = "arquivo comum"
+why = "nem pasta, nem FIFO, nem link"
+
+[[term]]
+en = "what stands in a write's way"
+use = "o que impede uma escrita"
+why = "o título de uma parte da referência"
+
+[[term]]
+en = "the pages' folder"
+use = "a pasta das páginas"
+why = "`pages/` ou o caminho do `notch.toml`"
+
+[[term]]
+en = "dormant"
+use = "inerte"
+why = "um delimitador que não age onde está"
+
+[[term]]
+en = "in its place"
+use = "no seu lugar; no lugar onde está, quando \"seu\" puder ser lido como \"de você\""
+why = "um valor no seu lugar; um achado no lugar onde está"
+
+[[term]]
+en = "status"
+use = "situação"
+why = "a situação do projeto e o selo do CI"
+
+[[term]]
+en = "example project"
+use = "projeto de exemplo"
+why = "`examples/shelf`"
+
+[[term]]
+en = "capability"
+use = "capacidade"
+why = "o formulário de issue de uma necessidade"
+
+[[term]]
+en = "defect"
+use = "defeito"
+why = "o formulário de issue de um erro"
+
+[[term]]
+en = "the author"
+use = "o autor do projeto, quando \"o autor\" puder ser lido como o autor do pull request"
+why = "quem mantém o projeto e o seu ruleset"
+
+[[term]]
+en = "item"
+use = "item"
+why = "um item do roadmap"
+
+[[term]]
+en = "family"
+use = "família"
+why = "um arquivo de `roadmap/`, que agrupa itens"
+
+[[term]]
+en = "map"
+use = "mapa"
+why = "o `map.toml` da pasta do roadmap"
+
+[[term]]
+en = "slot"
+use = "lacuna"
+why = "o `{done}` de um rótulo, preenchido com uma contagem, uma data ou ids"
+
+[[term]]
+en = "stale"
+use = "defasada"
+why = "uma ficha que não está mais em dia com o item"
+
+[[term]]
+en = "lock"
+use = "trava"
+why = "o `.aidd-notch.lock` que toda escrita segura"
+
+[[term]]
+en = "given"
+use = "informado"
+why = "um commit informado ao `close` em `--commit`"
+
+[[term]]
+en = "exit code"
+use = "sai com o código N"
+why = "o que um comando devolve: 0, 1, 2 ou 3"
+
+[[term]]
+en = "script"
+use = "sistema de escrita"
+why = "como em \"letras de qualquer sistema de escrita\""
+
+[[term]]
+en = "in any case"
+use = "em maiúsculas ou minúsculas"
+why = "uma tag ou um nome lido sem distinguir a caixa das letras"
