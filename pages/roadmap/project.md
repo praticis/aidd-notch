@@ -81,7 +81,7 @@
   - **Depends on:** P7
   - **Not to do:** write the contract in `docs/`, which is N8's: these pages hold today's text, moved; or change `pyproject.toml`, `ci.yml`, the tool's code or the format
   - **State:** done on 2026-12-11 ([card](../cards/P10.md))
-- [ ] P12 The documentation in Portuguese, Spanish and Chinese
+- [x] P12 The documentation in Portuguese, Spanish and Chinese
   - **Done when:**
     1. each translation names the git blob of the English page it follows, and a test fails when that page changes without it
     2. a test holds each translation to its English's code, block skeleton and centered blocks, and each link to the same page or its translation
@@ -92,4 +92,4 @@
   - **Verified by:** the author (a review by an agent expert in each language is in the pull request, not in the tree)
   - **Depends on:** P10
   - **Not to do:** translate `AGENTS.md`, the forms, the pull request template or the pages, or make the tool speak another language
-  - **State:** in progress, 8 of 8 steps ([card](../cards/P12.md))
+  - **State:** done on 2026-12-15 ([card](../cards/P12.md))
