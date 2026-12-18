@@ -116,9 +116,10 @@ def check(shas, title, names):
 
 
 def whole():
-    """A history read down to the root needs all of it: a shallow clone would stop short and say nothing."""
+    """A history needs all of it, a range's too: a shallow clone would stop short of a commit and say nothing."""
     if git("rev-parse", "--is-shallow-repository").strip() == b"true":
-        raise Unchecked("a shallow clone: the check needs the whole history (a checkout with fetch-depth: 0)")
+        raise Unchecked("a shallow clone: the check needs the whole history (`git fetch --unshallow`, or a checkout "
+                        "with fetch-depth: 0)")
 
 
 def commits(spec):
@@ -129,8 +130,7 @@ def commits(spec):
 
 
 def from_range(spec, title, names):
-    if ".." not in spec:
-        whole()
+    whole()
     shas = commits(spec)
     if not shas:
         print("no commit in the range")

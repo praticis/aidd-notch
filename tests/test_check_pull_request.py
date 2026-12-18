@@ -171,6 +171,17 @@ def test_a_shallow_clone_fails_closed(tmp_path):
     assert code == 2 and "shallow" in out
 
 
+@pytest.mark.parametrize("spec", ["{base}..{head}", "{base}...{head}", "{head}"])
+def test_a_range_on_a_shallow_clone_fails_closed(tmp_path, spec):
+    # Past the edge, a commit that breaks the rule cannot be read: no range may pass without it.
+    shallow = Planted(tmp_path / "shallow")
+    edge = shallow.commit(b"feat: cut here", parents=(shallow.commit(b"Update README.md"),))
+    head = shallow.commit(b"feat: read a range", parents=(edge,))
+    (shallow.root / ".git" / "shallow").write_text(edge + "\n", encoding="utf-8")
+    code, out = check(shallow.root, "--range", spec.format(base=shallow.base, head=head))
+    assert code == 2 and "shallow" in out, out
+
+
 MERGED = "f0e0c320bf15811beaa070a8b5477d320bcf69d1"
 
 
