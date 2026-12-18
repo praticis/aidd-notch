@@ -84,11 +84,36 @@ def test_a_section_of_agents_named_but_not_linked_is_no_link():
 
 
 MACHINE = re.compile(r"/Users/|/home/")
+# In any case, as this roadmap's sweep finds it: a disk that ignores case reaches the folder by `.Local/` too.
+PRIVATE = re.compile(r"\.local\b", re.IGNORECASE)
 
 
 @pytest.mark.parametrize("name", [*DOORS, *FORMS, ".gitattributes"])
 def test_nothing_public_names_the_private_folder_or_a_machine(name):
-    assert not re.search(r"\.local\b", read(name)) and not MACHINE.search(read(name))
+    assert not PRIVATE.search(read(name)) and not MACHINE.search(read(name))
+
+
+def test_the_private_folder_is_found_in_any_case():
+    assert PRIVATE.search("See .Local/notes.md.") and not PRIVATE.search("See locally.")
+
+
+def owners(text):
+    """The owners of the one rule of a `CODEOWNERS`, `*` and its owners; none when it holds no such rule, or another."""
+    rules = [line.strip() for line in text.splitlines() if line.strip() and not line.strip().startswith("#")]
+    one = len(rules) == 1 and re.fullmatch(r"\*((?:\s+@[\w.-]+(?:/[\w.-]+)?)+)", rules[0])
+    return one[1].split() if one else []
+
+
+def test_the_maintainers_are_the_owners_of_codeowners_one_line():
+    # GitHub reads the last rule that matches a file, so a second rule would make someone else a file's owner.
+    assert owners(read(".github/CODEOWNERS"))
+
+
+@pytest.mark.parametrize("text, found", [
+    ("# The maintainers.\n* @a\n", ["@a"]), ("* @a @b\n", ["@a", "@b"]), ("# only a comment\n", []),
+    ("/docs/ @a\n", []), ("* @a\n/docs/ @b\n", []), ("* @a\n* @b\n", []), ("* someone\n", [])])
+def test_codeowners_with_another_rule_or_none_names_no_maintainer(text, found):
+    assert owners(text) == found
 
 
 def test_agents_names_no_machine():
