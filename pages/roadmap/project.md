@@ -104,7 +104,7 @@
   - **Verified by:** the author (only a maintainer can say the split keeps each rule's sense and reach, and see the ruleset require `commits` and each translation's review)
   - **Depends on:** P7
   - **Not to do:** change `src/` or the format, or ask who opened the pull request
-  - **State:** in progress, 1 of 5 steps ([card](../cards/P11.md))
+  - **State:** in progress, 2 of 5 steps ([card](../cards/P11.md))
 - [ ] P13 A pull request from outside that serves an item merges
   - **Sketch:**
     - missing how an item's steps are ticked, and the item closed, when its work came in a pull request from outside that merged as it is

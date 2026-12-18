@@ -4,7 +4,7 @@
 
 - **Done:** P2, P3, P5, P7, P8, P10, P12, N1, N2, N3, N4, N5, N6
 - **In progress:**
-  - [P11](cards/P11.md), 1 of 5 steps; next step: **2.** Write the check of a pull request's commits and title, which reads the roadmap's ids and the event or a range, and runs nothing else.
+  - [P11](cards/P11.md), 2 of 5 steps; next step: **3.** Run the check in a workflow of its own, `commits`, on a full clone, and again when a title is edited; give the job `tests` a full clone too.
 - **Can start:** N7 (without a card)
 - **Waiting:** N8 ← N7; N9 ← N8; A1 ← N9
 - **Sketches:** P9, P13, N11, A2, A3, A4, A5
