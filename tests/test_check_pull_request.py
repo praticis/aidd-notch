@@ -127,6 +127,14 @@ def test_a_range_that_does_not_resolve_fails_closed(planted):
     assert code == 2 and "range" in out
 
 
+def test_a_range_git_would_read_as_an_option_fails_closed(planted, tmp_path):
+    kept = tmp_path / "kept.txt"
+    kept.write_text("kept\n", encoding="utf-8")
+    for spec in ("--branches=nowhere", f"--output={kept}"):
+        code, out = check(planted.root, f"--range={spec}")
+        assert code == 2 and "range" in out and kept.read_text(encoding="utf-8") == "kept\n", out
+
+
 def test_one_rev_is_checked_down_to_the_root(planted):
     sha = planted.commit(b"feat: read a range")
     code, out = check(planted.root, "--range", sha)

@@ -136,6 +136,8 @@ def commits(spec):
 
 
 def from_range(spec, title, names):
+    if spec.startswith("-"):
+        raise Unchecked(f"the range {spec} would reach git as an option: give A..B, or one rev")
     whole()
     shas = commits(spec)
     if not shas:
