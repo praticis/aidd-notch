@@ -188,7 +188,8 @@ How each is held:
 
 A merge's subject is held to the forms git and GitHub write, save a pull from a path with a space, or with no branch
 from a path or a host with no `/`, which are refused. A subject forged in one of those forms, with names or words of its
-choice, passes; no merge's subject is checked for an item's id.
+choice, passes; no merge's subject is checked for an item's id. A merge's body is not checked: a trailer or an item's id
+there passes.
 
 ### A change made inside the project
 

@@ -34,6 +34,7 @@ MERGES = [
     b"Merge tags 'v1' and 'v2'", b"Merge https://example.com/repo", b"Merge branches 'a' and 'c', tag 'lw'",
     b"Merge branch 'a', tag 'v1'; commit '0123abc'", b"Merge pull request #12 from someone/a-branch\n\ndocs: a title",
     b"Merge branch 'main'\n\n# Conflicts:\n#\tAGENTS.md", b"Merge branch 'N7'", b"Merge feat/N7",
+    b"Merge branch 'a'\n\nCo-Authored-By: A helper <helper@example.com>\nSee N7.",
 ]
 # A merge's subject of free words, which git never writes; a path with no `/` is refused, though `git pull sub` writes it.
 FREE = [b"Merge N7", b"Merge WIP", b"Merge branch 'a' and my own words", b"Merge tag 'a b c'", b"Merge N7:",
