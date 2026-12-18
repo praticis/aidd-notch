@@ -93,7 +93,7 @@
   - **Depends on:** P10
   - **Not to do:** translate `AGENTS.md`, the forms, the pull request template or the pages, or make the tool speak another language
   - **State:** done on 2026-12-15 ([card](../cards/P12.md))
-- [ ] P11 A pull request from outside, held by the checks
+- [x] P11 A pull request from outside, held by the checks
   - **Done when:**
     1. CI refuses a pull request whose commit or title lacks the form, names an item or lacks a signature, and says the form
     2. `tools/check_pull_request.py` runs as CI does and on a range, fails closed, and a test plants each refusal and each merge subject it takes
@@ -104,7 +104,7 @@
   - **Verified by:** the author (only a maintainer can say the split keeps each rule's sense and reach, and see the ruleset require `commits` and each translation's review)
   - **Depends on:** P7
   - **Not to do:** change `src/` or the format, or ask who opened the pull request
-  - **State:** in progress, 5 of 5 steps ([card](../cards/P11.md))
+  - **State:** done on 2026-12-18 ([card](../cards/P11.md))
 - [ ] P13 A pull request from outside that serves an item merges
   - **Sketch:**
     - missing how an item's steps are ticked, and the item closed, when its work came in a pull request from outside that merged as it is
