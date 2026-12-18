@@ -29,7 +29,7 @@ def drift(name, text, english, source="README.md"):
     return [] if old == new else [
         f"{name} follows {source} at {old}, and {source} is now {new}: commit {source} (in a shallow clone, run "
         f"`git fetch --unshallow`), see what changed with `git diff {old} {new}`, carry it into {name} and mark it "
-        f"{new}, with a review by an agent expert in its language{unless}, or ask the author to"]
+        f"{new}, with a review by an agent expert in its language{unless}, or ask a maintainer to"]
 
 
 def tags(page, route=lambda target: target):
@@ -129,7 +129,7 @@ def test_a_new_english_is_found_with_what_to_run(tmp_path):
     [message] = drift("README.pt-BR.md", TRANSLATED, ENGLISH + "A new line.\n")
     assert old in message and f"`git diff {old} {new}`" in message and "`git fetch --unshallow`" in message
     assert message.endswith(f"mark it {new}, with a review by an agent expert in its language unless only the bar "
-                            "changed, or ask the author to")
+                            "changed, or ask a maintainer to")
     # An editor that writes CRLF changes no word, and `read_text` reads it as git stores it.
     (tmp_path / "README.md").write_bytes(ENGLISH.replace("\n", "\r\n").encode())
     assert drift("README.pt-BR.md", TRANSLATED, (tmp_path / "README.md").read_text(encoding="utf-8")) == []
