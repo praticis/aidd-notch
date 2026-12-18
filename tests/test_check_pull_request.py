@@ -302,3 +302,4 @@ def test_a_guide_that_misses_a_part_of_the_rules_is_found():
     text = "[a](AGENTS.md#every-change) [b](../../AGENTS.md#a-pull-request-from-outside)\n"
     assert rules_unlinked(text) == []
     assert rules_unlinked(text.replace("#every-change", "#principles")) == ["every-change"]
+    assert rules_unlinked(text.replace("#a-pull-request-from-outside", "#principles")) == ["a-pull-request-from-outside"]

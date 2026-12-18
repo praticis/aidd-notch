@@ -111,7 +111,8 @@ def test_the_maintainers_are_the_owners_of_codeowners_one_line():
 
 @pytest.mark.parametrize("text, found", [
     ("# The maintainers.\n* @a\n", ["@a"]), ("* @a @b\n", ["@a", "@b"]), ("# only a comment\n", []),
-    ("/docs/ @a\n", []), ("* @a\n/docs/ @b\n", []), ("* @a\n* @b\n", []), ("* someone\n", [])])
+    ("/docs/ @a\n", []), ("* @a\n/docs/ @b\n", []), ("* @a\n* @b\n", []), ("* someone\n", []),
+    ("* @a other@example.com\n", [])])
 def test_codeowners_with_another_rule_or_none_names_no_maintainer(text, found):
     assert owners(text) == found
 
