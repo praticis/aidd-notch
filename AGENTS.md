@@ -186,9 +186,9 @@ How each is held:
 | that each translation says what its English says | a review in its language by an AI agent that did not write it, named in the pull request with the commit it saw; a maintainer's reading, that it took place over the text at the head | best effort |
 | that what CI runs was not weakened, that a pull request from outside leaves `roadmap/`, `cards/`, `state/`, `.github/CODEOWNERS` and `notch.toml` alone, that one which writes a closing or changes `notch.toml` waited for a maintainer, who ticked or closed | a maintainer's reading | best effort |
 
-A merge's subject is held to the forms git and GitHub write, save a pull with no branch from a path or a host with no
-`/`, which is refused. A subject forged in one of those forms, with names or words of its choice, passes; no merge's
-subject is checked for an item's id.
+A merge's subject is held to the forms git and GitHub write, save a pull from a path with a space, or with no branch
+from a path or a host with no `/`, which are refused. A subject forged in one of those forms, with names or words of its
+choice, passes; no merge's subject is checked for an item's id.
 
 ### A change made inside the project
 

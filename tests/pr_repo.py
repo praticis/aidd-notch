@@ -47,6 +47,15 @@ class Planted:
         side = self.commit(b"feat: work on a side branch")
         return self.commit(message, parents=(self.base, side), signed=signed)
 
+    def written(self, line: str):
+        # The subject git writes for a merge of a side commit, fetched as `git merge` or `git pull` hands it on.
+        side = self.commit(b"feat: work on a side branch")
+        git(self.root, "update-ref", "refs/heads/main", self.base)
+        fetched = self.root.parent / "fetched"
+        fetched.write_text(f"{side}\t\t{line.format(side=side)}\n", encoding="utf-8")
+        subject = git(self.root, "fmt-merge-msg", "--file", str(fetched)).splitlines()[0]
+        return subject, self.commit(subject.encode(), parents=(self.base, side))
+
     def at(self, sha: str):
         """The working copy's HEAD, detached at a commit, as CI's checkout of a pull request's test merge."""
         git(self.root, "update-ref", "--no-deref", "HEAD", sha)

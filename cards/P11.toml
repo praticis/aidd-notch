@@ -12,7 +12,7 @@ do_not = [
 ]
 stop_if = [
   "A rule of `AGENTS.md` would be lost or narrowed, and no maintainer has decided it.",
-  "The check refuses a commit that `main` holds, or a merge that git writes, save a pull with no branch from a path or a host with no `/`.",
+  "The check refuses a commit `main` holds, or a merge git writes, save a pull from a path with a space, or with no branch from a path or a host with no `/`.",
   "The check needs a token, a secret or the network.",
   "The first run of CI on this item's pull request shows no check `commits`, or finds that `HEAD^2` is not the pull request's head.",
   "A translation of the contributing guide cannot say its new text with its English's code, links and shape, or its reviewer finds the English misleading.",

@@ -34,7 +34,12 @@ MERGES = [
 ]
 # A merge's subject of free words, which git never writes; a path with no `/` is refused, though `git pull sub` writes it.
 FREE = [b"Merge N7", b"Merge WIP", b"Merge branch 'a' and my own words", b"Merge tag 'a b c'", b"Merge N7:",
-        b"Merge sub", b"Merge host:repo"]
+        b"Merge sub", b"Merge host:repo", b"Merge branch 'main' of origin and fix the conflicts"]
+# How `git merge` and `git pull` hand a merge on to `git fmt-merge-msg`, whose subject passes; and a pull from a path
+# with a space, which free words cannot be told from, refused as `AGENTS.md` says.
+WRITTEN = ["branch 'it's' of .", "remote-tracking branch 'origin/o'k' of .", "tag 'v1'' of .",
+           "branch 'side' (early part) of .", "branch 'side' (early part) of .\n{side}\t\tbranch 'other' of ."]
+SPACED = ["branch 'main' of /tmp/my repo", "/tmp/my repo"]
 
 
 @pytest.fixture(scope="module")
@@ -68,6 +73,14 @@ def test_each_merge_subject_git_and_github_write_passes(planted, message):
 @pytest.mark.parametrize("message", FREE)
 def test_a_merge_of_free_words_is_refused(planted, message):
     refused(planted, planted.merge(message), "merge subject")
+
+
+@pytest.mark.parametrize("line, code", [*((line, 0) for line in WRITTEN), *((line, 1) for line in SPACED)])
+def test_a_merge_git_writes_passes_save_a_pull_from_a_path_with_a_space(tmp_path, line, code):
+    repo = Planted(tmp_path / "git")
+    subject, sha = repo.written(line)
+    got, out = check(repo.root, "--range", f"{repo.base}..{sha}")
+    assert subject.startswith("Merge ") and got == code, (subject, out)
 
 
 @pytest.mark.parametrize("merge", [False, True])

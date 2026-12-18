@@ -21,9 +21,10 @@ from pathlib import Path
 TYPES = ("feat", "fix", "docs", "test", "chore", "ci", "refactor")
 SUBJECT = re.compile(rf"^(?:{'|'.join(TYPES)}): \S")
 EXAMPLE = "for example `feat: check a pull request's title`"
-# The subjects git writes for a merge, and GitHub's; a name of a ref has no space, a revision may have. A free subject
-# is refused, and so is a path with no `/`, as `git pull sub` writes it, which a free word cannot be told from.
-REF, REV = r"'[^'\s]+'", r"'[^']+'"
+# The subjects git writes for a merge, and GitHub's; a name of a ref has no space and may have a `'`, a revision may
+# have a space, and `git merge side~1` writes `'side' (early part)`. A free subject is refused, and so are the pulls
+# free words cannot be told from: from a path with a space, or with no branch from a path with no `/` (`git pull sub`).
+REF, REV = r"'\S+'(?: \(early part\))?", r"'[^']+'"
 
 
 def listed(name):
