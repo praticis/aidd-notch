@@ -116,3 +116,32 @@ verified_by = "author"
 verified_why = "a review by an agent expert in each language is in the pull request, not in the tree"
 depends_on = ["P10"]
 not_to_do = "translate `AGENTS.md`, the forms, the pull request template or the pages, or make the tool speak another language"
+
+[[item]]
+id = "P11"
+title = "A pull request from outside, held by the checks"
+done_when = [
+  "CI refuses a pull request whose commit or title lacks the form, names an item or lacks a signature, and says the form",
+  "`tools/check_pull_request.py` runs as CI does and on a range, fails closed, and a test plants each refusal and each merge subject it takes",
+  "`AGENTS.md` says what holds for every change, what a change made inside the project asks, and what one from outside may change",
+  "`CONTRIBUTING.md` links the rules for every change and from outside in `AGENTS.md`, and says the way in and what to run before a push",
+  "the pull request template has a part for every pull request and one for a change made inside the project",
+  "each translation of the contributing guide says its new text, names the git blob of the new English, and was reviewed in its language",
+]
+verified_by = "author"
+verified_why = "only a maintainer can say the split keeps each rule's sense and reach, and see the ruleset require `commits` and each translation's review"
+depends_on = ["P7"]
+not_to_do = "change `src/` or the format, or ask who opened the pull request"
+
+[[item]]
+id = "P13"
+title = "A pull request from outside that serves an item merges"
+sketch = [
+  "missing how an item's steps are ticked, and the item closed, when its work came in a pull request from outside that merged as it is",
+  "missing who ticks and what the closing names when the commits are someone else's, and what the tool must learn for it",
+  "missing how someone from outside says which item they take, before the work, and what a maintainer answers",
+  "missing how a pull request from outside whose translations a maintainer carries in a branch of the project merges as it is, not closed",
+]
+first_step = "list what today's rules and the tool refuse when a pull request from outside that serves an item merges first"
+verified_by = "anyone"
+depends_on = ["P11"]

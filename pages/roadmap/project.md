@@ -93,3 +93,25 @@
   - **Depends on:** P10
   - **Not to do:** translate `AGENTS.md`, the forms, the pull request template or the pages, or make the tool speak another language
   - **State:** done on 2026-12-15 ([card](../cards/P12.md))
+- [x] P11 A pull request from outside, held by the checks
+  - **Done when:**
+    1. CI refuses a pull request whose commit or title lacks the form, names an item or lacks a signature, and says the form
+    2. `tools/check_pull_request.py` runs as CI does and on a range, fails closed, and a test plants each refusal and each merge subject it takes
+    3. `AGENTS.md` says what holds for every change, what a change made inside the project asks, and what one from outside may change
+    4. `CONTRIBUTING.md` links the rules for every change and from outside in `AGENTS.md`, and says the way in and what to run before a push
+    5. the pull request template has a part for every pull request and one for a change made inside the project
+    6. each translation of the contributing guide says its new text, names the git blob of the new English, and was reviewed in its language
+  - **Verified by:** the author (only a maintainer can say the split keeps each rule's sense and reach, and see the ruleset require `commits` and each translation's review)
+  - **Depends on:** P7
+  - **Not to do:** change `src/` or the format, or ask who opened the pull request
+  - **State:** done on 2026-12-18 ([card](../cards/P11.md))
+- [ ] P13 A pull request from outside that serves an item merges
+  - **Sketch:**
+    - missing how an item's steps are ticked, and the item closed, when its work came in a pull request from outside that merged as it is
+    - missing who ticks and what the closing names when the commits are someone else's, and what the tool must learn for it
+    - missing how someone from outside says which item they take, before the work, and what a maintainer answers
+    - missing how a pull request from outside whose translations a maintainer carries in a branch of the project merges as it is, not closed
+  - **First step:** list what today's rules and the tool refuse when a pull request from outside that serves an item merges first
+  - **Verified by:** anyone
+  - **Depends on:** P11
+  - **State:** a sketch: it has no end yet

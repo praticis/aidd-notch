@@ -158,7 +158,7 @@ why = "o formulário de issue de um erro"
 [[term]]
 en = "the author"
 use = "o autor do projeto, quando \"o autor\" puder ser lido como o autor do pull request"
-why = "quem mantém o projeto e o seu ruleset"
+why = "quem mantém o projeto e o seu ruleset; vale só nas páginas que ainda não falam dos mantenedores, e sai com a última delas"
 
 [[term]]
 en = "item"
@@ -209,3 +209,18 @@ why = "como em \"letras de qualquer sistema de escrita\""
 en = "in any case"
 use = "em maiúsculas ou minúsculas"
 why = "uma tag ou um nome lido sem distinguir a caixa das letras"
+
+[[term]]
+en = "maintainer"
+use = "mantenedor"
+why = "quem mantém o projeto, que o `.github/CODEOWNERS` nomeia; \"um mantenedor\" quando o inglês diz \"a maintainer\""
+
+[[term]]
+en = "subject (of a commit)"
+use = "assunto"
+why = "a 1.ª linha de um commit, como a documentação do Git em português a chama"
+
+[[term]]
+en = "push"
+use = "dar push"
+why = "enviar commits a um remote, como quem desenvolve diz"
