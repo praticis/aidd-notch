@@ -171,7 +171,7 @@ why = "The usual word for a bug reported in an issue; 漏洞 is kept for a vulne
 [[term]]
 en = "the author"
 use = "作者"
-why = "The person who owns the project and decides; the ordinary word."
+why = "The person who owns the project and decides; the ordinary word. It holds only in the pages that do not yet speak of the maintainers, and goes with the last of them."
 
 [[term]]
 en = "item"
@@ -226,3 +226,19 @@ why = "A writing system, as in letters of any script; 脚本 would read as a pro
 en = "in any case"
 use = "大小写"
 why = "Of letters, upper or lower: 不论大小写, or 不论字母大小写."
+
+[[term]]
+en = "maintainer"
+use = "维护者"
+avoid = ["管理员"]
+why = "The people `.github/CODEOWNERS` names, who keep the project; 管理员 is an administrator, a different GitHub role. 作者 stays for the one owner that 'the author' names."
+
+[[term]]
+en = "subject (of a commit)"
+use = "提交标题"
+why = "The first line of a commit message; Chinese git tools call it the commit's title, and the pull request's own title stays 拉取请求的标题."
+
+[[term]]
+en = "push"
+use = "推送"
+why = "The usual word for git push; the English word stays only in code and commands."

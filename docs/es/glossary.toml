@@ -172,7 +172,7 @@ why = "What the tool does wrong; the issue form's word, plainer than error, whic
 [[term]]
 en = "the author"
 use = "el autor"
-why = "The example's label (el autor): the person who owns the project and merges."
+why = "The example's label (el autor): the person who owns the project and merges; it holds only in the pages that do not yet speak of the maintainers, and goes with the last of them."
 
 [[term]]
 en = "item"
@@ -228,3 +228,19 @@ why = "A writing system, as in letters of any script; escritura alone is taken b
 en = "in any case"
 use = "en mayúsculas o minúsculas"
 why = "Of letters, whatever their case (also cambiando solo mayúsculas y minúsculas, for renamed only in case, and con mayúsculas, for uppercase); caso would be a calque."
+
+[[term]]
+en = "maintainer"
+use = "mantenedor"
+avoid = ["responsable", "encargado"]
+why = "Who keeps the project and merges, as Spanish-speaking developers say it on GitHub; plural and generic, so that the documentation names the maintainers and never one author."
+
+[[term]]
+en = "subject (of a commit)"
+use = "asunto"
+why = "The first line of a commit's message, the Subject of the email format git follows; título would clash with a pull request's title, which is checked on its own."
+
+[[term]]
+en = "push"
+use = "hacer push"
+why = "The verb stays in English, as Spanish-speaking developers say it, with hacer (hacer push a una rama); the word of the commands and of GitHub."
