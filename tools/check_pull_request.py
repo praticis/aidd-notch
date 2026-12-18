@@ -141,7 +141,8 @@ def from_range(spec, title, names):
 
 
 def pull_request(path):
-    """The pull request of an event, or None when the event is of no pull request; an event not read fails closed."""
+    """The pull request of an event, or None when the event is of no pull request; an event not read, or of a shape
+    GitHub does not write, fails closed."""
     try:
         event = json.loads(Path(path).read_text(encoding="utf-8"))
     except (OSError, ValueError) as error:
@@ -149,8 +150,15 @@ def pull_request(path):
     if not isinstance(event, dict):
         raise Unchecked(f"the event {path} is not read: no object")
     pull = event.get("pull_request")
-    if pull is not None and not (pull.get("head") or {}).get("sha"):
+    if pull is None:
+        return None
+    if not isinstance(pull, dict):
+        raise Unchecked("the event's pull request is not an object")
+    head = pull.get("head")
+    if not isinstance(head, dict) or not isinstance(head.get("sha"), str) or not head["sha"]:
         raise Unchecked("the event names no head of the pull request")
+    if not isinstance(pull.get("title"), str):
+        raise Unchecked("the event names no title of the pull request")
     return pull
 
 
@@ -175,7 +183,7 @@ def from_event(path, names):
     shas = commits(f"{parents[1]}..{parents[2]}")
     if not shas:
         raise Unchecked("no commit in the pull request")
-    return shas, check(shas, pull.get("title", ""), names)
+    return shas, check(shas, pull["title"], names)
 
 
 def main(argv=None):

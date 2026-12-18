@@ -98,7 +98,7 @@ def test_a_message_that_is_not_utf8_is_refused(planted, encoding):
 
 
 @pytest.mark.parametrize("title, code", [("feat: check a pull request", 0), ("Update CONTRIBUTING.md", 1),
-                                         ("feat: close N7", 1)])
+                                         ("feat: close N7", 1), ("", 1)])
 def test_a_title_keeps_the_rule_of_a_subject(planted, title, code):
     got, out = check(planted.root, "--range", f"{planted.base}..{planted.commit(b'feat: read a range')}",
                      "--title", title)
@@ -148,10 +148,25 @@ def test_a_closed_pull_request_has_nothing_to_check(planted):
     assert code == 0 and "closed" in out
 
 
-@pytest.mark.parametrize("event, says", [("not an event", "event"), ({"pull_request": {"title": "feat: a"}}, "event")])
+@pytest.mark.parametrize("event, says", [("not an event", "event"), ({"pull_request": {"title": "feat: a"}}, "event"),
+                                         ([], "event")])
 def test_an_event_not_read_fails_closed(planted, event, says):
     code, out = check(planted.root, "--event", planted.event(event))
     assert code == 2 and says in out
+
+
+# A pull request of a shape GitHub does not write: what is missing or of another type, the check could not check.
+SHAPES = ["x", {"head": "x", "title": "feat: a"}, {"head": {"sha": 1}, "title": "feat: a"}, {"title": None}, {},
+          {"title": 5}]
+
+
+@pytest.mark.parametrize("pull", SHAPES)
+def test_a_pull_request_of_another_shape_fails_closed(planted, pull):
+    head = planted.commit(b"feat: read a range")
+    planted.at(planted.commit(b"Merge test", parents=(planted.base, head)))
+    pull = {"head": {"sha": head}, **pull} if isinstance(pull, dict) and "head" not in pull else pull
+    code, out = check(planted.root, "--event", planted.event({"pull_request": pull}))
+    assert code == 2 and "not checked" in out and "Traceback" not in out, out
 
 
 def test_a_head_that_is_no_merge_fails_closed(planted):
