@@ -97,6 +97,15 @@ def test_a_message_that_is_not_utf8_is_refused(planted, encoding):
     refused(planted, planted.commit(b"feat: read caf\xe9", encoding=encoding), "UTF-8")
 
 
+@pytest.mark.parametrize("merge, message, example", [(False, b"Merge branch 'side'", "`feat: "),
+                                                     (True, b"chore: merge main", "`Merge branch 'main'`")])
+def test_a_refusal_gives_an_example_of_its_kind(planted, merge, message, example):
+    # One parent under a merge's subject, as `git cherry-pick -m 1` leaves it, and a merge under a typed subject.
+    sha = planted.merge(message) if merge else planted.commit(message)
+    code, out = check(planted.root, "--range", f"{planted.base}..{sha}")
+    assert code == 1 and out.count("for example") == 1 and f"for example {example}" in out, out
+
+
 @pytest.mark.parametrize("title, code", [("feat: check a pull request", 0), ("Update CONTRIBUTING.md", 1),
                                          ("feat: close N7", 1), ("", 1)])
 def test_a_title_keeps_the_rule_of_a_subject(planted, title, code):

@@ -21,6 +21,7 @@ from pathlib import Path
 TYPES = ("feat", "fix", "docs", "test", "chore", "ci", "refactor")
 SUBJECT = re.compile(rf"^(?:{'|'.join(TYPES)}): \S")
 EXAMPLE = "for example `feat: check a pull request's title`"
+MERGE_EXAMPLE = "for example `Merge branch 'main'`"
 # The subjects git writes for a merge, and GitHub's; a name of a ref has no space and may have a `'`, a revision may
 # have a space, and `git merge side~1` writes `'side' (early part)`. A free subject is refused, and so are the pulls
 # free words cannot be told from: from a path with a space, or with no branch from a path with no `/` (`git pull sub`).
@@ -90,26 +91,28 @@ def decoded(head, message):
 
 
 def faults(raw, names):
-    """What of a commit, as git keeps it, breaks the rule."""
+    """What of a commit, as git keeps it, breaks the rule, its subject, and an example of its kind: a merge's by its
+    parents, not by its subject."""
     head, _, message = raw.partition(b"\n\n")
     keys = [line.split(b" ", 1)[0] for line in head.split(b"\n") if not line.startswith(b" ")]
+    merge = keys.count(b"parent") > 1
+    example = MERGE_EXAMPLE if merge else EXAMPLE
     found = [] if any(key.startswith(b"gpgsig") for key in keys) else ["no signature: sign each commit"]
     text = decoded(head, message)
     if text is None:
-        return found + ["a message that is not UTF-8: write it in UTF-8"], ""
+        return found + ["a message that is not UTF-8: write it in UTF-8"], "", example
     subject, _, body = text.partition("\n")
-    if keys.count(b"parent") > 1:
+    if merge:
         merged = [] if MERGE.match(subject) else ["a merge subject git does not write: keep git's own"]
-        return found + merged, subject
-    return found + subject_faults(subject, body, names), subject
+        return found + merged, subject, example
+    return found + subject_faults(subject, body, names), subject, example
 
 
 def check(shas, title, names):
     """A line for each refusal, each naming its commit, or the title, and the right form."""
     lines = []
     for sha in shas:
-        found, subject = faults(git("cat-file", "commit", sha), names)
-        example = "for example `Merge branch 'main'`" if subject.startswith("Merge ") else EXAMPLE
+        found, subject, example = faults(git("cat-file", "commit", sha), names)
         lines += [f"{sha[:7]} {subject!r}: {fault}; {example}" for fault in found]
     if title is not None:
         lines += [f"the title {title!r}: {fault}; {EXAMPLE}" for fault in subject_faults(title, "", names)]
