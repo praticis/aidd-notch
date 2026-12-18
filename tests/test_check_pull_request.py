@@ -3,6 +3,7 @@ subject git and GitHub write, both modes and failing closed; the history of `mai
 rules for contributors it holds, as `AGENTS.md` and the contributing guide say them."""
 import importlib.util
 import re
+import shutil
 import subprocess
 
 import pytest
@@ -130,6 +131,25 @@ def test_one_rev_is_checked_down_to_the_root(planted):
     sha = planted.commit(b"feat: read a range")
     code, out = check(planted.root, "--range", sha)
     assert code == 0 and "checked 2 commit(s)" in out and planted.base in out
+
+
+def test_the_roadmap_is_read_at_the_top_of_the_repository(planted):
+    # From a folder below the top, or from one with a roadmap of its own, the ids are still the repository's.
+    sha = planted.commit(b"feat: close N7")
+    other = planted.root / "examples" / "x" / "roadmap"
+    other.mkdir(parents=True, exist_ok=True)
+    (other / "a.toml").write_text('[[item]]\nid = "Q1"\ntitle = "Another thing"\n', encoding="utf-8")
+    for where in (planted.root / "examples", other.parent):
+        code, out = check(where, "--range", f"{planted.base}..{sha}")
+        assert code == 1 and "N7" in out, out
+
+
+def test_a_repository_with_no_roadmap_fails_closed(tmp_path):
+    bare = Planted(tmp_path / "bare")
+    sha = bare.commit(b"feat: close N7")
+    shutil.rmtree(bare.root / "roadmap")
+    code, out = check(bare.root, "--range", f"{bare.base}..{sha}")
+    assert code == 2 and "roadmap" in out, out
 
 
 def test_an_event_with_no_pull_request_has_nothing_to_check(planted):

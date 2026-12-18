@@ -50,10 +50,12 @@ def git(*args):
 
 
 def ids():
-    """The ids of the items of this roadmap, and of those left, which a subject may not name."""
-    files = sorted(Path("roadmap").glob("*.toml"))
+    """The ids of the items of the roadmap, and of those left, which a subject may not name: the roadmap at the top of
+    the repository whose commits are checked, from wherever the check runs."""
+    top = Path(git("rev-parse", "--show-toplevel").decode().strip())
+    files = sorted((top / "roadmap").glob("*.toml"))
     if not files:
-        raise Unchecked("no roadmap/*.toml to read the items' ids from: run it from the repository's root")
+        raise Unchecked(f"no roadmap/*.toml at the top of the repository, {top}, to read the items' ids from")
     found = set()
     for path in files:
         data = tomllib.loads(path.read_text(encoding="utf-8"))
