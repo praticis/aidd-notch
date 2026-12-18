@@ -1,0 +1,44 @@
+item = "P11"
+item_mark = "a1dfb939"
+executes = "one agent after a maintainer approves the plan"
+repos = ["aidd-notch"]
+ordered = true
+do_not = [
+  "Do not change `src/`, the format or `pyproject.toml`.",
+  "Do not weaken a test that holds a workflow or a door: no `if` or `continue-on-error`, the calibration's step last, no page `test_front_door` sweeps left out.",
+  "Do not move the rule on the private folder into a page that `test_front_door` sweeps for it.",
+  "Do not branch on who opened the pull request.",
+  "Do not change the READMEs, a page of `docs/` but the contributing guide's translations, the issue forms, or `ci.yml` beyond the full clone of the job `tests`.",
+]
+stop_if = [
+  "A rule of `AGENTS.md` would be lost or narrowed, and no maintainer has decided it.",
+  "The check refuses a commit that `main` holds, or a merge that git writes, save a pull with no branch from a path or a host with no `/`.",
+  "The check needs a token, a secret or the network.",
+  "The first run of CI on this item's pull request shows no check `commits`, or finds that `HEAD^2` is not the pull request's head.",
+  "A translation of the contributing guide cannot say its new text with its English's code, links and shape, or its reviewer finds the English misleading.",
+]
+
+[[step]]
+do = "Write, failing, the tests of each refusal and each merge git writes, both modes, both workflows and the guide's links; find the private folder in any case."
+proof = ["tests/test_check_pull_request.py", "tests/test_front_door.py"]
+proof_has = ["fixup!", "Co-Authored-By", "gpgsig", "edited", "Merge WIP", "--range", "is-shallow-repository", "commits.yml", "PRIVATE = re.compile", "a-pull-request-from-outside", "CODEOWNERS"]
+
+[[step]]
+do = "Write the check of a pull request's commits and title, which reads the roadmap's ids and the event or a range, and runs nothing else."
+proof = ["tools/check_pull_request.py"]
+proof_has = ["refactor", "roadmap", "gpgsig", "--range"]
+
+[[step]]
+do = "Run the check in a workflow of its own, `commits`, on a full clone, and again when a title is edited; give the job `tests` a full clone too."
+proof = [".github/workflows/commits.yml", ".github/workflows/ci.yml"]
+proof_has = ["fetch-depth: 0", "edited", "check_pull_request.py", "contents: read", "persist-credentials: false", "a full clone"]
+
+[[step]]
+do = "Split the contributors' rules into every change, one made inside and one from outside; say how each is held, the Layout and what is wrong; name the maintainers."
+proof = ["AGENTS.md", ".github/CODEOWNERS"]
+proof_has = ["### Every change", "### A change made inside the project", "### A pull request from outside", "check_pull_request.py", "is what was declared", "cherry-pick -n", "commits.yml", "The maintainers own this project", "the tool's word for a maintainer", "a maintainer's merge ratifies it", "* @"]
+
+[[step]]
+do = "Point the contributing guide, in each language, to the rules in `AGENTS.md` for every change and from outside, and give it the way in; the template, two parts."
+proof = ["CONTRIBUTING.md", ".github/pull_request_template.md", "docs/pt-BR/CONTRIBUTING.md", "docs/es/CONTRIBUTING.md", "docs/zh-CN/CONTRIBUTING.md"]
+proof_has = ["AGENTS.md#every-change", "AGENTS.md#a-pull-request-from-outside", "Every pull request", "Only for a change made inside the project"]
