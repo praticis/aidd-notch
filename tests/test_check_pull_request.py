@@ -19,9 +19,11 @@ REFUSED = [
     (b"feat: read a range\nwith a second line", "body"),
     (b"feat: close N7", "names an item"), (b"feat: speak of n7", "names an item"),
     (b"feat: the N7-2 case", "names an item"), (b"docs: say what P1 was", "names an item"),
+    (b"fix: the case (n7)", "names an item"),
 ]
 TAKEN = [b"feat: read a range", b"fix: speak UTF-8 only", b"docs: P70 is no item", b"test: plant a merge",
-         b"chore: close the route", b"ci: run the check", b"refactor: split the reader"]
+         b"chore: close the route", b"ci: run the check", b"refactor: split the reader",
+         b"docs: P10 is no item", b"docs: XN7 is no item"]
 # Each subject git writes for a merge, the forms of a merge of many included, and GitHub's; the body of a merge passes.
 MERGES = [
     b"Merge branch 'a'", b"Merge branch 'a' of https://example.com/repo", b"Merge branch 'a' into feature",
