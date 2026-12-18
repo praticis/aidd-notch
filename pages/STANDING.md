@@ -4,7 +4,7 @@
 
 - **Done:** P2, P3, P5, P7, P8, P10, P12, N1, N2, N3, N4, N5, N6
 - **In progress:**
-  - [P11](cards/P11.md), 2 of 5 steps; next step: **3.** Run the check in a workflow of its own, `commits`, on a full clone, and again when a title is edited; give the job `tests` a full clone too.
+  - [P11](cards/P11.md), 3 of 5 steps; next step: **4.** Split the contributors' rules into every change, one made inside and one from outside; say how each is held, the Layout and what is wrong; name the maintainers.
 - **Can start:** N7 (without a card)
 - **Waiting:** N8 ← N7; N9 ← N8; A1 ← N9
 - **Sketches:** P9, P13, N11, A2, A3, A4, A5

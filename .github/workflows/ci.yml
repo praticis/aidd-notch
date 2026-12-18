@@ -1,6 +1,7 @@
 # The package is installed, so the tests run against what a client installs and not against the checkout's folder; the
 # job also checks code shape, then checks the examples and this roadmap through the installed command. It verifies the
-# renderer's calibration last, since a failing step skips the ones after it.
+# renderer's calibration last, since a failing step skips the ones after it. Its checkout is a full clone, so that a
+# test reaches the history of `main`.
 name: ci
 
 on:
@@ -13,6 +14,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
