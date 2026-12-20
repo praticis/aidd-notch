@@ -126,4 +126,4 @@
   - **Verified by:** the author (the author reads each sentence against the pull request's table of roles, and each glossary's review is in the pull request)
   - **Depends on:** P11
   - **Not to do:** give an act to anyone who is not a maintainer, change a label, the launcher, `src/` or the format, or translate `AGENTS.md`
-  - **State:** in progress, 1 of 3 steps ([card](../cards/P14.md))
+  - **State:** in progress, 2 of 3 steps ([card](../cards/P14.md))
