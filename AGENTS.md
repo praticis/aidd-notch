@@ -153,9 +153,9 @@ change follows the first part. A change made inside the project, by a maintainer
 follows the second; a pull request from anyone else comes from outside, whatever access they have, and follows the
 third. The author of a change made inside the project, an item's or not, is the maintainer who develops it, or for whom
 an agent does, and an item's author is the author of the change under way for it: the maintainers govern the project,
-and the author develops the change and decides on it. Opening a pull request, which GitHub calls being its author, makes
-no one the author here, nor does being a commit's git author. [CONTRIBUTING.md](CONTRIBUTING.md) says how a change comes
-in.
+and the author develops the change and decides on it up to its merge. Opening a pull request,
+which GitHub calls being its author, makes no one the author here, nor does being a commit's git author.
+[CONTRIBUTING.md](CONTRIBUTING.md) says how a change comes in.
 
 ### Every change
 
@@ -189,7 +189,7 @@ How each is held:
 | code shape, the tests, the examples, this roadmap and its pages; the roadmap, its pages and the front door do not name the private folder; each translation names the git blob of the English it follows, and keeps its code, links and shape | CI | checked, unless the pull request changes what CI runs |
 | English, no real name, comments that say why, a test with a change to the code, nothing that depends on a file git ignores, what the change is worth | a maintainer's reading | best effort |
 | that each translation says what its English says | a review in its language by an AI agent that did not write it, named in the pull request with the commit it saw; a maintainer's reading, that it took place over the text at the head | best effort |
-| that what CI runs was not weakened, that a pull request from outside leaves `roadmap/`, `cards/`, `state/`, `.github/CODEOWNERS` and `notch.toml` alone, that one which writes a closing or changes `notch.toml` waited for a maintainer, and who ticked or closed | a maintainer's reading | best effort |
+| that what CI runs was not weakened, that a pull request from outside leaves `roadmap/`, `cards/`, `state/`, `.github/CODEOWNERS` and `notch.toml` alone, that one which writes a closing or changes `notch.toml` waited for a maintainer, and whether the agent or the author ticked or closed it | a maintainer's reading | best effort |
 
 A merge's subject is held to the forms git and GitHub write, save a pull from a path with a space, or with no branch
 from a path or a host with no `/`, which are refused. A subject forged in one of those forms, with names or words of its
