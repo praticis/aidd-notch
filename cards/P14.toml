@@ -1,0 +1,33 @@
+item = "P14"
+item_mark = "6e93c8d2"
+executes = "one agent after the author, and a maintainer since it changes `AGENTS.md`, approve the plan"
+repos = ["aidd-notch"]
+ordered = true
+do_not = [
+  "Do not change `src/`, `notch`, a label, `notch.toml`, a heading of `AGENTS.md`, or a closed item or card.",
+  "Do not give an act to anyone who is not a maintainer, nor move one from the maintainers but to the author of a change.",
+  "Do not write \"the author\" where it could be read as whoever opened a pull request or a commit's git author.",
+  "Do not change `CONTRIBUTING.md`, its translations, the template or a page of `docs/` but the three glossaries.",
+  "Do not remove the term \"the author\" from a glossary: the tool's label and the Spanish example keep it.",
+]
+stop_if = [
+  "A sentence's act is neither the author's nor the maintainers' by the pull request's table of roles.",
+  "The word diff of `AGENTS.md` against `origin/main` shows a change the pull request's table does not list.",
+  "`check` or a test fails on a word this item changes.",
+  "A glossary's reviewer finds the new term misleading in its language.",
+]
+
+[[step]]
+do = "Name the author of a change apart from the maintainers in `AGENTS.md`: the definition, the gloss, the closing, the plan, ready and the review."
+proof = ["AGENTS.md"]
+proof_has = ["The author of a change made inside the project", "the tool's word, in the state", "when the author says the review is done", "only on the author's word", "and ask the author", "only the author marks it", "the author approves it", "is not the author it is done", "which GitHub calls being its author", "nor does being a commit's git author", "The commit is then signed under the account", "a maintainer's merge ratifies it", "The maintainers own this project: its rules"]
+
+[[step]]
+do = "Say in each language's glossary that the author develops a change and the maintainers govern, each reviewed in its language."
+proof = ["docs/es/glossary.toml", "docs/pt-BR/glossary.toml", "docs/zh-CN/glossary.toml"]
+proof_has = ["el autor de un pull request", "não quem abriu um pull request", "作者 of a pull request"]
+
+[[step]]
+do = "Say in each open item's why who owns what it names, and ask in P13 which of the author's acts stay a maintainer's."
+proof = ["roadmap/adoption.toml", "roadmap/build.toml", "roadmap/project.toml"]
+proof_has = ["the proof is in the client's repository", "the repository's settings the maintainers'", "the release are the maintainers'", "whom its card's stops tell"]
