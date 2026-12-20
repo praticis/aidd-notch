@@ -336,8 +336,11 @@ def locked(root: Path) -> Iterator[None]:
 
 
 def take(path: Path, mine: str) -> None:
-    """Creates the lock with `O_EXCL`, or waits for the write that holds it, then refuses. It never breaks a lock: only a
-    person can tell a slow write from a killed one."""
+    """Creates the lock with `O_EXCL`, or waits for the write that holds it, then refuses. On a local disk, creating a
+    file that must not exist is one step that two writes never both win; a `flock`, which a killed process would free,
+    is not seen from a Mac's containers. It never breaks a lock: only a person can tell a slow write from a killed one,
+    two writes that waited would both break an old one and both hold it, and a pid means nothing on another host or
+    in a container."""
     end = time.monotonic() + WAIT
     while True:
         try:
