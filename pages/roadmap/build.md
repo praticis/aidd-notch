@@ -87,7 +87,7 @@
     4. the tag is signed
     5. `docs/` states the contract from what ran: the formats, the mark's algorithm, the finding codes, the commands
     6. the package index draws the README's logo and links by absolute URL, and the README and `SECURITY.md` name the release that is supported
-  - **Verified by:** the author (the tag and the release are the author's)
+  - **Verified by:** the author (the tag and the release are the maintainers')
   - **Depends on:** N6, N7
   - **State:** waits for N7 (no card)
 - [ ] N9 One item executed from its card and `AGENTS.md`

@@ -119,7 +119,7 @@ done_when = [
   "the package index draws the README's logo and links by absolute URL, and the README and `SECURITY.md` name the release that is supported",
 ]
 verified_by = "author"
-verified_why = "the tag and the release are the author's"
+verified_why = "the tag and the release are the maintainers'"
 depends_on = ["N6", "N7"]
 
 [[item]]

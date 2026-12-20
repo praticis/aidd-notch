@@ -9,14 +9,14 @@
     1. its roadmap and its cards are converted, and the conversion loses no status, dependency or field
     2. `check` runs in its CI, with the tool pinned by hash
     3. one of its items goes from a card to closing
-  - **Verified by:** the author (the client's repository is the author's)
+  - **Verified by:** the author (the proof is in the client's repository, outside this one)
   - **Depends on:** N9
   - **State:** waits for N9 (no card)
 - [ ] A2 The second client adopts the tool
   - **Sketch:**
     - missing how its items are converted and proven equal one by one, and whether it takes cards from the start
   - **First step:** run a converter on its pages and compare each item with what its old reader gives
-  - **Verified by:** the author (the client's repository is the author's)
+  - **Verified by:** the author (the proof is in the client's repository, outside this one)
   - **Depends on:** A1
   - **State:** a sketch: it has no end yet
 - [ ] A3 Hooks that write the pages again on a save and a commit
@@ -37,6 +37,6 @@
   - **Sketch:**
     - missing what each way changes (who signs, who approves a merge, what `by` may claim) and where a project chooses it
   - **First step:** give this repository's agent its own account and signing key, and run one item through it
-  - **Verified by:** the author (the accounts and the keys are the author's)
+  - **Verified by:** the author (the accounts and the keys are the author's, and the repository's settings the maintainers')
   - **Depends on:** P3
   - **State:** a sketch: it has no end yet

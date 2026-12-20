@@ -111,9 +111,10 @@
     - missing who ticks and what the closing names when the commits are someone else's, and what the tool must learn for it
     - missing how someone from outside says which item they take, before the work, and what a maintainer answers
     - missing how a pull request from outside whose translations a maintainer carries in a branch of the project merges as it is, not closed
+    - missing who is the author when an item's work came from outside, whom its card's stops tell, and which of the author's acts stay a maintainer's
   - **First step:** list what today's rules and the tool refuse when a pull request from outside that serves an item merges first
   - **Verified by:** anyone
-  - **Depends on:** P11
+  - **Depends on:** P11, P14
   - **State:** a sketch: it has no end yet
 - [ ] P14 A change's author and the maintainers, each in its place
   - **Done when:**
@@ -126,4 +127,4 @@
   - **Verified by:** the author (the author reads each sentence against the pull request's table of roles, and each glossary's review is in the pull request)
   - **Depends on:** P11
   - **Not to do:** give an act to anyone who is not a maintainer, change a label, the launcher, `src/` or the format, or translate `AGENTS.md`
-  - **State:** in progress, 2 of 3 steps ([card](../cards/P14.md))
+  - **State:** in progress, 3 of 3 steps ([card](../cards/P14.md))

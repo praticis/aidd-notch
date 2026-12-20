@@ -141,10 +141,11 @@ sketch = [
   "missing who ticks and what the closing names when the commits are someone else's, and what the tool must learn for it",
   "missing how someone from outside says which item they take, before the work, and what a maintainer answers",
   "missing how a pull request from outside whose translations a maintainer carries in a branch of the project merges as it is, not closed",
+  "missing who is the author when an item's work came from outside, whom its card's stops tell, and which of the author's acts stay a maintainer's",
 ]
 first_step = "list what today's rules and the tool refuse when a pull request from outside that serves an item merges first"
 verified_by = "anyone"
-depends_on = ["P11"]
+depends_on = ["P11", "P14"]
 
 [[item]]
 id = "P14"
