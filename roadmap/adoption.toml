@@ -9,7 +9,7 @@ done_when = [
   "one of its items goes from a card to closing",
 ]
 verified_by = "author"
-verified_why = "the client's repository is the author's"
+verified_why = "the proof is in the client's repository, outside this one"
 depends_on = ["N9"]
 
 [[item]]
@@ -18,7 +18,7 @@ title = "The second client adopts the tool"
 sketch = ["missing how its items are converted and proven equal one by one, and whether it takes cards from the start"]
 first_step = "run a converter on its pages and compare each item with what its old reader gives"
 verified_by = "author"
-verified_why = "the client's repository is the author's"
+verified_why = "the proof is in the client's repository, outside this one"
 depends_on = ["A1"]
 
 [[item]]
@@ -43,5 +43,5 @@ title = "The agent under the author's account, or with its own"
 sketch = ["missing what each way changes (who signs, who approves a merge, what `by` may claim) and where a project chooses it"]
 first_step = "give this repository's agent its own account and signing key, and run one item through it"
 verified_by = "author"
-verified_why = "the accounts and the keys are the author's"
+verified_why = "the accounts and the keys are the author's, and the repository's settings the maintainers'"
 depends_on = ["P3"]

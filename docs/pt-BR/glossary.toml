@@ -157,8 +157,9 @@ why = "o formulário de issue de um erro"
 
 [[term]]
 en = "the author"
-use = "o autor do projeto, quando \"o autor\" puder ser lido como o autor do pull request"
-why = "quem mantém o projeto e o seu ruleset; vale só nas páginas que ainda não falam dos mantenedores, e sai com a última delas"
+use = "o autor, ou o autor da mudança quando \"o autor\" puder ser lido como quem abriu um pull request ou fez um commit"
+avoid = ["o autor do projeto"]
+why = "o mantenedor que desenvolve uma mudança feita dentro do projeto, sirva a um item ou não, ou aquele para quem um agente a desenvolve, e que decide sobre ela (a revisa, diz que está concluída e que o pull request está pronto); a mesma pessoa é mantenedor quando governa o projeto; não quem abriu um pull request, que o GitHub chama de autor, nem o autor de um commit no git"
 
 [[term]]
 en = "item"
@@ -213,7 +214,7 @@ why = "uma tag ou um nome lido sem distinguir a caixa das letras"
 [[term]]
 en = "maintainer"
 use = "mantenedor"
-why = "quem mantém o projeto, que o `.github/CODEOWNERS` nomeia; \"um mantenedor\" quando o inglês diz \"a maintainer\""
+why = "quem governa o projeto, que o `.github/CODEOWNERS` nomeia; \"um mantenedor\" quando o inglês diz \"a maintainer\"; um mantenedor que desenvolve uma mudança é o autor dela, nesse papel"
 
 [[term]]
 en = "subject (of a commit)"

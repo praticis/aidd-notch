@@ -111,7 +111,20 @@
     - missing who ticks and what the closing names when the commits are someone else's, and what the tool must learn for it
     - missing how someone from outside says which item they take, before the work, and what a maintainer answers
     - missing how a pull request from outside whose translations a maintainer carries in a branch of the project merges as it is, not closed
+    - missing who is the author when an item's work came from outside, whom its card's stops tell, and which of the author's acts stay a maintainer's
   - **First step:** list what today's rules and the tool refuse when a pull request from outside that serves an item merges first
   - **Verified by:** anyone
-  - **Depends on:** P11
+  - **Depends on:** P11, P14
   - **State:** a sketch: it has no end yet
+- [x] P14 A change's author and the maintainers, each in its place
+  - **Done when:**
+    1. `AGENTS.md` says who the author of a change made inside is, that the maintainers govern, and that `author` is the tool's word for the author
+    2. `AGENTS.md` has the author told on a stop, asked on a conflict, approve the plan, say the review is done, give `--commit` and mark ready
+    3. the maintainers still hold the rules, the roadmap's items, the ruleset, each merge and a pull request from outside, and an open item says so
+    4. an act moves only from any maintainer to the author of a change, a maintainer; a word diff of `AGENTS.md` shows no change the pull request's table does not list
+    5. each glossary says the author develops a change, not who opened a pull request, and the maintainers govern; each change reviewed in its language
+    6. the labels, `notch`, `src/`, `CONTRIBUTING.md` and its translations, the template and the closed items and cards are unchanged
+  - **Verified by:** the author (the author reads each sentence against the pull request's table of roles, and each glossary's review is in the pull request)
+  - **Depends on:** P11
+  - **Not to do:** give an act to anyone who is not a maintainer, change a label, the launcher, `src/` or the format, or translate `AGENTS.md`
+  - **State:** done on 2026-12-20 ([card](../cards/P14.md))

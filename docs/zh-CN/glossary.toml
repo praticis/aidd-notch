@@ -171,7 +171,7 @@ why = "The usual word for a bug reported in an issue; 漏洞 is kept for a vulne
 [[term]]
 en = "the author"
 use = "作者"
-why = "The person who owns the project and decides; the ordinary word. It holds only in the pages that do not yet speak of the maintainers, and goes with the last of them."
+why = "Who develops a change made inside the project, whether or not it is an item's, and decides on it (reviews it, says it is done and the pull request ready). Always a maintainer, in the role of developing the change rather than of governing the project; when an agent develops it, the author is the maintainer it works for. Not the project's creator, not GitHub's 作者 of a pull request (whoever opens it), nor a commit's 作者 (its git author)."
 
 [[term]]
 en = "item"
@@ -231,7 +231,7 @@ why = "Of letters, upper or lower: 不论大小写, or 不论字母大小写."
 en = "maintainer"
 use = "维护者"
 avoid = ["管理员"]
-why = "The people `.github/CODEOWNERS` names, who keep the project; 管理员 is an administrator, a different GitHub role. 作者 stays for the one owner that 'the author' names."
+why = "The people `.github/CODEOWNERS` names, who govern the project; 管理员 is an administrator, a different GitHub role. A maintainer who develops a change is its author, 作者, in that role."
 
 [[term]]
 en = "subject (of a commit)"

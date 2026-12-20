@@ -77,23 +77,24 @@ the calibration is measured again. Verifying the evidence files' provenance agai
 hashes is best effort, while those hashes remain available in the run.
 
 With nothing installed, run any command as `./notch` from the root: `./notch step ID N` ticks by `agent` (`--author` for
-`author`, the tool's word for a maintainer in the state, the roadmap and the pages it writes), `./notch close ID` as
-below, and `./notch check` runs in a container when `cmarkgfm` is missing. It never fetches, commits or pushes; in a
-partial clone, git fetches the objects it reads.
+`author`, the tool's word, in the state, the roadmap and the pages it writes, for the author of a change, whom
+[For contributors](#for-contributors-people-or-agents) names), `./notch close ID` as below, and `./notch check` runs in
+a container when `cmarkgfm` is missing. It never fetches, commits or pushes; in a partial clone, git fetches the objects
+it reads.
 
 ## How an item closes
 
-- **The agent closes an item when a maintainer says the review is done** and the independent review (below) is done or
+- **The agent closes an item when the author says the review is done** and the independent review (below) is done or
   waived by name, in the item's own pull request, with `by` set to `author`: a maintainer's merge ratifies it. That `by`
-  says who closed is a guarantee of this process, not of git: the signature does not tell the maintainer from the agent,
-  who works under the account of the maintainer it works for. An item has one pull request open at a time.
+  says who closed is a guarantee of this process, not of git: the signature does not tell the author from the agent, who
+  works under the account of the author it works for. An item has one pull request open at a time.
 - **To close,** on the item's own branch, never on one stacked on another branch: `git fetch`, merge `origin/main`, then
   `./notch close ID`, which names the branch's last commit. The closing is a commit of its own,
   `chore: close <the capability>`, with only `state/<ID>.toml` and `pages/`, pushed. A refusal says the route is wrong:
-  `--commit` is given only on a maintainer's word, and that maintainer checks the commit it names.
+  `--commit` is given only on the author's word, and the author checks the commit it names.
 - **After every merge of `main`,** run `./notch render` and commit `pages/` if it changed. A merge that conflicts is
   made locally: only in `pages/`, run `./notch render` and commit the merge; in `state/`, `cards/` or `roadmap/`, run
-  `git merge --abort` and ask a maintainer.
+  `git merge --abort` and ask the author.
 - **After the closing,** the branch takes only merges of `main` and commits that change only `pages/`, such as
   `./notch render` after a merge: anything else would come after the tree the closing attests. Never a rebase, "Update
   with rebase", an amend or a force-push, which would drop the commit the closing names.
@@ -115,10 +116,10 @@ partial clone, git fetches the objects it reads.
   2. Make the fix (below), and do what `check` asks of the reopened card.
   3. Close again with a first `close`, on the branch.
 - **When a fix does not fit these steps,** because the card must change otherwise or its proof no longer holds in
-  today's files, stop and ask a maintainer: never put a term back only for the proof. After a merge that closed the
-  item, a fix that grows the card, or changes what the item promises or what its card asks as proof, is a new item. If
-  the fix's pull request was merged before its closing, the item closes in a closing pull request from `main`, whose
-  `--commit` names that merge, which a maintainer checks.
+  today's files, stop and ask the author: never put a term back only for the proof. After a merge that closed the item,
+  a fix that grows the card, or changes what the item promises or what its card asks as proof, is a new item. If the
+  fix's pull request was merged before its closing, the item closes in a closing pull request from `main`, whose
+  `--commit` names that merge, which the author checks.
 - **`main` takes no direct push.** A pull request merges only with a merge commit, once it is up to date with `main`,
   signed, and the checks `tests` and `commits` pass: a squash or a rebase makes new commits, and loses the one a closing
   names. The ruleset that enforces this is the maintainers', and no one bypasses it.
@@ -146,10 +147,14 @@ What is known to be wrong or missing today:
 
 ## For contributors (people or agents)
 
-The maintainers own this project: its roadmap, its ruleset and its merges. They are the people the one line of
-[`.github/CODEOWNERS`](.github/CODEOWNERS) names on `main`; write access alone makes no one a maintainer. Every change
-follows the first part. A change made inside the project, by a maintainer or by an agent working for one, also follows
-the second; a pull request from anyone else comes from outside, whatever access they have, and follows the third.
+The maintainers own this project: its rules, its roadmap, its ruleset and its merges. They are the people the one line
+of [`.github/CODEOWNERS`](.github/CODEOWNERS) names on `main`; write access alone makes no one a maintainer. Every
+change follows the first part. A change made inside the project, by a maintainer or by an agent working for one, also
+follows the second; a pull request from anyone else comes from outside, whatever access they have, and follows the
+third. The author of a change made inside the project, an item's or not, is the maintainer who develops it, or for whom
+an agent does, and an item's author is the author of the change under way for it: the maintainers govern the project,
+and the author develops the change and decides on it up to its merge. Opening a pull request,
+which GitHub calls being its author, makes no one the author here, nor does being a commit's git author.
 [CONTRIBUTING.md](CONTRIBUTING.md) says how a change comes in.
 
 ### Every change
@@ -181,10 +186,10 @@ How each is held:
 |---|---|---|
 | the form of each commit and of the title, no item's id, a signature present | `tools/check_pull_request.py`, in the check `commits`, a workflow of its own | checked, unless the pull request changes `.github/`, the tool or the roadmap; one that removes the workflow, and adds no other job of that name, leaves a required check missing, and GitHub holds it |
 | a valid signature, a merge commit, the checks `tests` and `commits` | the maintainers' ruleset | checked, by GitHub |
-| code shape, the tests, the examples, this roadmap and its pages; the roadmap, its pages and the front door do not name a maintainer's private folder; each translation names the git blob of the English it follows, and keeps its code, links and shape | CI | checked, unless the pull request changes what CI runs |
+| code shape, the tests, the examples, this roadmap and its pages; the roadmap, its pages and the front door do not name the private folder; each translation names the git blob of the English it follows, and keeps its code, links and shape | CI | checked, unless the pull request changes what CI runs |
 | English, no real name, comments that say why, a test with a change to the code, nothing that depends on a file git ignores, what the change is worth | a maintainer's reading | best effort |
 | that each translation says what its English says | a review in its language by an AI agent that did not write it, named in the pull request with the commit it saw; a maintainer's reading, that it took place over the text at the head | best effort |
-| that what CI runs was not weakened, that a pull request from outside leaves `roadmap/`, `cards/`, `state/`, `.github/CODEOWNERS` and `notch.toml` alone, that one which writes a closing or changes `notch.toml` waited for a maintainer, who ticked or closed | a maintainer's reading | best effort |
+| that what CI runs was not weakened, that a pull request from outside leaves `roadmap/`, `cards/`, `state/`, `.github/CODEOWNERS` and `notch.toml` alone, that one which writes a closing or changes `notch.toml` waited for a maintainer, and whether the agent or the author ticked or closed it | a maintainer's reading | best effort |
 
 A merge's subject is held to the forms git and GitHub write, save a pull from a path with a space, or with no branch
 from a path or a host with no `/`, which are refused. A subject forged in one of those forms, with names or words of its
@@ -200,12 +205,14 @@ there passes.
   item closes, with a test when it changes what the code does.
 - **A failing test counts only for the reason you predicted.** Before the first run, write down which tests fail and
   why; then read each failure's message against that list.
-- **A plan comes before a branch,** with a section "Contracts, boundaries and proof", and a maintainer approves it.
-- **An agent pushes its branch and opens the pull request as a draft when the suite passes;** only a maintainer marks it
+- **A plan comes before a branch,** with a section "Contracts, boundaries and proof"; the author approves it, and, when
+  it changes `AGENTS.md`, `.github/`, `tools/`, `roadmap/`, `notch.toml` or the ruleset, a maintainer too, who may be
+  the author.
+- **An agent pushes its branch and opens the pull request as a draft when the suite passes;** only the author marks it
   ready, once the independent review is done or waived by name and, if the item closes there, after the closing (best
-  effort: the agent works under a maintainer's account). The agent never merges, and never pushes to `main`.
-- **An independent review** is by an agent or a person who did not write the work and is not the maintainer it is done
-  for: it contrasts the plan with the diff and tries its failure cases.
+  effort: the agent works under the author's account). The agent never merges, and never pushes to `main`.
+- **An independent review** is by an agent or a person who did not write the work and is not the author it is done for:
+  it contrasts the plan with the diff and tries its failure cases.
 - **`.local/` is private and git-ignored.** Nothing in the repository, the roadmap or a card depends on its content, so
   any file in it can be deleted without breaking `check` or CI. Each file there has a known end, and what must last is
   promoted to the repository before it.
@@ -213,8 +220,9 @@ there passes.
 - **A pull request that changes only `state/` and `pages/`** needs no plan and no independent review, only the checks.
 - **To take work from outside into an item's pull request:** `git fetch origin pull/N/head:pr-N`; then, for each step,
   `git cherry-pick -n` the commits that do it, `./notch step ID N`, `git add state/ pages/`, and
-  `git commit --author "<who wrote it>"` with the step's one-line subject. The signature is then the maintainer's, and
-  the git author stays; others who wrote the step are named in the pull request's description.
+  `git commit --author "<who wrote it>"` with the step's one-line subject. The commit is then signed under the account
+  of the maintainer who takes the work in, or for whom an agent does, and its git author is who wrote it; others who
+  wrote the step are named in the pull request's description.
 
 ### A pull request from outside
 
