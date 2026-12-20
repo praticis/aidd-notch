@@ -116,7 +116,7 @@
   - **Verified by:** anyone
   - **Depends on:** P11, P14
   - **State:** a sketch: it has no end yet
-- [ ] P14 A change's author and the maintainers, each in its place
+- [x] P14 A change's author and the maintainers, each in its place
   - **Done when:**
     1. `AGENTS.md` says who the author of a change made inside is, that the maintainers govern, and that `author` is the tool's word for the author
     2. `AGENTS.md` has the author told on a stop, asked on a conflict, approve the plan, say the review is done, give `--commit` and mark ready
@@ -127,4 +127,4 @@
   - **Verified by:** the author (the author reads each sentence against the pull request's table of roles, and each glossary's review is in the pull request)
   - **Depends on:** P11
   - **Not to do:** give an act to anyone who is not a maintainer, change a label, the launcher, `src/` or the format, or translate `AGENTS.md`
-  - **State:** in progress, 3 of 3 steps ([card](../cards/P14.md))
+  - **State:** done on 2026-12-20 ([card](../cards/P14.md))
