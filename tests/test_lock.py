@@ -306,6 +306,37 @@ def test_an_unlink_a_reader_blocks_is_tried_again(project, monkeypatch):
     assert len(calls) == 3 and not (project / LOCK).exists()
 
 
+
+def test_a_release_that_stays_refused_gives_up_after_1_s(project, monkeypatch):
+    clock, calls = [0.0], []
+
+    def refused(path, *args, **kwargs):
+        calls.append(path)
+        if len(calls) > 200:
+            raise RuntimeError("the release never gives up")
+        raise PermissionError(errno.EACCES, "in use")
+
+    with lock.locked(project):
+        # A clock that moves only when the release sleeps, so that the second it tries for is counted, not waited.
+        monkeypatch.setattr(time, "monotonic", lambda: clock[0])
+        monkeypatch.setattr(time, "sleep", lambda seconds: clock.__setitem__(0, clock[0] + seconds))
+        monkeypatch.setattr(os, "unlink", refused)
+    monkeypatch.undo()
+    assert 1.0 <= round(clock[0], 2) <= 1.05 and 20 <= len(calls) <= 22 and (project / LOCK).exists(), (clock, calls)
+
+
+def test_a_lock_gone_before_its_release_is_no_error(project, capsys, monkeypatch):
+    real = os.unlink
+
+    def gone(path, *args, **kwargs):
+        real(path, *args, **kwargs)
+        if str(path).endswith(LOCK):
+            raise FileNotFoundError(errno.ENOENT, "No such file or directory")
+
+    monkeypatch.setattr(os, "unlink", gone)
+    code, out = ask(project, capsys, "render")
+    assert code == 0 and not (project / LOCK).exists(), out
+
 def test_two_takes_on_a_stopped_clock_write_two_lines(project, monkeypatch):
     monkeypatch.setattr(time, "monotonic_ns", lambda: 1)
     monkeypatch.setattr(time, "strftime", lambda *args: "2026-12-02 10:00:00")
