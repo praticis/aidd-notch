@@ -1,0 +1,36 @@
+item = "N12"
+item_mark = "f07a0acd"
+executes = "one agent after the author, and a maintainer since it changes `AGENTS.md` and `roadmap/`, approve the plan"
+repos = ["aidd-notch"]
+ordered = true
+do_not = [
+  "Do not read the lock through a link or open a FIFO or device at its place, nor read more than a line's worth of it.",
+  "Do not print what the lock holds unless it is a line in the form the tool writes: a pid, a host of a closed set of characters, a date, a token.",
+  "Do not break a lock that is held, nor change the 5 s wait, the refusal's exit or the start of its sentence.",
+  "Do not change how the data, the proofs or the pages are read: only the lock's reads change.",
+  "Do not change `docs/`: no promise about the lock changes.",
+]
+stop_if = [
+  "a test that exists must change its expected text or value, beyond the module it names",
+  "the tool's own lock stays after a write on the file system the author works on",
+]
+
+[[step]]
+do = "Move `LOCK`, `WAIT`, `locked`, `take` and `held` from `store.py` to `lock.py`, unchanged; `ops`, the tests and the Layout table of `AGENTS.md` follow."
+proof = ["src/aidd_notch/lock.py", "src/aidd_notch/ops.py"]
+proof_has = ["def locked(", "from aidd_notch.lock import locked"]
+
+[[step]]
+do = "Read the lock by `lstat` and an open that follows no link and waits on nothing, checked by `fstat`; show its line only when it has the form the tool writes."
+proof = ["src/aidd_notch/lock.py", "tests/test_lock.py"]
+proof_has = ["O_NOFOLLOW", "FORM.fullmatch("]
+
+[[step]]
+do = "Write the lock's line as bytes, whole, and delete the file it made, and only that one, when the line fails or the take is stopped; a failure refuses."
+proof = ["src/aidd_notch/lock.py", "tests/test_lock.py"]
+proof_has = ["os.write(", "def itself("]
+
+[[step]]
+do = "Try an `unlink` that a reader blocks again for 1 s, and end the lock's line with a random token in place of the clock."
+proof = ["src/aidd_notch/lock.py", "tests/test_lock.py"]
+proof_has = ["except PermissionError", "token_hex("]
