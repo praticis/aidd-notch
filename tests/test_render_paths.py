@@ -232,8 +232,8 @@ def test_render_leaves_what_a_folder_given_for_the_pages_held(project, capsys, g
 
 
 @pytest.mark.parametrize("settings, link, moved, said", [
-    ('[paths]\npages = "site/plan"\n', "site", None, ("path-link", "site", "site: stands in the way")),
-    ('[paths]\nstate = "data/state"\n', "data", "state", ("folder-unreadable", "data/state", "not in shape"))])
+    ('[paths]\npages = "site/plan"\n', "site", None, ("path-link", "site", ("stands in the way", "site"))),
+    ('[paths]\nstate = "data/state"\n', "data", "state", ("folder-unreadable", "data/state", ("not in shape",)))])
 def test_a_link_in_a_folder_given_is_in_the_way(project, capsys, tmp_path, settings, link, moved, said):
     outside = tmp_path / "outside"
     outside.mkdir()
@@ -246,5 +246,5 @@ def test_a_link_in_a_folder_given_is_in_the_way(project, capsys, tmp_path, setti
     assert said[:2] in [(f.code, f.file) for f in ops.check(project)[1]]
     for args in WRITES:
         code, out = ask(project, capsys, *args)
-        assert code == 2 and said[2] in out, (args, out)
+        assert code == 2 and all(term in out for term in said[2]), (args, out)
     assert sorted(p.relative_to(outside).as_posix() for p in outside.rglob("*")) == beyond

@@ -10,7 +10,7 @@ import threading
 
 import pytest
 from conftest import ask, git, notch, put
-from test_notch_routes import grown_by, ticked
+from test_notch_routes import grown_by, regrown, ticked
 
 from aidd_notch import cli
 from aidd_notch.store import GITS, OUTSIDE
@@ -105,7 +105,6 @@ def test_nothing_outside_the_root_is_read_or_shown(project, capsys, outside, rel
     assert not any(CANARY in text for text in shown(project))
 
 
-
 @links
 @pytest.mark.parametrize("rel", ["roadmap", "cards", "state", "pages", "pages/cards"])
 def test_no_folder_outside_the_root_is_listed(project, capsys, outside, monkeypatch, rel):
@@ -121,6 +120,7 @@ def test_no_folder_outside_the_root_is_listed(project, capsys, outside, monkeypa
         ask(project, capsys, *args)
     monkeypatch.undo()
     assert not [path for path in listed if path.startswith(os.path.realpath(outside))], listed
+
 
 @links
 @pytest.mark.parametrize("rel, code", [("src/books/model.py", "proof-unreadable"),
@@ -190,7 +190,6 @@ def test_a_link_put_at_a_file_after_it_was_checked_is_not_followed(project, caps
                for f in findings), findings
 
 
-
 @pytest.mark.skipif(not hasattr(os, "mkfifo"), reason="no `os.mkfifo`")
 def test_a_fifo_put_at_a_file_after_it_was_checked_is_no_text(project, capsys, monkeypatch):
     real, model = os.open, os.path.realpath(project / "src" / "books" / "model.py")
@@ -202,9 +201,13 @@ def test_a_fifo_put_at_a_file_after_it_was_checked_is_no_text(project, capsys, m
         return real(path, flags, *args)
 
     monkeypatch.setattr(os, "open", swapped)
-    findings = found(project, capsys)
+    said = []
+    worker = threading.Thread(target=lambda: said.append(found(project, capsys)), daemon=True)
+    worker.start()
+    worker.join(10)
     monkeypatch.undo()
-    assert any(f["code"] == "proof-missing" for f in findings), findings
+    assert said and any(f["code"] == "proof-missing" for f in said[0]), said
+
 
 @pytest.mark.skipif(not hasattr(os, "mkfifo"), reason="no `os.mkfifo`")
 def test_a_fifo_reached_by_a_link_in_the_root_never_hangs(project, capsys):
@@ -268,7 +271,6 @@ def test_a_page_entry_that_leaves_the_root_is_refused(project, capsys, outside):
     assert all(os.path.islink(project / rel) for rel in refused) and (outside / "page.md").read_text() == CANARY
 
 
-
 @links
 def test_an_entry_under_a_folder_already_in_the_way_is_said_once(project, capsys, outside):
     (outside / "y.md").write_text(CANARY, encoding="utf-8")
@@ -280,6 +282,7 @@ def test_an_entry_under_a_folder_already_in_the_way_is_said_once(project, capsys
                    for f in findings), findings
     code, out = ask(project, capsys, "render")
     assert code == 2 and "pages/roadmap/y.md" not in out and CANARY not in out, out
+
 
 @links
 @pytest.mark.parametrize("rel", ["pages/cards/B9.md", "pages/cards", "cards/B2.toml", "src/books/model.py",
@@ -316,3 +319,38 @@ def test_the_launcher_hashes_no_proof_outside_the_root(repo, outside):
     git(repo, "commit", "-q", "-m", "link it out")
     done = notch(repo, "close", "B2")
     assert done.returncode == 2 and OUTSIDE in done.stderr and "as the disk has it" not in done.stderr, done.stderr
+
+
+@links
+def test_a_page_entry_into_git_s_own_folder_is_refused(project, capsys):
+    put(project, ".git/config", "[core]\n")
+    os.symlink("../../.git/config", project / "pages" / "cards" / "B9.md")
+    assert ("pages-entry-unreadable", "pages/cards/B9.md", GITS) in [
+        (f["code"], f["file"], f["params"].get("detail")) for f in found(project, capsys)]
+    assert ask(project, capsys, "render")[0] == 2 and os.path.islink(project / "pages" / "cards" / "B9.md")
+
+
+@links
+def test_a_folder_of_the_pages_out_of_the_root_stands_in_the_way_and_its_pages_are_stale(project, capsys, outside):
+    planted(project, outside, "pages/cards")
+    said = sorted((f["code"], f["file"], f["params"].get("detail")) for f in found(project, capsys))
+    assert said == [*(("page-stale", f"pages/cards/{card}.md", None) for card in ("B1", "B2", "B3")),
+                    ("path-link", "pages/cards", None)], said
+
+
+@links
+def test_watch_follows_no_file_out_of_the_root(project, outside):
+    planted(project, outside, "cards/B2.toml")
+    before = cli.stamp(project)
+    os.utime(outside / "cards_B2.toml", ns=(10 ** 18, 10 ** 18))
+    assert "cards/B2.toml" in before and cli.stamp(project) == before
+
+
+@links
+def test_the_launcher_reads_no_card_outside_the_root(repo, outside):
+    regrown(repo)
+    (outside / "B2.toml").write_text('repos = ["a", "b"]\n', encoding="utf-8")
+    git(repo, "update-index", "--assume-unchanged", "cards/B2.toml")
+    linked(repo, "cards/B2.toml", outside / "B2.toml")
+    done = notch(repo, "close", "B2")
+    assert done.returncode == 2 and OUTSIDE in done.stderr and "repositories" not in done.stderr, done.stderr
