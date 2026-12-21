@@ -150,7 +150,7 @@ def state_files(rm: Roadmap) -> list[Finding]:
     for name, own in rm.states.items():
         rel = f"{rm.layout.state}/{name}.toml"
         found += records(rm, name)
-        if name in rm.items and name in rm.cards and state_text(own) != (rm.root / rel).read_text(encoding="utf-8"):
+        if name in rm.items and name in rm.cards and state_text(own) != opened(rm.root, rel)[0]:
             found.append(Finding("state-out-of-form", rel))
     return found
 
@@ -171,7 +171,7 @@ def records(rm: Roadmap, name: str) -> list[Finding]:
 def context(rm: Roadmap, card: dict, at: str) -> list[Finding]:
     found = []
     for read in card.get("read", []):
-        text, why = opened(rm.root / read["path"])
+        text, why = opened(rm.root, read["path"])
         if text is None and why in (None, NOT_REGULAR):
             found.append(Finding("read-missing", at, params={"path": read["path"]}))
         elif why:
@@ -203,7 +203,7 @@ def proofs(rm: Roadmap, step: dict, at: str, n: int) -> tuple[list[Finding], str
     """Why a step's proofs fall short of being read, and the text of those that are."""
     found, held = [], []
     for path in step["proof"]:
-        text, why = opened(rm.root / path, errors="replace")
+        text, why = opened(rm.root, path, errors="replace")
         if text is None:
             found.append(Finding("proof-missing", at, {"step": str(n)}, {"path": path}) if why in (None, NOT_REGULAR) else
                          Finding("proof-unreadable", at, {"step": str(n)}, {"path": path, "detail": why}))

@@ -5,7 +5,6 @@ from __future__ import annotations
 
 import hashlib
 import json
-from pathlib import Path
 
 
 def mark(value) -> str:
@@ -23,7 +22,3 @@ def step_mark(step: dict) -> str:
 
 def text_mark(text: str) -> str:
     return hashlib.sha256(text.encode()).hexdigest()[:8]
-
-
-def file_mark(path: Path) -> str:
-    return text_mark(path.read_text(encoding="utf-8"))

@@ -122,4 +122,4 @@
     4. a loop of links, a FIFO or a device reached by a link never hangs a read nor raises
   - **Verified by:** anyone
   - **Depends on:** N5
-  - **State:** in progress, 1 of 4 steps ([card](../cards/N13.md))
+  - **State:** in progress, 2 of 4 steps ([card](../cards/N13.md))

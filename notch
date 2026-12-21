@@ -76,7 +76,7 @@ def unheld(name: str) -> list[str]:
     one marked unchanged, and the commit named would lack what the closing judged."""
     card = shown("HEAD", f"cards/{name}.toml") or {}
     paths = sorted({path for step in card.get("step", []) for path in step.get("proof", [])})
-    return [path for path in paths if (ROOT / path).is_file() and not (
+    return [path for path in paths if (where := store.resolved(ROOT, path)[0]) and os.path.isfile(where) and not (
         known(f"HEAD:{path}") and git("hash-object", "--path", path, path) == git("rev-parse", f"HEAD:{path}"))]
 
 
@@ -154,7 +154,10 @@ def close(rest: list[str]) -> list[str]:
     if rest and not given(rest, "--commit"):
         today()
         commit = closing(rest[0])
-        repos = tomllib.loads((ROOT / "cards" / f"{rest[0]}.toml").read_text(encoding="utf-8")).get("repos", [])
+        text, why = store.opened(ROOT, f"cards/{rest[0]}.toml")
+        if text is None:
+            raise Refused(f"cards/{rest[0]}.toml cannot be read ({why or 'No such file or directory'})")
+        repos = tomllib.loads(text).get("repos", [])
         if len(repos) != 1:
             raise Refused(f"{rest[0]}'s card names {len(repos)} repositories: give --commit")
         rest = [*rest, "--commit", f"{repos[0]}@{commit}"]
@@ -168,7 +171,7 @@ def today() -> None:
     settings = ROOT / store.SETTINGS
     if not os.path.lexists(settings):
         return
-    text, why = store.opened(settings)
+    text, why = store.opened(ROOT, store.SETTINGS)
     if text is None:
         raise Refused(f"{store.SETTINGS} cannot be read ({why or 'No such file or directory'}): fix it, or close with "
                       "--commit")

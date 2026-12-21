@@ -247,7 +247,7 @@ def stale(rm: Roadmap, pages: dict[str, list]) -> list[Finding]:
     a folder of the pages that cannot be listed."""
     found = []
     for path, parts in pages.items():
-        text, why = opened(rm.root / path)
+        text, why = opened(rm.root, path)
         if text is None and why in (None, NOT_REGULAR):
             found.append(Finding("page-missing", path))
         elif text != markdown(parts):

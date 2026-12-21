@@ -81,7 +81,7 @@ def marks(root: Path) -> list[str]:
     rm = sound(root)
     lines = [f"{name} @ {mark(item)}  ({rm.where[name]})" for name, item in rm.items.items()]
     for path in sorted({read["path"] for card in rm.cards.values() for read in card.get("read", [])}):
-        text, why = opened(root / path)
+        text, why = opened(root, path)
         lines.append(f"{path} @ {text_mark(text) if text is not None else why or 'does not exist'}")
     return lines
 

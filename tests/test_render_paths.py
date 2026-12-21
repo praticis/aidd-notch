@@ -231,9 +231,10 @@ def test_render_leaves_what_a_folder_given_for_the_pages_held(project, capsys, g
     assert code == 1 and f"{planted}: is no page: `render` keeps it" in out, out
 
 
-@pytest.mark.parametrize("settings, link, moved", [('[paths]\npages = "site/plan"\n', "site", None),
-                                                    ('[paths]\nstate = "data/state"\n', "data", "state")])
-def test_a_link_in_a_folder_given_is_in_the_way(project, capsys, tmp_path, settings, link, moved):
+@pytest.mark.parametrize("settings, link, moved, said", [
+    ('[paths]\npages = "site/plan"\n', "site", None, ("path-link", "site", "site: stands in the way")),
+    ('[paths]\nstate = "data/state"\n', "data", "state", ("file-unreadable", "data/state/B1.toml", "not in shape"))])
+def test_a_link_in_a_folder_given_is_in_the_way(project, capsys, tmp_path, settings, link, moved, said):
     outside = tmp_path / "outside"
     outside.mkdir()
     if moved:
@@ -242,8 +243,8 @@ def test_a_link_in_a_folder_given_is_in_the_way(project, capsys, tmp_path, setti
     put(project, "notch.toml", settings)
     prove(project, "B3", 1)
     beyond = sorted(p.relative_to(outside).as_posix() for p in outside.rglob("*"))
-    assert ("path-link", link) in [(f.code, f.file) for f in ops.check(project)[1]]
+    assert said[:2] in [(f.code, f.file) for f in ops.check(project)[1]]
     for args in WRITES:
         code, out = ask(project, capsys, *args)
-        assert code == 2 and "stands in the way" in out and link in out, (args, out)
+        assert code == 2 and said[2] in out, (args, out)
     assert sorted(p.relative_to(outside).as_posix() for p in outside.rglob("*")) == beyond
