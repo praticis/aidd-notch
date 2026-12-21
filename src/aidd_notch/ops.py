@@ -11,7 +11,8 @@ from aidd_notch.marks import mark, step_mark, text_mark
 from aidd_notch.pages import build, markdown, stale
 from aidd_notch.state import progress, record, shifted, standing
 from aidd_notch.findings import Finding
-from aidd_notch.store import Refused, settings, Roadmap, formed, locked, opened, state_text, unwritten, write
+from aidd_notch.lock import locked
+from aidd_notch.store import Refused, settings, Roadmap, formed, opened, state_text, unwritten, write
 
 
 def sound(root: Path) -> Roadmap:

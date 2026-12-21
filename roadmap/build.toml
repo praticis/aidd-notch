@@ -141,3 +141,15 @@ sketch = ["missing the status labels and slots, and how STANDING and status agre
 first_step = "list the status lines and the labels and slots they need"
 verified_by = "anyone"
 depends_on = ["N5"]
+
+[[item]]
+id = "N12"
+title = "The lock read safely, and never left behind by mistake"
+done_when = [
+  "a lock that is a link, a FIFO, a folder or a device is never read through, and reading it never hangs: the refusal gives a reason",
+  "a refusal shows the line a lock holds only when it has the form the tool writes; otherwise it gives a reason",
+  "a take whose line cannot be written refuses, one stopped while it writes its line stops, and neither leaves a lock behind",
+  "a write whose release is refused tries again for 1 s, and no two takes write the same line",
+]
+verified_by = "anyone"
+depends_on = ["N4"]
