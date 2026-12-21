@@ -105,7 +105,7 @@
   - **Verified by:** anyone
   - **Depends on:** N5
   - **State:** a sketch: it has no end yet
-- [ ] N12 The lock read safely, and never left behind by mistake
+- [x] N12 The lock read safely, and never left behind by mistake
   - **Done when:**
     1. a lock that is a link, a FIFO, a folder or a device is never read through, and reading it never hangs: the refusal gives a reason
     2. a refusal shows the line a lock holds only when it has the form the tool writes; otherwise it gives a reason
@@ -113,4 +113,4 @@
     4. a write whose release is refused tries again for 1 s, and no two takes write the same line
   - **Verified by:** anyone
   - **Depends on:** N4
-  - **State:** in progress, 4 of 4 steps ([card](../cards/N12.md))
+  - **State:** done on 2026-12-21 ([card](../cards/N12.md))
