@@ -211,6 +211,52 @@ def test_a_date_in_the_future_is_refused(project, capsys, monkeypatch):
     assert code == 2 and "is in the future" in out, out
 
 
+def test_the_day_itself_is_not_the_future(project, capsys, monkeypatch, known):
+    monkeypatch.setattr(ops, "today", lambda: "2026-12-02")
+    prove(project, "B3", 1)
+    code, out = ask(project, capsys, "step", "B3", "1", "--by", "agent", "--on", "2026-12-03")
+    assert code == 2 and "is in the future: today is 2026-12-02" in out, out
+    assert ask(project, capsys, "step", "B3", "1", "--by", "agent", "--on", "2026-12-02")[0] == 0
+    ready(project, capsys)
+    close = ("close", "B2", "--by", "author", "--on", "2026-12-02", "--commit", "shelf@1234567")
+    assert ask(project, capsys, *close)[0] == 0
+    assert state(project, "B3")["done"]["1"]["on"] == state(project, "B2")["closed"]["on"] == "2026-12-02"
+
+
+def test_a_date_not_given_is_today(project, capsys, monkeypatch, known):
+    monkeypatch.setattr(ops, "today", lambda: "2026-12-02")
+    ready(project, capsys)
+    assert ask(project, capsys, "close", "B2", "--by", "author", "--commit", "shelf@1234567")[0] == 0
+    assert state(project, "B2")["done"]["4"]["on"] == state(project, "B2")["closed"]["on"] == "2026-12-02"
+
+
+@pytest.mark.parametrize("on", ["tomorrow", "2026-12-9", "2999-02-30"])
+def test_a_date_out_of_its_form_is_refused_as_that_and_not_as_the_future(project, capsys, monkeypatch, on):
+    # Compared as text, a date is right only once it is known to be a day: each of these sorts after today.
+    monkeypatch.setattr(ops, "today", lambda: "2026-12-20")
+    prove(project, "B3", 1)
+    before = written(project)
+    code, out = ask(project, capsys, "step", "B3", "1", "--by", "agent", "--on", on)
+    assert code == 2 and "would not be written" in out and "in the future" not in out, out
+    assert written(project) == before
+
+
+@pytest.fixture
+def zone(request):
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setenv("TZ", request.param)
+        time.tzset()
+        yield
+    time.tzset()
+
+
+# A day is the machine's, not UTC's: of two zones 26 hours apart, one is always on another day than UTC.
+@pytest.mark.skipif(not hasattr(time, "tzset"), reason="Windows has no `tzset`")
+@pytest.mark.parametrize("zone", ["UTC-14", "UTC+12"], indirect=True)
+def test_today_is_the_day_of_the_machine_and_not_the_one_in_utc(zone):
+    assert ops.today() == time.strftime("%Y-%m-%d")
+
+
 def test_a_date_off_the_calendar_is_refused_and_found(project, capsys):
     prove(project, "B3", 1)
     code, out = ask(project, capsys, "step", "B3", "1", "--by", "agent", "--on", "2026-02-30")
