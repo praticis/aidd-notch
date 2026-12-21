@@ -1,10 +1,12 @@
 """The project's lock: a write holds it from its first read to its last page, and a write that finds it held waits for
-it, then refuses."""
+it, then refuses, saying what it holds when that is the line the tool writes."""
 from __future__ import annotations
 
 import contextlib
 import os
+import re
 import socket
+import stat
 import time
 from collections.abc import Iterator
 from pathlib import Path
@@ -14,6 +16,14 @@ from aidd_notch.store import Refused
 # The lock a write holds from its first read to its last page: at the project's root, out of the folders `render`
 # deletes, and kept out of git. `WAIT` is read when a write starts.
 LOCK, WAIT = ".aidd-notch.lock", 5.0
+# More than any line the tool writes, and little enough that a lock which is no lock is never read whole.
+SHOWN = 512
+# A read that follows no link and waits for no writer, where the system has the flags.
+READ = os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_NONBLOCK", 0) | getattr(os, "O_BINARY", 0)
+# The line the tool writes, and the only one a refusal shows: anything else in the lock was not written by the tool,
+# and shown there it would speak in the tool's voice. The value is the clock's digits in the versions before the token.
+FORM = re.compile(rb"pid [0-9]{1,10} on [A-Za-z0-9._?-]{1,255}, [0-9]{4}-[0-9]{2}-[0-9]{2} [0-9]{2}:[0-9]{2}:[0-9]{2}, "
+                  rb"[0-9a-f]{1,32}\n?")
 
 
 @contextlib.contextmanager
@@ -21,14 +31,22 @@ def locked(root: Path) -> Iterator[None]:
     """Holds the project's lock while a write runs, and releases it on any way out but a killed process. Two writes at
     once would each read the state before the other wrote it, and one tick would be lost."""
     path = root / LOCK
-    mine = f"pid {os.getpid()} on {socket.gethostname()}, {time.strftime('%Y-%m-%d %H:%M:%S')}, {time.monotonic_ns()}\n"
+    host, now = named(socket.gethostname()), time.strftime("%Y-%m-%d %H:%M:%S")
+    mine = f"pid {os.getpid()} on {host}, {now}, {time.monotonic_ns()}\n"
     take(path, mine)
     try:
         yield
     finally:
-        with contextlib.suppress(OSError):
-            if path.read_text(encoding="utf-8") == mine:
+        if ours(path, mine.encode("ascii")):
+            with contextlib.suppress(OSError):
                 path.unlink()
+
+
+def named(host: str) -> str:
+    """The host as the line names it: in a set of characters that is the same in every Python, and no longer than the
+    form takes, so that the line has the form a refusal shows; any other character, and a host with no name, is a
+    `?`."""
+    return (re.sub(r"[^A-Za-z0-9._-]", "?", host) or "?")[:255]
 
 
 def take(path: Path, mine: str) -> None:
@@ -48,15 +66,63 @@ def take(path: Path, mine: str) -> None:
             continue
         except OSError as why:
             raise Refused(f"the lock {LOCK} cannot be taken: {why.strerror}") from None
-        with os.fdopen(handle, "w", encoding="utf-8") as out:
+        with os.fdopen(handle, "w", encoding="utf-8", newline="\n") as out:
             out.write(mine)
         return
 
 
-def held(path: Path) -> str:
+def ours(path: Path, line: bytes) -> bool:
+    """Whether the lock still holds this write's line: read with no link followed, as many bytes as the line and one."""
     try:
-        age, who = time.time() - path.stat().st_mtime, path.read_text(encoding="utf-8").strip()
+        if not stat.S_ISREG(os.lstat(path).st_mode):
+            return False
+        handle = os.open(path, READ)
     except OSError:
-        age, who = 0.0, "gone since"
-    return (f"another write holds {LOCK} ({who}; {age:.0f} s old): wait for it, or, if no write is running, a killed "
+        return False
+    try:
+        return os.read(handle, len(line) + 1) == line
+    except OSError:
+        return False
+    finally:
+        os.close(handle)
+
+
+def held(path: Path) -> str:
+    data, why, age = looked(path)
+    shown = line_of(data) if data is not None else why
+    return (f"another write holds {LOCK} ({shown}; {age:.0f} s old): wait for it, or, if no write is running, a killed "
             f"command left it: delete it")
+
+
+def looked(path: Path) -> tuple[bytes | None, str, float]:
+    """What the lock holds, or why it is not read, and its age. It is looked at before it is opened, and opened with no
+    link followed and no wait for a writer; what was opened must be what was looked at, for a system with no
+    `O_NOFOLLOW`, where a link put there between the two would be followed."""
+    try:
+        before = os.lstat(path)
+        if not stat.S_ISREG(before.st_mode):
+            return None, "a link" if stat.S_ISLNK(before.st_mode) else "not a regular file", age(before)
+        handle = os.open(path, READ)
+    except FileNotFoundError:
+        return None, "gone since", 0.0
+    except OSError as why:
+        return None, why.strerror or "unreadable", 0.0
+    try:
+        now = os.fstat(handle)
+        same = stat.S_ISREG(now.st_mode) and (now.st_dev, now.st_ino) == (before.st_dev, before.st_ino)
+        return (os.read(handle, SHOWN + 1) if same else None), "not a regular file", age(before)
+    except OSError as why:
+        return None, why.strerror or "unreadable", age(before)
+    finally:
+        os.close(handle)
+
+
+def line_of(data: bytes) -> str:
+    """The lock's line, when it is the line the tool writes; else why not."""
+    if not data:
+        return "empty"
+    return data.removesuffix(b"\n").decode("ascii") if FORM.fullmatch(data) else "not a line this version writes"
+
+
+def age(seen: os.stat_result) -> float:
+    return time.time() - seen.st_mtime
