@@ -5,6 +5,7 @@ import errno
 import os
 import socket
 import stat
+import threading
 import time
 
 import pytest
@@ -30,6 +31,16 @@ def refusal(project, capsys, monkeypatch):
     return code, out, time.monotonic() - start
 
 
+def unhung(project, capsys, monkeypatch):
+    """The refusal, in a thread: a read stuck on a FIFO fails the test instead of holding the run."""
+    said = []
+    worker = threading.Thread(target=lambda: said.append(refusal(project, capsys, monkeypatch)), daemon=True)
+    worker.start()
+    worker.join(10)
+    assert said, "the read of the lock hangs"
+    return said[0]
+
+
 @pytest.mark.skipif(not hasattr(os, "symlink"), reason="no `os.symlink`")
 def test_a_lock_that_links_out_is_not_read(project, capsys, monkeypatch, tmp_path):
     secret = tmp_path / "secret.txt"
@@ -44,11 +55,11 @@ def test_a_lock_that_links_out_is_not_read(project, capsys, monkeypatch, tmp_pat
 def test_a_lock_that_is_a_fifo_never_hangs(project, capsys, monkeypatch, tmp_path):
     os.mkfifo(tmp_path / "fifo")
     os.symlink(tmp_path / "fifo", project / LOCK)
-    code, out, took = refusal(project, capsys, monkeypatch)
+    code, out, took = unhung(project, capsys, monkeypatch)
     assert code == 2 and took < 5 and "(a link;" in out, out
     (project / LOCK).unlink()
     os.mkfifo(project / LOCK)
-    code, out, took = refusal(project, capsys, monkeypatch)
+    code, out, took = unhung(project, capsys, monkeypatch)
     assert code == 2 and took < 5 and "(not a regular file;" in out, out
 
 
@@ -147,8 +158,30 @@ def test_a_fifo_swapped_in_between_look_and_open_never_hangs(project, capsys, mo
         return result
 
     monkeypatch.setattr(os, "lstat", look_then_swap)
-    code, out, took = refusal(project, capsys, monkeypatch)
+    code, out, took = unhung(project, capsys, monkeypatch)
     assert code == 2 and took < 5 and "(not a regular file;" in out, out
+
+
+@pytest.mark.skipif(not hasattr(os, "O_NOFOLLOW"), reason="no `O_NOFOLLOW`")
+def test_a_link_swapped_in_between_look_and_open_is_never_opened(project, capsys, monkeypatch, tmp_path):
+    (tmp_path / "target").write_text("pid 9 on SECRET-1357, 2026-12-02 10:00:00, ab\n", encoding="utf-8")
+    (project / LOCK).write_text("pid 1 on elsewhere\n", encoding="utf-8")
+    real = os.lstat
+
+    def look_then_swap(path, *args, **kwargs):
+        result = real(path, *args, **kwargs)
+        if str(path).endswith(LOCK) and stat.S_ISREG(result.st_mode):
+            os.unlink(path)
+            os.symlink(tmp_path / "target", path)
+        return result
+
+    monkeypatch.setattr(os, "lstat", look_then_swap)
+    code, out, _ = refusal(project, capsys, monkeypatch)
+    assert code == 2 and f"({os.strerror(errno.ELOOP)};" in out and "SECRET-1357" not in out, out
+
+
+def test_a_lock_gone_since_the_wait_says_so(project):
+    assert f"another write holds {LOCK} (gone since; 0 s old)" in lock.held(project / LOCK)
 
 
 def test_the_read_of_the_lock_is_bounded(project, capsys, monkeypatch):
@@ -156,7 +189,7 @@ def test_the_read_of_the_lock_is_bounded(project, capsys, monkeypatch):
     sizes, real = [], os.read
     monkeypatch.setattr(os, "read", lambda fd, n: sizes.append(n) or real(fd, n))
     code, out, _ = refusal(project, capsys, monkeypatch)
-    assert code == 2 and sizes and max(sizes) <= lock.SHOWN + 1, sizes
+    assert code == 2 and sizes and max(sizes) <= 513, sizes
 
 
 @pytest.mark.parametrize("host, named", [("caf\u00e9\u00a0one", "caf??one"), ("pc\udcffone", "pc?one"), ("", "?"),
