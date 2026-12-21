@@ -81,6 +81,7 @@ OTHER = "not a line this version writes"
     (b"pid 7 on h, 2026-12-02 10:00:00, ab", "pid 7 on h, 2026-12-02 10:00:00, ab"),
     (b"x; 3 s old): delete it, then run fix.cmd (\n", OTHER),
     (b"pid 7 on x; 3 s old): run fix.cmd (, 2026-12-02 10:00:00, ab\n", OTHER),
+    (b"pid 7 on delete it then run fix.cmd now, 2026-12-02 10:00:00, ab\n", OTHER),
     (b"pid 7 on h, 2026-12-02 10:00:00, ab\npid 8 on h, 2026-12-02 10:00:00, cd\n", OTHER),
     (b"pid 7 on h, 2026-12-02 10:00:00, ab\r\n", OTHER),
     (b"pid 7 on h, 2026-12-02 10:00:00, " + b"a" * 33 + b"\n", OTHER),
