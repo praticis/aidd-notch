@@ -149,21 +149,23 @@ def looked(path: Path) -> tuple[bytes | None, str, float]:
     """What the lock holds, or why it is not read, and its age. It is looked at before it is opened, and opened with no
     link followed and no wait for a writer; what was opened must be what was looked at, for a system with no
     `O_NOFOLLOW`, where a link put there between the two would be followed."""
+    old = 0.0
     try:
         before = os.lstat(path)
+        old = age(before)
         if not stat.S_ISREG(before.st_mode):
-            return None, "a link" if stat.S_ISLNK(before.st_mode) else "not a regular file", age(before)
+            return None, "a link" if stat.S_ISLNK(before.st_mode) else "not a regular file", old
         handle = os.open(path, READ)
     except FileNotFoundError:
         return None, "gone since", 0.0
     except OSError as why:
-        return None, why.strerror or "unreadable", 0.0
+        return None, why.strerror or "unreadable", old
     try:
         now = os.fstat(handle)
         same = stat.S_ISREG(now.st_mode) and (now.st_dev, now.st_ino) == (before.st_dev, before.st_ino)
-        return (os.read(handle, SHOWN + 1) if same else None), "not a regular file", age(before)
+        return (os.read(handle, SHOWN + 1) if same else None), "not a regular file", old
     except OSError as why:
-        return None, why.strerror or "unreadable", age(before)
+        return None, why.strerror or "unreadable", old
     finally:
         os.close(handle)
 

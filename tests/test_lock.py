@@ -116,8 +116,10 @@ def test_a_lock_that_is_a_folder_says_so(project, capsys, monkeypatch):
     assert code == 2 and "(not a regular file;" in out and "gone since" not in out, out
 
 
-def test_a_lock_that_cannot_be_read_says_why(project, capsys, monkeypatch):
+def test_a_lock_that_cannot_be_read_says_why_and_how_old_it_is(project, capsys, monkeypatch):
     (project / LOCK).write_text("pid 1 on elsewhere\n", encoding="utf-8")
+    an_hour_ago = time.time() - 3600
+    os.utime(project / LOCK, (an_hour_ago, an_hour_ago))
     real = os.open
 
     def denied(path, flags, *args):
@@ -127,7 +129,7 @@ def test_a_lock_that_cannot_be_read_says_why(project, capsys, monkeypatch):
 
     monkeypatch.setattr(os, "open", denied)
     code, out, _ = refusal(project, capsys, monkeypatch)
-    assert code == 2 and "(Permission denied;" in out, out
+    assert code == 2 and "(Permission denied; 36" in out, out
 
 
 @pytest.mark.skipif(not hasattr(os, "symlink"), reason="no `os.symlink`")
