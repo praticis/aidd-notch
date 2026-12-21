@@ -1,4 +1,4 @@
-<!-- translation of docs/check.md, git blob ea94ad2a67e532e5b5fc535ca58b36a90969bada -->
+<!-- translation of docs/check.md, git blob d16f2d56fd7a8550a3d557f6bef76eee0de8ef32 -->
 
 # O que o `check` encontra
 
@@ -24,11 +24,14 @@
   leva a nada), é um achado no lugar onde está, assim como uma pasta que não pode ser listada.
 - **Nada fora da raiz do projeto:** um arquivo ou uma pasta que, por um link, leva para fora da raiz ou para dentro de
   `.git` é um achado no lugar onde está, com o motivo "it resolves outside the project's root" ou "it resolves into
-  git's own folder", e nada dele é lido nem mostrado; na pasta das páginas, é uma entrada que não se consegue dizer se é
-  um arquivo. Um caminho que uma ficha indica, para uma prova ou para um arquivo que ela manda ler, tem forma inválida
-  quando é absoluto, sobe com `..` ou entra em `.git`. Até aí, é conferido; uma pasta trocada por um link enquanto é
-  lida, um nome que só o disco conhece e o Windows são melhor esforço; um hard link, um bind mount e um arquivo do
-  projeto que o git ignora parecem um arquivo qualquer e ficam fora de alcance.
+  git's own folder", e nada dele é lido nem mostrado. Na pasta das páginas, é uma entrada que não se consegue dizer se é
+  um arquivo; mas no caminho de uma página ou de uma das pastas das páginas, ou onde uma escrita põe a cópia parcial
+  dela, é um link que impede a escrita, um achado que não traz nenhum dos dois motivos, e cada página a que se chega por
+  ele conta como defasada, porque nenhuma delas é lida. Um caminho que uma ficha indica, para uma prova ou para um
+  arquivo que ela manda ler, tem forma inválida quando é absoluto, sobe com `..` ou entra em `.git`. Até aí, é
+  conferido; uma pasta trocada por um link enquanto é lida, um nome que só o disco conhece e o Windows são melhor
+  esforço; um hard link, um bind mount e um arquivo do projeto que o git ignora parecem um arquivo qualquer e ficam fora
+  de alcance.
 - **O que impede uma escrita:** veja [A pasta das páginas](pages-folder.md).
 - **Como dados:** `check --json` imprime `{"format": 1, "title", "items", "families", "cards", "pages", "findings"}`,
   cada achado com um `code` estável, seu `file`, seu `place` e seus `params`, na ordem do texto, em ASCII. Cada valor

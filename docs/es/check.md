@@ -1,4 +1,4 @@
-<!-- translation of docs/check.md, git blob ea94ad2a67e532e5b5fc535ca58b36a90969bada -->
+<!-- translation of docs/check.md, git blob d16f2d56fd7a8550a3d557f6bef76eee0de8ef32 -->
 
 # Lo que encuentra `check`
 
@@ -24,11 +24,14 @@
   nada), es un hallazgo en su sitio, y también lo es una carpeta que no se puede listar.
 - **Nada fuera de la raíz del proyecto:** un archivo o una carpeta que, a través de un enlace, acaba fuera de la raíz o
   dentro de `.git` es un hallazgo en su sitio, con la razón "it resolves outside the project's root" o "it resolves into
-  git's own folder", y no se lee ni se muestra nada de él; en la carpeta de las páginas, es una entrada de la que no se
-  puede saber si es un archivo o no. Una ruta que una ficha indica, sea de una prueba o de un archivo que leer, no tiene
-  una forma válida cuando es absoluta, sube con `..` o entra en `.git`. Eso es lo que se comprueba; una carpeta cambiada
-  por un enlace mientras se lee, un nombre que solo conoce el disco y Windows quedan sin garantía; un enlace duro, un
-  bind mount y un archivo del proyecto que git ignora parecen un archivo cualquiera y quedan fuera de alcance.
+  git's own folder", y no se lee ni se muestra nada de él. En la carpeta de las páginas, es una entrada de la que no se
+  puede saber si es un archivo o no; pero en la ruta de una página o de una carpeta de las páginas, o donde una
+  escritura pone su copia parcial, es un enlace que impide una escritura, sin ninguna de esas razones, y cada página a
+  la que se llega a través de él queda desfasada, porque no se lee ninguna de ellas. Una ruta que una ficha indica, sea
+  de una prueba o de un archivo que leer, no tiene una forma válida cuando es absoluta, sube con `..` o entra en `.git`.
+  Eso es lo que se comprueba; una carpeta cambiada por un enlace mientras se lee, un nombre que solo conoce el disco y
+  Windows quedan sin garantía; un enlace duro, un bind mount y un archivo del proyecto que git ignora parecen un archivo
+  cualquiera y quedan fuera de alcance.
 - **Lo que impide una escritura:** [en la carpeta de las páginas](pages-folder.md).
 - **Como datos:** `check --json` imprime `{"format": 1, "title", "items", "families", "cards", "pages", "findings"}`,
   cada hallazgo con un `code` estable, su `file`, su `place` y sus `params`, en el orden del texto, en ASCII. Cada valor

@@ -40,7 +40,7 @@ def goes(root: Path, pages: str, rel: str) -> bool:
 def regular(root: Path, rels: list[str]) -> tuple[list[str], list[Finding]]:
     """Of entries of the pages' folder, by their path from the root, those that are regular files, their link followed,
     and a finding in the place of each that cannot be told one or not, one that resolves outside the root included,
-    never looked at: what `check` and `render` both go by. A link to nothing is no file, and nothing to say."""
+    never read: what `check` and `render` both go by. A link to nothing is no file, and nothing to say."""
     files, untold = [], []
     for rel in rels:
         if (why := resolved(root, rel)[1]) in (OUTSIDE, GITS):
