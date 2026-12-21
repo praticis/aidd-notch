@@ -153,7 +153,7 @@ class Roadmap:
                 self.found += state_shape(state, rel)
 
     def listing(self, folder: str) -> list[Path]:
-        paths, why = listed(self.root / folder)
+        paths, why = listed(self.root, folder)
         if why:
             self.found.append(Finding("folder-unreadable", folder, params={"detail": why}))
         return paths
@@ -272,12 +272,15 @@ def text_of(handle: int, errors: str) -> tuple[str | None, str | None]:
             return None, why.strerror or str(why)
 
 
-def listed(folder: Path) -> tuple[list[Path], str | None]:
-    """The TOML files of a folder of the data, by name, or the reason its listing fails, which `glob` would swallow.
-    A folder that does not exist is empty: a new project has no cards yet."""
+def listed(base: Path, rel: str) -> tuple[list[Path], str | None]:
+    """The TOML files of a folder of the data, by name, or the reason its listing fails, which `glob` would swallow,
+    one outside the project's root included. A folder that does not exist is empty: a new project has no cards yet."""
+    where, why = resolved(base, rel)
+    if where is None:
+        return [], why
     try:
-        with os.scandir(folder) as entries:
-            return sorted((Path(entry.path) for entry in entries if entry.name.endswith(".toml")
+        with os.scandir(where) as entries:
+            return sorted((base / rel / entry.name for entry in entries if entry.name.endswith(".toml")
                            and not entry.name.startswith(".")), key=lambda p: p.name), None
     except FileNotFoundError:
         return [], None

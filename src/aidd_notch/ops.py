@@ -30,7 +30,8 @@ def check(root: Path) -> tuple[Roadmap, list[Finding], int | None]:
         return rm, rm.found, None
     found = rules.check(rm)
     pages = build(rm)
-    found += stale(rm, pages) + paths.in_the_way(rm, list(pages))
+    way = paths.in_the_way(rm, list(pages))
+    found += paths.unsaid(stale(rm, pages), way) + way
     if why := renderer.unready():
         raise Refused(why)
     for path, parts in pages.items():
@@ -68,7 +69,7 @@ def guard(rm: Roadmap, pages: dict) -> list[Path]:
     """Before a write writes anything, the state included: refused when something stands in its way, or a folder of
     the pages cannot be listed; else the leftovers `render` deletes."""
     gone, unlisted = paths.leftovers(rm, list(pages))
-    if found := paths.in_the_way(rm, list(pages)) + unlisted:
+    if found := (way := paths.in_the_way(rm, list(pages))) + paths.unsaid(unlisted, way):
         raise Refused("nothing is written: something stands in the way of the pages or of the state:", found)
     return gone
 

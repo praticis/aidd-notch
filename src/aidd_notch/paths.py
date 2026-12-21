@@ -13,7 +13,7 @@ import stat
 from pathlib import Path
 
 from aidd_notch.findings import Finding
-from aidd_notch.store import Roadmap
+from aidd_notch.store import GITS, OUTSIDE, Roadmap, resolved
 
 # The folders of the pages `render` lists and deletes in, and the form of a page in each. A page of a card or of a
 # family that left has that form too, and goes, as does a `.partial` a write left; in any case of letters, as on a disk
@@ -39,10 +39,13 @@ def goes(root: Path, pages: str, rel: str) -> bool:
 
 def regular(root: Path, rels: list[str]) -> tuple[list[str], list[Finding]]:
     """Of entries of the pages' folder, by their path from the root, those that are regular files, their link followed,
-    and a finding in the place of each that cannot be told one or not: what `check` and `render` both go by. A link to
-    nothing is no file, and nothing to say."""
+    and a finding in the place of each that cannot be told one or not, one that resolves outside the root included,
+    never looked at: what `check` and `render` both go by. A link to nothing is no file, and nothing to say."""
     files, untold = [], []
     for rel in rels:
+        if (why := resolved(root, rel)[1]) in (OUTSIDE, GITS):
+            untold.append(Finding("pages-entry-unreadable", rel, params={"detail": why}))
+            continue
         try:
             if stat.S_ISREG((root / rel).stat().st_mode):
                 files.append(rel)
@@ -102,6 +105,14 @@ def in_the_way(rm: Roadmap, pages: list[str]) -> list[Finding]:
     return list(found.values())
 
 
+def unsaid(found: list[Finding], way: list[Finding]) -> list[Finding]:
+    """The findings of the pages' folder, but an entry that cannot be told a file at a path, or under one, that what
+    stands in a write's way already names: each is said once, in the words of the refusal."""
+    named = {finding.file for finding in way}
+    return [f for f in found if not (f.code == "pages-entry-unreadable"
+                                     and any(f.file == rel or f.file.startswith(f"{rel}/") for rel in named))]
+
+
 def leftovers(rm: Roadmap, pages: list[str]) -> tuple[list[Path], list[Finding]]:
     """The files `render` deletes: in each folder of the pages, one of a page's form, or its `.partial`, that the data
     does not generate now; and each folder it cannot list, but for a file in its place, which `in_the_way` says once,
@@ -109,6 +120,8 @@ def leftovers(rm: Roadmap, pages: list[str]) -> tuple[list[Path], list[Finding]]
     gone, unlisted, root = [], [], rm.root
     for name in FORMS:
         folder = root / rm.layout.pages / name
+        if resolved(root, f"{rm.layout.pages}/{name}".rstrip("/"))[0] is None:
+            continue
         try:
             with os.scandir(folder) as entries:
                 listed = [Path(entry.path).relative_to(root).as_posix() for entry in entries

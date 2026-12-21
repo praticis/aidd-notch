@@ -11,7 +11,7 @@ from aidd_notch.labels import LABELS, SLOT
 from aidd_notch.model import VERIFIERS
 from aidd_notch.paths import goes, regular
 from aidd_notch.state import by_kind, closed, next_step, progress, record, states, uncarded
-from aidd_notch.store import NOT_REGULAR, Roadmap, opened
+from aidd_notch.store import NOT_REGULAR, Roadmap, opened, resolved
 
 class L(str):
     """A label in its place: the generator's text, the project's or the English, with its slots filled. It is written
@@ -260,19 +260,43 @@ def stale(rm: Roadmap, pages: dict[str, list]) -> list[Finding]:
 def walked(root: Path, folder: str) -> tuple[list[str], list[Finding]]:
     """The files under a folder, by their path from the root, and each folder of it that cannot be listed, and each
     entry that cannot be told a file or not. A folder that does not exist is empty: a new project has no pages yet; a
-    file in a folder's place is said once, as what stands in a write's way. A name that starts with a dot (a
-    `.DS_Store` the Finder leaves, an editor's swap copy, the `._` copy macOS writes on exFAT or SMB) is never a page,
-    nor named."""
-    files, unlisted = [], []
-
-    def error(why: OSError) -> None:
-        if not isinstance(why, (FileNotFoundError, NotADirectoryError)):
-            unlisted.append(Finding("pages-folder-unreadable", Path(why.filename).relative_to(root).as_posix(),
-                                    params={"detail": why.strerror or str(why)}))
-    for top, folders, names in os.walk(root / folder, onerror=error):
-        folders[:] = [name for name in folders if not name.startswith(".")]
-        found, untold = regular(root, [(Path(top) / name).relative_to(root).as_posix() for name in names
-                                       if not name.startswith(".")])
+    file in a folder's place is said once, as what stands in a write's way, as is the folder itself when it resolves
+    outside the root. A name that starts with a dot (a `.DS_Store` the Finder leaves, an editor's swap copy, the `._`
+    copy macOS writes on exFAT or SMB) is never a page, nor named. Each folder goes by name, its entries before its
+    folders, and no link is walked into."""
+    files, unlisted, stack = [], [], [folder]
+    if resolved(root, folder)[0] is None:
+        return files, unlisted
+    while stack:
+        rel = stack.pop()
+        names, folders, why = scanned(root, rel)
+        if why:
+            unlisted.append(Finding("pages-folder-unreadable", rel, params={"detail": why}))
+        found, untold = regular(root, [f"{rel}/{name}" for name in names])
         files += found
         unlisted += untold
+        stack += [f"{rel}/{name}" for name in reversed(folders)]
     return files, unlisted
+
+
+def scanned(root: Path, rel: str) -> tuple[list[str], list[str], str | None]:
+    """The names in a folder of the pages, but a dot's, by name: the entries, and the folders to walk into, which a link
+    never is, nor a folder that resolves outside the root (a junction on Windows); or why its listing fails.
+    One that does not exist, or a file in its place, holds nothing."""
+    try:
+        with os.scandir(root / rel) as listing:
+            seen = sorted((entry for entry in listing if not entry.name.startswith(".")), key=lambda entry: entry.name)
+    except (FileNotFoundError, NotADirectoryError):
+        return [], [], None
+    except OSError as why:
+        return [], [], why.strerror or str(why)
+    folders = [entry.name for entry in seen if inward(root, f"{rel}/{entry.name}", entry)]
+    return [entry.name for entry in seen if entry.name not in folders], folders, None
+
+
+def inward(root: Path, rel: str, entry: os.DirEntry) -> bool:
+    """Whether an entry is a folder to walk into: a real one, not a link, that stays in the root."""
+    try:
+        return entry.is_dir(follow_symlinks=False) and resolved(root, rel)[0] is not None
+    except OSError:
+        return False

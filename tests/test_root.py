@@ -12,6 +12,7 @@ import pytest
 from conftest import ask, git, notch, put
 from test_notch_routes import grown_by, ticked
 
+from aidd_notch import cli
 from aidd_notch.store import GITS, OUTSIDE
 
 CANARY = "CANARY-5e3f"
@@ -65,7 +66,8 @@ def test_a_path_of_the_project_keeps_its_form(project, capsys, path):
 # Each file and folder the tool reads or lists, swapped for a link to a copy outside the root that names the canary
 # where a read would show it: in a key a shape finding names, in a title a page shows, in a file name a listing says.
 TARGETS = ["notch.toml", "roadmap/base.toml", "cards/B2.toml", "state/B2.toml", "src/books/model.py",
-           "docs/architecture.md", "pages/STANDING.md", "pages/cards/B2.md"]
+           "docs/architecture.md", "pages/STANDING.md", "pages/cards/B2.md", "roadmap", "cards", "state", "pages",
+           "pages/cards"]
 
 
 def planted(project, outside, rel):
@@ -103,10 +105,27 @@ def test_nothing_outside_the_root_is_read_or_shown(project, capsys, outside, rel
     assert not any(CANARY in text for text in shown(project))
 
 
+
+@links
+@pytest.mark.parametrize("rel", ["roadmap", "cards", "state", "pages", "pages/cards"])
+def test_no_folder_outside_the_root_is_listed(project, capsys, outside, monkeypatch, rel):
+    planted(project, outside, rel)
+    listed, real = [], os.scandir
+
+    def scanning(path="."):
+        listed.append(os.path.realpath(path))
+        return real(path)
+
+    monkeypatch.setattr(os, "scandir", scanning)
+    for args in (("check",), ("render",), ("status",), ("marks",)):
+        ask(project, capsys, *args)
+    monkeypatch.undo()
+    assert not [path for path in listed if path.startswith(os.path.realpath(outside))], listed
+
 @links
 @pytest.mark.parametrize("rel, code", [("src/books/model.py", "proof-unreadable"),
                                        ("docs/architecture.md", "read-unreadable"),
-                                       ("cards/B2.toml", "file-unreadable")])
+                                       ("cards/B2.toml", "file-unreadable"), ("cards", "folder-unreadable")])
 def test_what_resolves_outside_the_root_is_a_finding_that_says_so(project, capsys, outside, rel, code):
     planted(project, outside, rel)
     assert any(f["code"] == code and f["params"].get("detail") == OUTSIDE for f in found(project, capsys))
@@ -169,6 +188,7 @@ def test_a_link_put_at_a_file_after_it_was_checked_is_not_followed(project, caps
     monkeypatch.undo()
     assert any(f["code"] == "proof-unreadable" and f["params"]["detail"] == os.strerror(errno.ELOOP)
                for f in findings), findings
+
 
 
 @pytest.mark.skipif(not hasattr(os, "mkfifo"), reason="no `os.mkfifo`")
@@ -235,7 +255,35 @@ def test_the_root_given_by_a_link_reads_inside_it(project, capsys, tmp_path):
 
 
 @links
-@pytest.mark.parametrize("rel", ["cards/B2.toml", "src/books/model.py", "docs/architecture.md"])
+def test_a_page_entry_that_leaves_the_root_is_refused(project, capsys, outside):
+    (outside / "page.md").write_text(CANARY, encoding="utf-8")
+    os.symlink(outside / "page.md", project / "pages" / "cards" / "B9.md")
+    os.symlink(outside, project / "pages" / "cards" / "B8.md")
+    os.symlink(outside / "page.md", project / "pages" / "notes.txt")
+    findings = found(project, capsys)
+    refused = {f["file"] for f in findings if f["code"] == "pages-entry-unreadable" and f["params"]["detail"] == OUTSIDE}
+    assert refused == {"pages/cards/B9.md", "pages/cards/B8.md", "pages/notes.txt"}, findings
+    code, out = ask(project, capsys, "render")
+    assert code == 2 and CANARY not in out, out
+    assert all(os.path.islink(project / rel) for rel in refused) and (outside / "page.md").read_text() == CANARY
+
+
+
+@links
+def test_an_entry_under_a_folder_already_in_the_way_is_said_once(project, capsys, outside):
+    (outside / "y.md").write_text(CANARY, encoding="utf-8")
+    os.symlink(outside / "y.md", project / "docs" / "y.md")
+    linked(project, "pages/roadmap", "../docs")
+    findings = found(project, capsys)
+    assert ("path-link", "pages/roadmap") in {(f["code"], f["file"]) for f in findings}, findings
+    assert not any(f["code"] == "pages-entry-unreadable" and f["file"].startswith("pages/roadmap/")
+                   for f in findings), findings
+    code, out = ask(project, capsys, "render")
+    assert code == 2 and "pages/roadmap/y.md" not in out and CANARY not in out, out
+
+@links
+@pytest.mark.parametrize("rel", ["pages/cards/B9.md", "pages/cards", "cards/B2.toml", "src/books/model.py",
+                                 "docs/architecture.md"])
 def test_what_lies_outside_does_not_change_the_answer(project, capsys, tmp_path, rel):
     answers = []
     for kind in ("file", "folder", "nothing"):
@@ -249,6 +297,12 @@ def test_what_lies_outside_does_not_change_the_answer(project, capsys, tmp_path,
         linked(copy, rel, target)
         answers.append(found(copy, capsys))
     assert answers[0] == answers[1] == answers[2], answers
+
+
+@links
+def test_watch_sees_no_folder_outside_the_root(project, outside):
+    planted(project, outside, "cards")
+    assert not any(rel.startswith("cards/") for rel in cli.stamp(project))
 
 
 @links
