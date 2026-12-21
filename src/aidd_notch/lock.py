@@ -3,6 +3,7 @@ it, then refuses, saying what it holds when that is the line the tool writes."""
 from __future__ import annotations
 
 import contextlib
+import errno
 import os
 import re
 import socket
@@ -18,6 +19,8 @@ from aidd_notch.store import Refused
 LOCK, WAIT = ".aidd-notch.lock", 5.0
 # More than any line the tool writes, and little enough that a lock which is no lock is never read whole.
 SHOWN = 512
+# Bytes, never text, where the system tells them apart: a text write on Windows would end the line with `\r\n`.
+MADE = os.O_CREAT | os.O_EXCL | os.O_WRONLY | getattr(os, "O_BINARY", 0)
 # A read that follows no link and waits for no writer, where the system has the flags.
 READ = os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_NONBLOCK", 0) | getattr(os, "O_BINARY", 0)
 # The line the tool writes, and the only one a refusal shows: anything else in the lock was not written by the tool,
@@ -32,14 +35,13 @@ def locked(root: Path) -> Iterator[None]:
     once would each read the state before the other wrote it, and one tick would be lost."""
     path = root / LOCK
     host, now = named(socket.gethostname()), time.strftime("%Y-%m-%d %H:%M:%S")
-    mine = f"pid {os.getpid()} on {host}, {now}, {time.monotonic_ns()}\n"
-    take(path, mine)
+    line = f"pid {os.getpid()} on {host}, {now}, {time.monotonic_ns()}\n".encode("ascii")
+    take(path, line)
     try:
         yield
     finally:
-        if ours(path, mine.encode("ascii")):
-            with contextlib.suppress(OSError):
-                path.unlink()
+        if ours(path, line):
+            release(path)
 
 
 def named(host: str) -> str:
@@ -49,7 +51,7 @@ def named(host: str) -> str:
     return (re.sub(r"[^A-Za-z0-9._-]", "?", host) or "?")[:255]
 
 
-def take(path: Path, mine: str) -> None:
+def take(path: Path, line: bytes) -> None:
     """Creates the lock with `O_EXCL`, or waits for the write that holds it, then refuses. On a local disk, creating a
     file that must not exist is one step that two writes never both win; a `flock`, which a killed process would free,
     is not seen from a Mac's containers. It never breaks a lock: only a person can tell a slow write from a killed one,
@@ -58,7 +60,7 @@ def take(path: Path, mine: str) -> None:
     end = time.monotonic() + WAIT
     while True:
         try:
-            handle = os.open(path, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o644)
+            handle = os.open(path, MADE, 0o644)
         except FileExistsError:
             if time.monotonic() >= end:
                 raise Refused(held(path)) from None
@@ -66,9 +68,40 @@ def take(path: Path, mine: str) -> None:
             continue
         except OSError as why:
             raise Refused(f"the lock {LOCK} cannot be taken: {why.strerror}") from None
-        with os.fdopen(handle, "w", encoding="utf-8", newline="\n") as out:
-            out.write(mine)
+        written(path, handle, line)
         return
+
+
+def written(path: Path, handle: int, line: bytes) -> None:
+    """The lock's line, whole: a lock left empty or cut would hold every write after it, so a take whose line fails, or
+    that is stopped while it writes it, deletes the file it made. Only that file: it is compared with what stands at
+    the path while it is still open, since a person may have deleted the lock and another write taken it, and a file
+    closed may give its number to the next one made."""
+    same = False
+    try:
+        try:
+            while line:
+                if not (n := os.write(handle, line)):
+                    raise OSError(errno.ENOSPC, os.strerror(errno.ENOSPC))
+                line = line[n:]
+        finally:
+            same = itself(path, handle)
+            os.close(handle)
+    except BaseException as why:
+        if same:
+            release(path)
+        if isinstance(why, OSError):
+            raise Refused(f"the lock {LOCK} cannot be taken: {why.strerror}") from None
+        raise
+
+
+def itself(path: Path, handle: int) -> bool:
+    """Whether what stands at the path is the file open at the handle."""
+    try:
+        at, made = os.lstat(path), os.fstat(handle)
+    except OSError:
+        return False
+    return (at.st_dev, at.st_ino) == (made.st_dev, made.st_ino)
 
 
 def ours(path: Path, line: bytes) -> bool:
@@ -85,6 +118,11 @@ def ours(path: Path, line: bytes) -> bool:
         return False
     finally:
         os.close(handle)
+
+
+def release(path: Path) -> None:
+    with contextlib.suppress(OSError):
+        os.unlink(path)
 
 
 def held(path: Path) -> str:

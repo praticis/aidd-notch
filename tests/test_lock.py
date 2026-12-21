@@ -1,15 +1,16 @@
-"""The project's lock: whom it names, that a write frees only its own, and that it is never read through a link or
-past a line."""
+"""The project's lock: whom it names, that a write frees only its own, that it is never read through a link or past a
+line, and that a take which cannot write its line leaves none behind."""
 
 import errno
 import itertools
 import os
 import socket
 import stat
+import threading
 import time
 
 import pytest
-from conftest import ask, prove, put
+from conftest import ask, prove, put, written
 
 from aidd_notch import lock
 
@@ -205,3 +206,78 @@ def test_a_host_out_of_its_set_is_named_with_a_question_mark_and_shown(project, 
         said = lock.held(project / LOCK)
     assert line.startswith(f"pid {os.getpid()} on {named}, ".encode()), line
     assert f"({line.decode().strip()};" in said and not (project / LOCK).exists(), said
+
+
+def test_a_short_write_is_finished(project, monkeypatch):
+    real = os.write
+    monkeypatch.setattr(os, "write", lambda fd, data: real(fd, data[: max(1, len(data) // 2)]))
+    with lock.locked(project):
+        line = (project / LOCK).read_bytes()
+    monkeypatch.undo()
+    assert line.startswith(b"pid ") and line.endswith(b"\n") and not (project / LOCK).exists()
+
+
+@pytest.mark.parametrize("where", ["write", "close"])
+def test_a_line_that_cannot_be_written_leaves_no_lock(project, capsys, monkeypatch, where):
+    real, calls = getattr(os, where), []
+
+    def failing(fd, *args):
+        calls.append(fd)
+        if where == "write" and len(calls) == 1:
+            return real(fd, args[0][: len(args[0]) // 2])
+        if where == "close":
+            real(fd)
+            if len(calls) > 1:
+                return None
+        raise OSError(errno.ENOSPC, "No space left on device")
+
+    before = written(project)
+    monkeypatch.setattr(os, where, failing)
+    code, out = ask(project, capsys, "render")
+    monkeypatch.undo()
+    assert code == 2 and "cannot be taken: No space left on device" in out, out
+    assert not (project / LOCK).exists() and written(project) == before
+
+
+@pytest.mark.skipif(os.name == "nt", reason="a file open on Windows cannot be deleted")
+def test_a_take_whose_line_fails_deletes_only_the_file_it_made(project, capsys, monkeypatch):
+    def swapped(fd, data):
+        (project / LOCK).unlink()
+        (project / LOCK).write_bytes(b"theirs\n")
+        raise OSError(errno.EIO, "Input/output error")
+
+    monkeypatch.setattr(os, "write", swapped)
+    code, out = ask(project, capsys, "render")
+    monkeypatch.undo()
+    assert code == 2 and "cannot be taken: Input/output error" in out, out
+    assert (project / LOCK).read_bytes() == b"theirs\n"
+
+
+def test_a_write_that_writes_nothing_is_refused(project, monkeypatch):
+    monkeypatch.setattr(os, "write", lambda fd, data: 0)
+    said = []
+
+    def take():
+        try:
+            with lock.locked(project):
+                said.append("taken")
+        except lock.Refused as why:
+            said.append(str(why))
+
+    worker = threading.Thread(target=take, daemon=True)
+    worker.start()
+    worker.join(3)
+    monkeypatch.undo()
+    assert said and "cannot be taken" in said[0] and not (project / LOCK).exists(), said
+
+
+def test_a_take_stopped_while_it_writes_its_line_leaves_no_lock(project, monkeypatch):
+    def interrupted(fd, data):
+        raise KeyboardInterrupt
+
+    monkeypatch.setattr(os, "write", interrupted)
+    with pytest.raises(KeyboardInterrupt):
+        with lock.locked(project):
+            pass
+    monkeypatch.undo()
+    assert not (project / LOCK).exists()
