@@ -71,7 +71,7 @@
   - **State:** done on 2026-12-06 ([card](../cards/N6.md))
 - [ ] N7 What the first client cannot do without
   - **Done when:**
-    1. a proof and a commit may be in a second repository, declared in `notch.toml`; `..` in a proof is refused
+    1. a proof and a commit may be in a second repository, declared in `notch.toml`
     2. an item closes with no card: a state file with only `closed`, and its commits
     3. an id may be `C-1` or `E4-2`
     4. an item takes a `slice` from a closed list in `notch.toml`
@@ -114,3 +114,12 @@
   - **Verified by:** anyone
   - **Depends on:** N4
   - **State:** done on 2026-12-21 ([card](../cards/N12.md))
+- [ ] N13 Nothing read outside the project's root
+  - **Done when:**
+    1. a proof or a file to read is a path in the project: one that is absolute, goes up with `..` or into `.git`, is out of form
+    2. no file or folder that resolves outside the project's root or into `.git` is read or listed: a finding says so, and shows nothing of it
+    3. a link that stays in the project's root, as a `notch.toml` in a submodule, reads as today
+    4. a loop of links, a FIFO or a device reached by a link never hangs a read nor raises
+  - **Verified by:** anyone
+  - **Depends on:** N5
+  - **State:** can start ([card](../cards/N13.md))
