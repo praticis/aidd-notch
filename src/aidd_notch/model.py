@@ -9,7 +9,10 @@ import re
 from aidd_notch.findings import Finding
 
 # A date and a step number in ASCII digits only: `\d` would also take the digits of other scripts.
-FORMS ={"id": r"[A-Z]{1,2}[0-9]+(?:\.[0-9]+)*", "name": r"[\w.-]+", "path": r"[\w./-]+", "mark": r"[0-9a-f]{8}",
+# A path a card gives is one of the project: never absolute, never up with `..`, never into git's own `.git`, in any
+# case of letters and with dots after it, as a disk that does not tell them apart, or Windows, would read it.
+FORMS ={"id": r"[A-Z]{1,2}[0-9]+(?:\.[0-9]+)*", "name": r"[\w.-]+", "mark": r"[0-9a-f]{8}",
+        "path": r"(?!/)(?!(?:.*/)?\.\.(?:/|$))(?!(?i:(?:.*/)?\.git\.*(?:/|$)))[\w./-]+",
          "date": r"[0-9]{4}-[0-9]{2}-[0-9]{2}", "commit": r"[\w.-]+@[0-9a-f]{7,40}", "who": r"[a-z][a-z0-9-]{0,31}",
          "number": r"[1-9][0-9]?", "family": r"[a-z0-9][a-z0-9_.-]*", "folder": r"[A-Za-z0-9_-]+(?:/[A-Za-z0-9_-]+)*",
          "language": r"[A-Za-z]{2,3}(?:-[A-Za-z0-9]{1,8})*", "within": r"[\w.-]+(?:/[\w.-]+)*"}
