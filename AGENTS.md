@@ -137,6 +137,8 @@ What is known to be wrong or missing today:
 - `status` speaks English whatever the project's language, and STANDING says it is what `status` prints, which is not
   word for word;
 - `watch` tries again a write that the lock refused only when the data change again;
+- a proof or a file to read may be any file inside the root but one in `.git`, one that git ignores included: `check`
+  says whether a proof holds a term the card names, and shows, as `marks` does, the mark of a file to read;
 - a card that names two repositories cannot close through the tool yet;
 - `./notch close` compares only a card's proofs on the disk with `HEAD`, and trusts what git stores: work outside them
   that git ignores, or a user's `clean` filter that drops a proof's term, is missing from the commit it names;

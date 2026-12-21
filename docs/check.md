@@ -16,6 +16,13 @@
   or the neighbour the JSON gives as `other`; a delimiter left dormant in another value may make it a third.
 - **A file that cannot be read** as text, or that is not a regular file (a folder, a FIFO, a link to nothing), is a
   finding in its place, and so is a folder that cannot be listed.
+- **Nothing outside the project's root:** a file or a folder that resolves outside the root, or into `.git`, through a
+  link, is a finding in its place, its reason "it resolves outside the project's root" or "it resolves into git's own
+  folder", and nothing of it is read or shown; in the pages' folder, it is an entry that cannot be told a file or not.
+  A path a card gives, to a proof or to a file to read, is out of form when it is absolute, goes up with `..`, or goes
+  into `.git`. That much is checked; a folder swapped for a link while it is read, a name only the disk knows, and
+  Windows are best effort; a hard link, a bind mount and a file of the project that git ignores look like any file, and
+  are out of reach.
 - **What stands in a write's way:** [under the pages' folder](pages-folder.md).
 - **As data:** `check --json` prints `{"format": 1, "title", "items", "families", "cards", "pages", "findings"}`, each
   finding a stable `code`, its `file`, its `place` and its `params`, in the order of the text, in ASCII. Each value of a
