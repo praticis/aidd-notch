@@ -6,6 +6,7 @@ import contextlib
 import errno
 import os
 import re
+import secrets
 import socket
 import stat
 import time
@@ -32,10 +33,11 @@ FORM = re.compile(rb"pid [0-9]{1,10} on [A-Za-z0-9._?-]{1,255}, [0-9]{4}-[0-9]{2
 @contextlib.contextmanager
 def locked(root: Path) -> Iterator[None]:
     """Holds the project's lock while a write runs, and releases it on any way out but a killed process. Two writes at
-    once would each read the state before the other wrote it, and one tick would be lost."""
+    once would each read the state before the other wrote it, and one tick would be lost. A random token ends the line,
+    so that no two takes write the same one, whatever the clock, the pid or the host."""
     path = root / LOCK
     host, now = named(socket.gethostname()), time.strftime("%Y-%m-%d %H:%M:%S")
-    line = f"pid {os.getpid()} on {host}, {now}, {time.monotonic_ns()}\n".encode("ascii")
+    line = f"pid {os.getpid()} on {host}, {now}, {secrets.token_hex(8)}\n".encode("ascii")
     take(path, line)
     try:
         yield
@@ -121,8 +123,19 @@ def ours(path: Path, line: bytes) -> bool:
 
 
 def release(path: Path) -> None:
-    with contextlib.suppress(OSError):
-        os.unlink(path)
+    """Deletes the lock. On Windows a reader that has it open keeps it from being deleted, so the delete is tried again
+    for 1 s; past that the lock stays, best effort, and a person deletes it."""
+    end = time.monotonic() + 1.0
+    while True:
+        try:
+            os.unlink(path)
+            return
+        except PermissionError:
+            if time.monotonic() >= end:
+                return
+            time.sleep(0.05)
+        except OSError:
+            return
 
 
 def held(path: Path) -> str:

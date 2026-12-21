@@ -2,7 +2,6 @@
 line, and that a take which cannot write its line leaves none behind."""
 
 import errno
-import itertools
 import os
 import socket
 import stat
@@ -32,9 +31,7 @@ def test_the_lock_names_the_process_and_its_host(project, monkeypatch):
     assert line.startswith(f"pid {os.getpid()} on somewhere, "), line
 
 
-def test_a_lock_that_is_no_longer_ours_is_left_alone(project, monkeypatch):
-    # Two takes in a row can share a tick of a coarse clock; a count keeps their lines apart.
-    monkeypatch.setattr(time, "monotonic_ns", itertools.count(1).__next__)
+def test_a_lock_that_is_no_longer_ours_is_left_alone(project):
     first, second = lock.locked(project), lock.locked(project)
     first.__enter__()
     (project / LOCK).unlink()
@@ -208,6 +205,15 @@ def test_a_host_out_of_its_set_is_named_with_a_question_mark_and_shown(project, 
     assert f"({line.decode().strip()};" in said and not (project / LOCK).exists(), said
 
 
+def test_the_lock_on_the_disk_is_its_line_as_bytes(project, monkeypatch):
+    monkeypatch.setattr(socket, "gethostname", lambda: "somewhere")
+    monkeypatch.setattr(time, "strftime", lambda *args: "2026-12-02 10:00:00")
+    monkeypatch.setattr(lock.secrets, "token_hex", lambda n: "0" * 2 * n)
+    with lock.locked(project):
+        line = (project / LOCK).read_bytes()
+    assert line == f"pid {os.getpid()} on somewhere, 2026-12-02 10:00:00, {'0' * 16}\n".encode()
+
+
 def test_a_short_write_is_finished(project, monkeypatch):
     real = os.write
     monkeypatch.setattr(os, "write", lambda fd, data: real(fd, data[: max(1, len(data) // 2)]))
@@ -281,3 +287,28 @@ def test_a_take_stopped_while_it_writes_its_line_leaves_no_lock(project, monkeyp
             pass
     monkeypatch.undo()
     assert not (project / LOCK).exists()
+
+
+def test_an_unlink_a_reader_blocks_is_tried_again(project, monkeypatch):
+    real, calls = os.unlink, []
+
+    def busy(path, *args, **kwargs):
+        calls.append(path)
+        if len(calls) <= 2:
+            raise PermissionError(errno.EACCES, "in use")
+        return real(path, *args, **kwargs)
+
+    with lock.locked(project):
+        monkeypatch.setattr(os, "unlink", busy)
+    monkeypatch.undo()
+    assert len(calls) == 3 and not (project / LOCK).exists()
+
+
+def test_two_takes_on_a_stopped_clock_write_two_lines(project, monkeypatch):
+    monkeypatch.setattr(time, "monotonic_ns", lambda: 1)
+    monkeypatch.setattr(time, "strftime", lambda *args: "2026-12-02 10:00:00")
+    with lock.locked(project):
+        first = (project / LOCK).read_bytes()
+    with lock.locked(project):
+        second = (project / LOCK).read_bytes()
+    assert first != second
