@@ -113,4 +113,4 @@
     4. a write whose release is refused tries again for 1 s, and no two takes write the same line
   - **Verified by:** anyone
   - **Depends on:** N4
-  - **State:** can start ([card](../cards/N12.md))
+  - **State:** in progress, 1 of 4 steps ([card](../cards/N12.md))

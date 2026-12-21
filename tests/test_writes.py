@@ -9,7 +9,7 @@ from pathlib import Path
 import pytest
 from conftest import B1_STATE, B2_STATE, ask, git, prove, put, state, swap, written
 
-from aidd_notch import cli, ops, store
+from aidd_notch import cli, lock, ops
 
 LOCK = ".aidd-notch.lock"
 B2_TICK_4 = '4 = { on = "2026-11-28", by = "agent", mark = "9ef714f0" }\n'
@@ -67,7 +67,7 @@ def test_two_writes_at_once_lose_nothing(project, capsys, slow):
 
 
 def test_a_held_lock_makes_a_write_wait_then_refuse(project, capsys, monkeypatch):
-    monkeypatch.setattr(store, "WAIT", 0.2, raising=False)
+    monkeypatch.setattr(lock, "WAIT", 0.2)
     prove(project, "B3", 1)
     put(project, LOCK, "pid 1 on elsewhere\n")
     before = written(project)
@@ -113,7 +113,7 @@ def test_a_lock_that_cannot_be_made_is_a_refusal(project, capsys, monkeypatch):
 
 
 def test_check_does_not_wait_for_the_lock(project, capsys, monkeypatch):
-    monkeypatch.setattr(store, "WAIT", 60, raising=False)
+    monkeypatch.setattr(lock, "WAIT", 60)
     put(project, LOCK, "pid 1 on elsewhere\n")
     start = time.monotonic()
     assert ask(project, capsys, "check")[0] == 0
