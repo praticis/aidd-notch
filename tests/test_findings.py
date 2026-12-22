@@ -240,6 +240,16 @@ def test_an_ascii_locale_breaks_nothing(project, edit, args):
     assert not utf8[1].isascii()
 
 
+@pytest.mark.parametrize("rel, other", [("src/books/model.py", "src/\\u043a.py"),
+                                        ("docs/architecture.md", "docs/\\u043a.md")], ids=["a proof", "a file to read"])
+def test_a_path_the_locale_cannot_write_is_a_finding(project, rel, other):
+    """What the system has no name for it cannot open, and no command fails for it."""
+    swap(project, "cards/B2.toml", rel, other)
+    code, out, err = said_in(project, ASCII, "check")
+    assert code == 1 and not err and other.encode("ascii") in out, (code, out, err)
+    assert said_in(project, ASCII, "marks")[0] == 0
+
+
 COMMANDS = [("status",), ("render",), ("marks",), ("step", "B3", "1", "--by", "agent"), ("close", "B1", "--again"),
             ("watch", "--rounds", "1")]
 

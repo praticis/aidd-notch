@@ -217,7 +217,7 @@ READ_FLAGS = os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_NONBLOC
 def resolved(base: Path, rel: str) -> tuple[str | None, str | None]:
     """Where a path of the project resolves, every link followed, under the base's own name, or why it is not read: one
     that lands outside the base, as the base itself resolves (on macOS `/tmp` is a link) or as the disk knows it, or in
-    `.git`, is not, nor one whose links never end."""
+    `.git`, is not, nor one whose links never end, nor one with a name the locale's encoding has no letters for."""
     try:
         base_at = Path(os.path.realpath(base))
         parts = placed(base_at, rel)
@@ -225,8 +225,8 @@ def resolved(base: Path, rel: str) -> tuple[str | None, str | None]:
         return None, os.strerror(errno.ELOOP)
     except FileNotFoundError:
         return None, None
-    except OSError as why:
-        return None, why.strerror or str(why)
+    except (OSError, ValueError) as why:
+        return None, getattr(why, "strerror", None) or str(why)
     # The base's own name: what opens is inside it by name, the file the disk matched to the resolved one.
     return (None, parts) if isinstance(parts, str) else (str(base_at.joinpath(*parts)), None)
 
