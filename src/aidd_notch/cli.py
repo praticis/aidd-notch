@@ -28,7 +28,7 @@ from pathlib import Path
 
 from aidd_notch import ops
 from aidd_notch.findings import say
-from aidd_notch.store import SETTINGS, settings
+from aidd_notch.store import SETTINGS, resolved, settings
 
 # Set when the reader of stdout closed its end: what is left to say goes nowhere, and `watch` stops.
 GONE: list[bool] = []
@@ -76,25 +76,37 @@ def watched(root: Path) -> tuple[str, ...]:
 def stamp(root: Path) -> dict[str, int]:
     """When the `notch.toml` and each TOML file of the roadmap, of the cards and of the state was last written: what
     `watch` compares. A name that starts with a dot is no data, as everywhere the folders are read. A folder that cannot
-    be listed counts as empty, and a link whose target cannot be reached, by the link itself: `check` says what each
-    is."""
+    be listed, or leaves the project's root, counts as empty, and a link whose target cannot be reached, or leaves the
+    root, by the link itself: `check` says what each is."""
     seen = {}
+    for rel in [SETTINGS, *(f"{folder}/{name}" for folder in watched(root) for name in tomls(root, folder))]:
+        if (written := mtime(root, rel)) is not None:
+            seen[rel] = written
+    return seen
+
+
+def tomls(root: Path, folder: str) -> list[str]:
+    """The names of the TOML files of a folder of the data; none when it cannot be listed, or leaves the root."""
+    where = resolved(root, folder)[0]
+    if where is None:
+        return []
     try:
-        seen[SETTINGS] = (root / SETTINGS).stat().st_mtime_ns
+        with os.scandir(where) as entries:
+            return [entry.name for entry in entries if entry.name.endswith(".toml") and not entry.name.startswith(".")]
     except OSError:
-        pass
-    for folder in watched(root):
+        return []
+
+
+def mtime(root: Path, rel: str) -> int | None:
+    """When a file of the data was written, where it resolves inside the root; else when its link was."""
+    where = resolved(root, rel)[0]
+    for path, follow in ((where, True), (root / rel, False)):
         try:
-            with os.scandir(root / folder) as entries:
-                for entry in (entry for entry in entries if entry.name.endswith(".toml")
-                              and not entry.name.startswith(".")):
-                    try:
-                        seen[entry.path] = entry.stat().st_mtime_ns
-                    except OSError:
-                        seen[entry.path] = entry.stat(follow_symlinks=False).st_mtime_ns
+            if path is not None:
+                return os.stat(path, follow_symlinks=follow).st_mtime_ns
         except OSError:
             continue
-    return seen
+    return None
 
 
 def watch(root: Path, rounds: int | None) -> int:

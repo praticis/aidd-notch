@@ -21,6 +21,7 @@ from test_example import MISTAKES
 import aidd_notch
 from aidd_notch import cli, model, ops, page_check, repos, store
 from aidd_notch.findings import CATALOGUE, Finding, say
+from aidd_notch.inside import UNWRITTEN
 
 # the closed keys of a finding's place
 PLACES = {"family", "left", "item", "step", "read", "tick", "closed", "key", "entry", "source", "label", "table", "repo"}
@@ -238,6 +239,20 @@ def test_an_ascii_locale_breaks_nothing(project, edit, args):
     assert ascii_[0] == utf8[0] in (0, 1) and not ascii_[2], ascii_
     assert ascii_[1] == utf8[1].decode("utf-8").encode("ascii", "backslashreplace"), ascii_[1]
     assert not utf8[1].isascii()
+
+
+@pytest.mark.skipif(sys.platform in ("darwin", "win32"), reason="a file's name there is in no locale's encoding")
+@pytest.mark.parametrize("rel, other", [
+    ("src/books/model.py", "src/\\u043a.py"), ("src/books/model.py", "gone/\\u043a.py"),
+    ("docs/architecture.md", "docs/\\u043a.md"), ("docs/architecture.md", "gone/\\u043a.md"),
+], ids=["a proof", "a proof in no folder", "a file to read", "a file to read in no folder"])
+def test_a_path_the_locale_cannot_write_is_a_finding(project, rel, other):
+    """What the system has no name for it cannot open, and no command fails for it."""
+    swap(project, "cards/B2.toml", rel, other)
+    code, out, err = said_in(project, ASCII, "check")
+    said = [line for line in out.decode().splitlines() if other in line]
+    assert code == 1 and not err and said and said[0].endswith(f": {UNWRITTEN}"), (code, out, err)
+    assert said_in(project, ASCII, "marks")[0] == 0
 
 
 COMMANDS = [("status",), ("render",), ("marks",), ("step", "B3", "1", "--by", "agent"), ("close", "B1", "--again"),

@@ -51,7 +51,7 @@ def refused(rel, what):
     """Whether a thing stands in a write's way: a link anywhere, a file where a folder should be, a folder where a file
     should be. A state's file, or the state's folder, that is not what it should be is a finding of shape first, which
     every write refuses already."""
-    if rel in ("state/B2.toml", "state/B3.toml") or (rel, what) == ("state", "a file"):
+    if rel in ("state/B2.toml", "state/B3.toml") or (rel, what) in (("state", "a file"), ("state", "a link out")):
         return None
     return what.startswith("a link") or (what == "a file") == (rel in FOLDERS)
 
@@ -231,9 +231,10 @@ def test_render_leaves_what_a_folder_given_for_the_pages_held(project, capsys, g
     assert code == 1 and f"{planted}: is no page: `render` keeps it" in out, out
 
 
-@pytest.mark.parametrize("settings, link, moved", [('[paths]\npages = "site/plan"\n', "site", None),
-                                                    ('[paths]\nstate = "data/state"\n', "data", "state")])
-def test_a_link_in_a_folder_given_is_in_the_way(project, capsys, tmp_path, settings, link, moved):
+@pytest.mark.parametrize("settings, link, moved, said", [
+    ('[paths]\npages = "site/plan"\n', "site", None, ("path-link", "site", ("stands in the way", "site"))),
+    ('[paths]\nstate = "data/state"\n', "data", "state", ("folder-unreadable", "data/state", ("not in shape",)))])
+def test_a_link_in_a_folder_given_is_in_the_way(project, capsys, tmp_path, settings, link, moved, said):
     outside = tmp_path / "outside"
     outside.mkdir()
     if moved:
@@ -242,8 +243,8 @@ def test_a_link_in_a_folder_given_is_in_the_way(project, capsys, tmp_path, setti
     put(project, "notch.toml", settings)
     prove(project, "B3", 1)
     beyond = sorted(p.relative_to(outside).as_posix() for p in outside.rglob("*"))
-    assert ("path-link", link) in [(f.code, f.file) for f in ops.check(project)[1]]
+    assert said[:2] in [(f.code, f.file) for f in ops.check(project)[1]]
     for args in WRITES:
         code, out = ask(project, capsys, *args)
-        assert code == 2 and "stands in the way" in out and link in out, (args, out)
+        assert code == 2 and all(term in out for term in said[2]), (args, out)
     assert sorted(p.relative_to(outside).as_posix() for p in outside.rglob("*")) == beyond

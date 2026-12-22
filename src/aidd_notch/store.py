@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import contextlib
 import copy
+import errno
 import json
 import os
 import re
@@ -14,6 +15,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from aidd_notch.findings import Finding
+from aidd_notch.inside import placed
 from aidd_notch.labels import LABELS, refused
 from aidd_notch.model import (CARD, CLOSING, FAMILY, FORMS, ITEM, LEFT, MAP, NOTCH, PATHS, READ, REPO, STATE, STEP, TICK,
                               fits, shape)
@@ -61,7 +63,7 @@ def settings(root: Path) -> tuple[Settings, list[Finding]]:
     there is one, the settings are today's, and no folder is read by them: a folder that is not one the file meant is
     never read nor written. A `notch.toml` that is there and not found, a link to nothing, does not read: today's
     folders are not the ones it means."""
-    text, why = opened(root / SETTINGS)
+    text, why = opened(root, SETTINGS)
     if text is None and why is None and not os.path.lexists(root / SETTINGS):
         return Settings(), []
     if text is None:
@@ -152,7 +154,7 @@ class Roadmap:
                 self.found += state_shape(state, rel)
 
     def listing(self, folder: str) -> list[Path]:
-        paths, why = listed(self.root / folder)
+        paths, why = listed(self.root, folder)
         if why:
             self.found.append(Finding("folder-unreadable", folder, params={"detail": why}))
         return paths
@@ -160,7 +162,7 @@ class Roadmap:
     def read(self, rel: str, spec: dict, listed: bool = False) -> dict | None:
         """A file of the data, against its shape; none when it does not read. A file a folder lists exists: one that
         is not found then, a link to nothing, does not read."""
-        text, why = opened(self.root / rel)
+        text, why = opened(self.root, rel)
         if text is None:
             missing = why is None and not listed
             self.found.append(Finding("file-missing", rel) if missing else
@@ -208,27 +210,73 @@ class Roadmap:
 NOT_REGULAR = "is not a regular file"
 
 
-def opened(path: Path, errors: str = "strict") -> tuple[str | None, str | None]:
-    """A file's text, or the reason it does not read as text; none for both when it does not exist. A file that is not a
-    regular one (a folder, a FIFO, whose read would wait for a writer) is said from its `stat`, before it is opened."""
+# A read that follows no link at the end of a path just resolved, waits for no writer, and takes the bytes as they are.
+READ_FLAGS = os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_NONBLOCK", 0) | getattr(os, "O_BINARY", 0)
+
+
+def resolved(base: Path, rel: str) -> tuple[str | None, str | None]:
+    """Where a path of the project resolves, every link followed, under the base's own name, or why it is not read: one
+    that lands outside the base, as the base itself resolves (on macOS `/tmp` is a link) or as the disk knows it, or in
+    `.git`, is not, nor one whose links never end, nor one with a name the locale's encoding has no letters for."""
     try:
-        if not stat.S_ISREG(path.stat().st_mode):
-            return None, NOT_REGULAR
-        return path.read_text(encoding="utf-8", errors=errors), None
+        base_at = Path(os.path.realpath(base))
+        parts = placed(base_at, rel)
+    except RecursionError:
+        return None, os.strerror(errno.ELOOP)
     except FileNotFoundError:
         return None, None
-    except UnicodeDecodeError as why:
-        return None, str(why)
     except OSError as why:
         return None, why.strerror or str(why)
+    # The base's own name: what opens is inside it by name, the file the disk matched to the resolved one.
+    return (None, parts) if isinstance(parts, str) else (str(base_at.joinpath(*parts)), None)
 
 
-def listed(folder: Path) -> tuple[list[Path], str | None]:
-    """The TOML files of a folder of the data, by name, or the reason its listing fails, which `glob` would swallow.
-    A folder that does not exist is empty: a new project has no cards yet."""
+def opened(base: Path, rel: str, errors: str = "strict") -> tuple[str | None, str | None]:
+    """A file's text, or the reason it does not read as text; none for both when it does not exist. It is read where it
+    resolves, only inside the project's root, and opened as it was checked: one that is not a regular file (a folder, a
+    FIFO, whose read would wait for a writer) is said from its `stat`, and a link put at its place since is not
+    followed."""
+    where, why = resolved(base, rel)
+    if where is None:
+        return None, why
     try:
-        with os.scandir(folder) as entries:
-            return sorted((Path(entry.path) for entry in entries if entry.name.endswith(".toml")
+        if not stat.S_ISREG(os.stat(where).st_mode):
+            return None, NOT_REGULAR
+        return text_of(os.open(where, READ_FLAGS), errors)
+    except FileNotFoundError:
+        return None, None
+    except OSError as error:
+        return None, error.strerror or str(error)
+
+
+def text_of(handle: int, errors: str) -> tuple[str | None, str | None]:
+    """The text at an open file, read as `read_text` reads it, any line end for one; or why not, the file closed."""
+    try:
+        regular = stat.S_ISREG(os.fstat(handle).st_mode)
+    except OSError as why:
+        os.close(handle)
+        return None, why.strerror or str(why)
+    if not regular:
+        os.close(handle)
+        return None, NOT_REGULAR
+    with os.fdopen(handle, encoding="utf-8", errors=errors) as source:
+        try:
+            return source.read(), None
+        except UnicodeDecodeError as why:
+            return None, str(why)
+        except OSError as why:
+            return None, why.strerror or str(why)
+
+
+def listed(base: Path, rel: str) -> tuple[list[Path], str | None]:
+    """The TOML files of a folder of the data, by name, or the reason its listing fails, which `glob` would swallow,
+    one outside the project's root included. A folder that does not exist is empty: a new project has no cards yet."""
+    where, why = resolved(base, rel)
+    if where is None:
+        return [], why
+    try:
+        with os.scandir(where) as entries:
+            return sorted((base / rel / entry.name for entry in entries if entry.name.endswith(".toml")
                            and not entry.name.startswith(".")), key=lambda p: p.name), None
     except FileNotFoundError:
         return [], None
