@@ -3,6 +3,7 @@ The command line calls only this module, and only this module writes. A tick and
 no command writes a card."""
 from __future__ import annotations
 
+from itertools import batched
 import datetime
 from pathlib import Path
 
