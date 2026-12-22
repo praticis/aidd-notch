@@ -18,14 +18,15 @@ HELD = "another write holds .aidd-notch.lock"
 @pytest.fixture
 def looks(project, capsys, monkeypatch):
     """Runs `watch` for one look more than the acts given, each made between two looks: what it said, and how many
-    times it asked for a write."""
+    times it asked for a write. Only the nap of `watch` takes an act: the lock naps too, on a file that Windows keeps
+    busy, and the two share one `sleep`."""
     asked, real = [], ops.render
     monkeypatch.setattr(lock, "WAIT", 0)
     monkeypatch.setattr(ops, "render", lambda root: asked.append(root) or real(root))
 
     def run(*acts):
         left = iter([*acts, nothing])
-        monkeypatch.setattr(cli.time, "sleep", lambda _: next(left)())
+        monkeypatch.setattr(cli.time, "sleep", lambda nap: next(left)() if nap == 0.5 else None)
         assert cli.main(["--root", str(project), "watch", "--rounds", str(len(acts) + 1)]) == 0
         return capsys.readouterr().out, len(asked)
 
@@ -133,6 +134,25 @@ def test_a_change_of_the_data_settles_a_write_that_was_owed(project, looks):
     held(project)
     out, asked = looks(nothing, freed_and_changed, nothing, nothing)
     assert said(out) == [2, 0, 1, 1] and asked == 2 and drawn(project), out
+
+
+@pytest.mark.parametrize("busy", [True, False], ids=["the lock held", "the lock free"])
+def test_a_change_made_while_a_write_waits_or_runs_is_seen_at_the_next_look(project, looks, monkeypatch, busy):
+    real, first = ops.render, [True]
+
+    def saved_meanwhile(root):
+        try:
+            return real(root)
+        finally:
+            if first:
+                first.clear()
+                edit(project)
+
+    if busy:
+        held(project)
+    monkeypatch.setattr(ops, "render", saved_meanwhile)
+    out, _ = looks(nothing, nothing)
+    assert said(out) == ([2, 0, 2, 0] if busy else [2, 0, 0, 2]) and drawn(project) != busy, out
 
 
 def test_the_change_is_said_before_the_wait_for_the_lock(project, looks, capsys, monkeypatch):
