@@ -128,7 +128,7 @@
   - **Depends on:** P11
   - **Not to do:** give an act to anyone who is not a maintainer, change a label, the launcher, `src/` or the format, or translate `AGENTS.md`
   - **State:** done on 2026-12-20 ([card](../cards/P14.md))
-- [ ] P15 Each merge tested on every Python the README promises
+- [x] P15 Each merge tested on every Python the README promises
   - **Done when:**
     1. CI runs the tests on each Python from the oldest `pyproject.toml` takes to the newest released, with none skipped
     2. the check `tests` is red when one version fails, is cancelled or does not run, seen on GitHub with a failure on the oldest alone
@@ -137,4 +137,4 @@
   - **Verified by:** the author (the run with the failure planted is in a pull request closed without a merge, and the author reads it there)
   - **Depends on:** P11
   - **Not to do:** change `src/`, the launcher, the pinned renderer or the ruleset, or run CI on another system, on a schedule or on a pre-release
-  - **State:** in progress, 2 of 2 steps ([card](../cards/P15.md))
+  - **State:** done on 2026-12-22 ([card](../cards/P15.md))
