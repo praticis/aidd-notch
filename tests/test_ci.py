@@ -18,7 +18,9 @@ REQUIRED = """\
           RESULT: ${{ needs.versions.result }}
         run: test "$RESULT" = success
 """
-NAMED = r"""(?m)^  ["']?tests["']?\s*:|(?<!- )\bname["']?:\s*["']?tests["']?\s*(?:[,}#]|$)"""
+# A job of that name, or one that takes it by its `name`, in the usual indentations and in flow style.
+NAMED = r"""(?mx) ^(?:[ ]{2}|[ ]{4})["']?tests["']?\s*: | ^[ ]{4}["']?name["']?:\s*["']?tests["']?\s*(?:\#|$)
+                 | [{,]\s*["']?name["']?:\s*["']?tests["']?\s*[,}]"""
 VERSIONS = r"""    strategy:
       fail-fast: false
       matrix:
@@ -74,4 +76,7 @@ def test_no_job_waits_for_hours():
 
 @pytest.mark.parametrize("page", ["README.md", *(f"README.{lang}.md" for lang in LANGS)])
 def test_the_readme_names_the_versions_ci_runs(page):
+    """All of them in one list, in order; a version named outside the list is one of them too."""
+    listed = re.search(r"3\.\d+(?:\D{1,6}3\.\d+)+", read(page))[0]
+    assert re.findall(r"3\.\d+", listed) == versions()
     assert set(re.findall(r"\b3\.\d+\b", read(page))) == set(versions())
