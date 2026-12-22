@@ -18,9 +18,6 @@ REQUIRED = """\
           RESULT: ${{ needs.versions.result }}
         run: test "$RESULT" = success
 """
-# A job of that name, or one that takes it by its `name`, in the usual indentations and in flow style.
-NAMED = r"""(?mx) ^(?:[ ]{2}|[ ]{4})["']?tests["']?\s*: | ^[ ]{4}["']?name["']?:\s*["']?tests["']?\s*(?:\#|$)
-                 | [{,]\s*["']?name["']?:\s*["']?tests["']?\s*[,}]"""
 VERSIONS = r"""    strategy:
       fail-fast: false
       matrix:
@@ -38,6 +35,15 @@ def jobs(name):
     return dict(zip(parts[1::2], parts[2::2]))
 
 
+def takes_the_name(text):
+    """Whether a job is called `tests`, by its key or by its `name`: in the indentation of the workflow's first job, or
+    in flow style on one line. A job indented otherwise, or named by an expression, is not seen."""
+    body = re.split(r"""(?m)^["']?jobs["']?:""", text)[1]
+    job, key = (re.findall(r"(?m)^( +)[^\s#]", body) + ["", ""])[:2]
+    return re.search(rf"""(?m)^{job}["']?tests["']?\s*:|^{key}["']?name["']?:\s*["']?tests["']?\s*(?:#|$)"""
+                     r"""|\A *\{.*\btests\b|[{,]\s*["']?name["']?:\s*["']?tests["']?\s*[,}]""", body)
+
+
 def versions():
     return re.match(VERSIONS, jobs("ci.yml")["versions"])[1].replace('"', "").split(", ")
 
@@ -49,7 +55,7 @@ def test_the_required_check_passes_only_when_every_version_did():
 def test_no_other_workflow_has_a_check_of_that_name():
     others = [path.name for path in (ROOT / WORKFLOWS).iterdir() if path.name != "ci.yml"]
     assert "commits.yml" in others
-    assert not [name for name in others if re.search(NAMED, read(WORKFLOWS + name))]
+    assert not [name for name in others if takes_the_name(read(WORKFLOWS + name))]
 
 
 def test_each_version_runs_the_tests_on_its_own_python():
@@ -76,7 +82,7 @@ def test_no_job_waits_for_hours():
 
 @pytest.mark.parametrize("page", ["README.md", *(f"README.{lang}.md" for lang in LANGS)])
 def test_the_readme_names_the_versions_ci_runs(page):
-    """All of them in one list, in order; a version named outside the list is one of them too."""
-    listed = re.search(r"3\.\d+(?:\D{1,6}3\.\d+)+", read(page))[0]
-    assert re.findall(r"3\.\d+", listed) == versions()
+    """All of them in one list, in order and in one sentence; a version named elsewhere is one of them too."""
+    lists = re.findall(r"3\.\d+(?:[^\d.。]{1,8}3\.\d+)+", read(page))
+    assert versions() in [re.findall(r"3\.\d+", each) for each in lists]
     assert set(re.findall(r"\b3\.\d+\b", read(page))) == set(versions())
