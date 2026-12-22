@@ -126,7 +126,7 @@
 - [ ] N14 `watch` writes once the lock that refused it is free
   - **Done when:**
     1. a write of `watch` refused because another write holds the lock is made once the lock is free, with no change of the data
-    2. while the lock is held, `watch` says so once for each change of the data, and that it writes once the lock is free
+    2. while the lock is held, `watch` says so once for each change of the data, and that it tries again once the lock is free
     3. a write refused for another cause, as a lock that cannot be made, is said once and waits for a change of the data, as before
     4. `docs/` says what `watch` does with a write that the lock refused, in each language
   - **Verified by:** anyone

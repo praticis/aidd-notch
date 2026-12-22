@@ -1,5 +1,5 @@
 item = "N14"
-item_mark = "a4c838fc"
+item_mark = "795e850d"
 executes = "one agent after the author, and a maintainer since it changes `AGENTS.md` and `roadmap/`, approve the plan"
 repos = ["aidd-notch"]
 ordered = true
