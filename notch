@@ -29,8 +29,15 @@ def git(*args: str) -> str:
 
 
 def shown(ref: str, path: str) -> dict | None:
-    out = subprocess.run(["git", "-C", str(ROOT), "show", f"{ref}:{path}"], capture_output=True, text=True)
-    return tomllib.loads(out.stdout) if out.returncode == 0 else None
+    """A card or a state as git holds it at `ref`, or none where it holds none; refused when it is no TOML, since what
+    it says of the item, a closing or a proof, would go unread."""
+    try:
+        out = subprocess.run(["git", "-C", str(ROOT), "show", f"{ref}:{path}"], capture_output=True, text=True)
+        return tomllib.loads(out.stdout) if out.returncode == 0 else None
+    except (UnicodeDecodeError, tomllib.TOMLDecodeError, RecursionError) as error:
+        raise Refused(f"{ref}:{path} is no TOML ({error}): " + (
+            "fix it and commit it, or see what git hides or converts" if ref == "HEAD" else
+            "ask the author for --commit")) from None
 
 
 def recorded(ref: str, name: str) -> dict:
@@ -49,9 +56,11 @@ def reopened(ref: str, name: str) -> bool:
 def kept(base: str, name: str) -> bool:
     """Whether the card at `HEAD` asks what it asked when the item closed at `base`: the same steps, and the item as
     it was closed. Its other marks may move on, since a card opened again must have them current."""
+    shut = recorded(base, name).get("closed")
+    if not shut:
+        return False
     then, now = (shown(ref, f"cards/{name}.toml") or {} for ref in (base, "HEAD"))
-    shut = recorded(base, name).get("closed", {})
-    return bool(shut) and then.get("step") == now.get("step") and now.get("item_mark") == shut.get("item_mark")
+    return then.get("step") == now.get("step") and now.get("item_mark") == shut.get("item_mark")
 
 
 def complete(ref: str, name: str) -> bool:
@@ -177,7 +186,7 @@ def today() -> None:
                       "--commit")
     try:
         given = tomllib.loads(text).get("paths", {})
-    except tomllib.TOMLDecodeError as error:
+    except (tomllib.TOMLDecodeError, RecursionError) as error:
         raise Refused(f"{store.SETTINGS} is no TOML ({error}): fix it, or close with --commit") from None
     if not isinstance(given, dict) or any(given.get(key, key) != key for key in ("roadmap", "cards", "state", "pages")):
         raise Refused(f"{store.SETTINGS} gives other folders than today's, which this launcher reads by name: "
