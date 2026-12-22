@@ -241,6 +241,7 @@ def test_an_ascii_locale_breaks_nothing(project, edit, args):
     assert not utf8[1].isascii()
 
 
+@pytest.mark.skipif(sys.platform in ("darwin", "win32"), reason="a file's name there is in no locale's encoding")
 @pytest.mark.parametrize("rel, other", [
     ("src/books/model.py", "src/\\u043a.py"), ("src/books/model.py", "gone/\\u043a.py"),
     ("docs/architecture.md", "docs/\\u043a.md"), ("docs/architecture.md", "gone/\\u043a.md"),

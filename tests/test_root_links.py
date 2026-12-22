@@ -203,6 +203,16 @@ def test_the_disk_is_asked_of_each_folder_above_the_root_once(project, monkeypat
 
 
 @links
+def test_a_path_longer_than_the_system_takes_is_the_last_step_asked_of(project, monkeypatch):
+    """Of a chain that goes 5000 folders down, two letters each, in a path of 4096 at most."""
+    for n in range(10):
+        os.symlink((f"c{n + 1}" if n < 9 else "gone") + "/a" * 500, project / f"c{n}")
+    asked = asking(monkeypatch)
+    assert resolved(project, "c0") == (None, os.strerror(errno.ENAMETOOLONG))
+    assert len(asked) < 4096, len(asked)
+
+
+@links
 @pytest.mark.parametrize("end, why", [("real.py", os.strerror(errno.ENAMETOOLONG)), ("../../../outside", OUTSIDE)])
 def test_a_chain_of_deep_links_takes_little_memory(project, capsys, end, why):
     """Each link goes 500 folders down from the next: past the longest path the system takes, nothing opens."""
