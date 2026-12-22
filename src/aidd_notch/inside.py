@@ -5,6 +5,7 @@ never an open: what lies outside is not read."""
 import errno
 import itertools
 import os
+import stat
 from pathlib import Path
 
 # What a read says of a path that resolves outside the project's root, or into git's own folder: neither is the
@@ -31,8 +32,9 @@ def placed(base_at: Path, rel: str) -> tuple[str, ...] | str:
 def followed(base_at: Path, rel: str) -> tuple[Path | None, str | None]:
     """Where a path ends, its links followed one at a time, or none when they never end or one cannot be read; and the
     reason of its first step that is not the project's, so that what lies past it does not change the answer, or else
-    the system's word for what stopped it. A link is walked once, and only where each ends is kept."""
-    at, ahead, ends, why = str(base_at), [*reversed(Path(rel).parts)], {}, None
+    the system's word for what stopped it. A link is walked once, and only where each ends is kept. A step up from what
+    is no folder of the project is an error at the end, since the system opens nothing by it."""
+    at, ahead, ends, why, lost = str(base_at), [*reversed(Path(rel).parts)], {}, None, None
     names, above = [at], set()
     while ahead:
         part = ahead.pop()
@@ -41,6 +43,7 @@ def followed(base_at: Path, rel: str) -> tuple[Path | None, str | None]:
             continue
         # `pathlib` keeps a `//` that a name begins with, which the system reads as `/`.
         here = os.path.dirname(at) if part == ".." else os.path.join(at, "/" if part == "//" else part)
+        lost = lost or (no_folder(at) if part == ".." and not why else None)
         why = why or strayed(base_at, names, above, here)
         if here in ends:
             if ends[here] is None:
@@ -58,7 +61,17 @@ def followed(base_at: Path, rel: str) -> tuple[Path | None, str | None]:
         else:
             ends[here] = None
             ahead += [(here,), *reversed(Path(target).parts)]
-    return Path(at), why
+    if lost and not why:
+        raise OSError(lost, os.strerror(lost))
+    return None if lost else Path(at), why
+
+
+def no_folder(path: str) -> int | None:
+    """The system's error for a step up from a path, every link of it followed, that is no folder; none for a folder."""
+    try:
+        return None if stat.S_ISDIR(os.lstat(path).st_mode) else errno.ENOTDIR
+    except OSError as why:
+        return why.errno
 
 
 def pointed(path: str) -> str | None:
