@@ -165,3 +165,16 @@ done_when = [
 ]
 verified_by = "anyone"
 depends_on = ["N5"]
+
+[[item]]
+id = "N14"
+title = "`watch` writes once the lock that refused it is free"
+done_when = [
+  "a write of `watch` refused because another write holds the lock is made once the lock is free, with no change of the data",
+  "while the lock is held, `watch` says so once for each change of the data, and that it writes once the lock is free",
+  "a write refused for another cause, as a lock that cannot be made, is said once and waits for a change of the data, as before",
+  "`docs/` says what `watch` does with a write that the lock refused, in each language",
+]
+verified_by = "anyone"
+depends_on = ["N12"]
+not_to_do = "break a lock that is held, change the 5 s wait, or try again a write that something else refused"
