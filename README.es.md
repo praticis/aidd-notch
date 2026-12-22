@@ -14,7 +14,7 @@
   <a href="README.zh-CN.md">简体中文</a>
 </p>
 
-<!-- translation of README.md, git blob c5b2e65a5af8d8d5cbda13b309a43428bc260d66 -->
+<!-- translation of README.md, git blob 3d772bdc08cc941d14342e9f162db9a93d0507b7 -->
 
 > Esta página es una traducción del [original en inglés](README.md); donde los dos difieran, vale el inglés.
 
@@ -51,8 +51,10 @@ está el trabajo y lo que viene después están en [`pages/STANDING.md`](pages/S
 
 ## Inicio rápido
 
-Requiere Python 3.11 o posterior. Todavía no hay ninguna versión publicada, así que instálalo desde un clon (en un
-Python gestionado externamente, PEP 668, crea y activa un entorno virtual antes de `pip install .`):
+Requiere Python 3.11 o posterior, y se prueba en Linux con 3.11, 3.12, 3.13, 3.14 y 3.15. Donde `cmarkgfm`, del que
+depende, no tiene un paquete ya compilado, como hoy en Python 3.15, `pip` lo compila y necesita un compilador de C.
+Todavía no hay ninguna versión publicada, así que instálalo desde un clon (en un Python gestionado externamente, PEP
+668, crea y activa un entorno virtual antes de `pip install .`):
 
 ```bash
 git clone https://github.com/praticis/aidd-notch.git

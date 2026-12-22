@@ -14,7 +14,7 @@
   <a href="README.zh-CN.md">简体中文</a>
 </p>
 
-<!-- translation of README.md, git blob c5b2e65a5af8d8d5cbda13b309a43428bc260d66 -->
+<!-- translation of README.md, git blob 3d772bdc08cc941d14342e9f162db9a93d0507b7 -->
 
 > 本页译自[英文原文](README.md)；两者不一致时，以英文为准。
 
@@ -46,7 +46,7 @@
 
 ## 快速开始
 
-需要 Python 3.11 或更高版本。目前还没有发布版本，所以请从本地克隆安装（如果 Python 环境由外部管理，如 PEP 668 所述，请先创建并激活虚拟环境，再运行 `pip install .`）：
+需要 Python 3.11 或更高版本。本项目在 Linux 上用 3.11、3.12、3.13、3.14 和 3.15 进行测试。如果它依赖的 `cmarkgfm` 没有现成的安装包（例如目前在 Python 3.15 上），`pip` 会编译它，这需要 C 编译器。目前还没有发布版本，所以请从本地克隆安装（如果 Python 环境由外部管理，如 PEP 668 所述，请先创建并激活虚拟环境，再运行 `pip install .`）：
 
 ```bash
 git clone https://github.com/praticis/aidd-notch.git

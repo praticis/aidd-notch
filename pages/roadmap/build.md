@@ -133,3 +133,11 @@
   - **Depends on:** N12
   - **Not to do:** break a lock that is held, change the 5 s wait, or try again a write that something else refused
   - **State:** done on 2026-12-22 ([card](../cards/N14.md))
+- [ ] N15 A letter is the same on every Python
+  - **Sketch:**
+    - missing which version of Unicode the tool fixes, and how a table of its letters, marks, digits and punctuation is kept
+    - missing what becomes of a label, a repository's name or a path that a newer Python takes today
+  - **First step:** list what a label, a repository's name and a path take on each Python that CI runs, and where they differ
+  - **Verified by:** anyone
+  - **Depends on:** P15
+  - **State:** a sketch: it has no end yet
