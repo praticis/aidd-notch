@@ -114,7 +114,7 @@
   - **Verified by:** anyone
   - **Depends on:** N4
   - **State:** done on 2026-12-21 ([card](../cards/N12.md))
-- [ ] N13 Nothing read outside the project's root
+- [x] N13 Nothing read outside the project's root
   - **Done when:**
     1. a proof or a file to read is a path in the project: one that is absolute, goes up with `..` or into `.git`, is out of form
     2. no file or folder that resolves outside the project's root or into `.git` is read or listed: a finding says so, and shows nothing of it
@@ -122,4 +122,4 @@
     4. a loop of links, a FIFO or a device reached by a link never hangs a read nor raises
   - **Verified by:** anyone
   - **Depends on:** N5
-  - **State:** in progress, 4 of 4 steps ([card](../cards/N13.md))
+  - **State:** done on 2026-12-22 ([card](../cards/N13.md))
