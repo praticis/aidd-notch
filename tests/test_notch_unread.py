@@ -2,7 +2,7 @@
 import pytest
 from conftest import git, notch, state
 from test_notch import fetched
-from test_notch_routes import ticked
+from test_notch_routes import closed_on_main, commit, reopen, ticked
 
 SLIP, BYTE, DEEP = b"= broken\n", b"# \xe9\n", b"deep = " + b"[" * 9999 + b"]" * 9999 + b"\n"
 CARD, STATE = "cards/B2.toml", "state/B2.toml"
@@ -59,12 +59,26 @@ def on_main(root):
     return slip
 
 
-@pytest.mark.parametrize("setup", [before_the_branch, at_the_tip, on_main])
-def test_close_refuses_a_past_it_cannot_read_and_leaves_the_commit_to_the_author(repo, setup):
-    """A state that `main` had, mended since: it may hold a closing taken out later, which only the author can tell."""
+def under_a_closing(root):
+    """A fix to an item closed at `origin/main`'s tip, whose card there has a slip."""
+    closed_on_main(root)
+    slip, sound = spoiled(root, CARD, SLIP)
+    fetched(root)
+    git(root, "switch", "-q", "-c", "fix")
+    mended(root, CARD, sound)
+    reopen(root)
+    commit(root, "fix.txt", "the fix\n", "fix")
+    return slip
+
+
+@pytest.mark.parametrize(("setup", "rel"), [(before_the_branch, STATE), (at_the_tip, STATE), (on_main, STATE),
+                                            (under_a_closing, CARD)])
+def test_close_refuses_a_past_it_cannot_read_and_leaves_the_commit_to_the_author(repo, setup, rel):
+    """A state that `main` had, mended since, may hold a closing taken out later, and the card of a closed item, what
+    the closing attested: only the author can tell."""
     slip = setup(repo)
     done = notch(repo, "close", "B2")
-    assert done.returncode == 2 and f"notch: {slip}:{STATE} is no TOML (" in done.stderr, done.stderr
+    assert done.returncode == 2 and f"notch: {slip}:{rel} is no TOML (" in done.stderr, done.stderr
     assert "at line 1" in done.stderr and "): ask the author for --commit" in done.stderr
     assert "closed" not in state(repo, "B2")
     done = notch(repo, "close", "B2", "--commit", f"shelf@{git(repo, 'rev-parse', 'HEAD').strip()}")
