@@ -137,4 +137,4 @@
   - **Verified by:** the author (the run with the failure planted is in a pull request closed without a merge, and the author reads it there)
   - **Depends on:** P11
   - **Not to do:** change `src/`, the launcher, the pinned renderer or the ruleset, or run CI on another system, on a schedule or on a pre-release
-  - **State:** can start ([card](../cards/P15.md))
+  - **State:** in progress, 1 of 2 steps ([card](../cards/P15.md))

@@ -152,7 +152,7 @@ def test_missing_ruff_is_an_error(project, tmp_path):
 def test_ci_runs_gate():
     workflow = (ROOT / ".github/workflows/ci.yml").read_text(encoding="utf-8")
     assert "      - name: Check code shape\n        run: python tools/check_code_shape.py\n" in workflow
-    assert not re.search(r"(?m)^\s*(?:-\s*)?(?:if|continue-on-error)\s*:", workflow)
+    assert re.findall(r"(?m)^\s*(?:-\s*)?(?:if|continue-on-error)\s*:.*", workflow) == ["    if: ${{ always() }}"]
 
 
 def test_test_extra_pins_the_installed_ruff():
