@@ -58,7 +58,7 @@ def test_a_loop_before_two_dots_reads_nothing(project, capsys, tmp_path, target)
 @pytest.mark.parametrize("target, code, why", [
     ("gone/../real.py", "proof-missing", None), ("gone/a/../../real.py", "proof-missing", None),
     *((target, "proof-unreadable", os.strerror(errno.ENOTDIR)) for target in (
-        "real.py/../real.py", "real.py/../gone/../real.py")),
+        "real.py/../real.py", "real.py/x/../../real.py", "real.py/../gone/../real.py")),
     ("gone/../../../../out/../{root}/src/books/real.py", "proof-unreadable", OUTSIDE)])
 def test_a_step_up_from_what_is_no_folder_reads_nothing(project, capsys, target, code, why):
     """The text of the link names a file that is there, and the system opens nothing by it."""
@@ -280,6 +280,14 @@ def test_a_partial_copy_past_a_link_out_of_the_root_does_not_change_the_answer(p
     said = [ask(project, capsys, command) for command in ("check", "render")]
     (tmp_path / "outside" / partial).mkdir()
     assert [ask(project, capsys, command) for command in ("check", "render")] == said
+
+
+def test_a_partial_copy_beside_a_page_that_is_in_the_way_is_said_too(project, capsys):
+    for name in ("ROADMAP.md", "ROADMAP.md.partial"):
+        (project / "pages" / name).unlink(missing_ok=True)
+        (project / "pages" / name).mkdir()
+    said = {(f["code"], f["file"]) for f in found(project, capsys)}
+    assert {("path-folder", "pages/ROADMAP.md"), ("partial-in-the-way", "pages/ROADMAP.md.partial")} <= said, said
 
 
 @links
