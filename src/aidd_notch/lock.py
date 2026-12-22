@@ -30,6 +30,10 @@ FORM = re.compile(rb"pid [0-9]{1,10} on [A-Za-z0-9._?-]{1,255}, [0-9]{4}-[0-9]{2
                   rb"[0-9a-f]{1,32}\n?")
 
 
+class Busy(Refused):
+    """Another write holds the lock: nothing was read or written, and no change of the data mends it."""
+
+
 @contextlib.contextmanager
 def locked(root: Path) -> Iterator[None]:
     """Holds the project's lock while a write runs, and releases it on any way out but a killed process. Two writes at
@@ -44,6 +48,11 @@ def locked(root: Path) -> Iterator[None]:
     finally:
         if ours(path, line):
             release(path)
+
+
+def stands(root: Path) -> bool:
+    """Whether something is at the lock's place: a look, which takes nothing and says nothing of the next moment."""
+    return os.path.lexists(root / LOCK)
 
 
 def named(host: str) -> str:
@@ -65,7 +74,7 @@ def take(path: Path, line: bytes) -> None:
             handle = os.open(path, MADE, 0o644)
         except FileExistsError:
             if time.monotonic() >= end:
-                raise Refused(held(path)) from None
+                raise Busy(held(path)) from None
             time.sleep(0.05)
             continue
         except OSError as why:

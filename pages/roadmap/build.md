@@ -132,4 +132,4 @@
   - **Verified by:** anyone
   - **Depends on:** N12
   - **Not to do:** break a lock that is held, change the 5 s wait, or try again a write that something else refused
-  - **State:** can start ([card](../cards/N14.md))
+  - **State:** in progress, 1 of 3 steps ([card](../cards/N14.md))

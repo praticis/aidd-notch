@@ -189,3 +189,32 @@ def test_two_takes_on_a_stopped_clock_write_two_lines(project, monkeypatch):
     with lock.locked(project):
         second = (project / LOCK).read_bytes()
     assert first != second
+
+
+@pytest.mark.parametrize("call, why, kind", [(None, None, "Busy"), ("open", errno.EROFS, "Refused"),
+                                             ("write", errno.ENOSPC, "Refused")],
+                         ids=["held", "not made", "its line not written"])
+def test_only_a_lock_that_another_write_holds_is_a_refusal_of_its_own(project, monkeypatch, call, why, kind):
+    """`watch` tries the write again only then: a lock that cannot be made may be made again before a page can."""
+    def failing(*args, **kwargs):
+        raise OSError(why, os.strerror(why))
+
+    monkeypatch.setattr(lock, "WAIT", 0)
+    if call:
+        monkeypatch.setattr(lock.os, call, failing)
+    else:
+        (project / lock.LOCK).write_text("", encoding="utf-8")
+    with pytest.raises(lock.Refused) as refusal:
+        with lock.locked(project):
+            pass
+    assert refusal.type.__name__ == kind
+
+
+@pytest.mark.skipif(not hasattr(os, "symlink"), reason="no `os.symlink`")
+def test_whatever_is_at_the_lock_s_place_stands_there(project):
+    assert not lock.stands(project)
+    os.symlink("nowhere", project / lock.LOCK)
+    assert lock.stands(project)
+    (project / lock.LOCK).unlink()
+    (project / lock.LOCK).mkdir()
+    assert lock.stands(project)
