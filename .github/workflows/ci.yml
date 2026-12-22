@@ -1,3 +1,7 @@
+# Two jobs. `versions` runs on each Python from the oldest the package takes to the newest released. `tests` is the
+# check a merge requires: it runs whatever became of the others, since GitHub skips a job whose needs failed and takes
+# a skipped check for a passed one.
+#
 # The package is installed, so the tests run against what a client installs and not against the checkout's folder; the
 # job also checks code shape, then checks the examples and this roadmap through the installed command. It verifies the
 # renderer's calibration last, since a failing step skips the ones after it. Its checkout is a full clone, so that a
@@ -11,14 +15,29 @@ on:
 
 jobs:
   tests:
+    if: ${{ always() }}
+    needs: versions
     runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Every version passed
+        env:
+          RESULT: ${{ needs.versions.result }}
+        run: test "$RESULT" = success
+  versions:
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.11", "3.12", "3.13", "3.14", "3.15"]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
       - uses: actions/setup-python@v5
         with:
-          python-version: "3.12"
+          python-version: ${{ matrix.python }}
       - name: Install the package and the tests' needs
         run: pip install ".[test]"
       - name: Check code shape

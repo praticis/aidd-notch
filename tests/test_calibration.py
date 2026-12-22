@@ -304,4 +304,4 @@ def test_ci_verifies_the_calibration_last():
     step = ("      - name: The renderer's calibration verifies offline\n"
             "        run: python tools/calibrate_renderer.py --verify tests/evidence\n")
     assert workflow.endswith(step)
-    assert not re.search(r"(?m)^\s*(?:-\s*)?(?:if|continue-on-error)\s*:", workflow)
+    assert re.findall(r"(?m)^\s*(?:-\s*)?(?:if|continue-on-error)\s*:.*", workflow) == ["    if: ${{ always() }}"]
