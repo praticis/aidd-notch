@@ -9,7 +9,7 @@ from pathlib import Path
 from aidd_notch.findings import Finding
 from aidd_notch.labels import LABELS, SLOT
 from aidd_notch.model import VERIFIERS
-from aidd_notch.paths import goes, regular
+from aidd_notch.paths import contents, goes, regular
 from aidd_notch.state import by_kind, closed, next_step, progress, record, states, uncarded
 from aidd_notch.store import NOT_REGULAR, Roadmap, opened, resolved
 
@@ -265,8 +265,6 @@ def walked(root: Path, folder: str) -> tuple[list[str], list[Finding]]:
     copy macOS writes on exFAT or SMB) is never a page, nor named. Each folder goes by name, its entries before its
     folders, and no link is walked into."""
     files, unlisted, stack = [], [], [folder]
-    if resolved(root, folder)[0] is None:
-        return files, unlisted
     while stack:
         rel = stack.pop()
         names, folders, why = scanned(root, rel)
@@ -281,17 +279,10 @@ def walked(root: Path, folder: str) -> tuple[list[str], list[Finding]]:
 
 def scanned(root: Path, rel: str) -> tuple[list[str], list[str], str | None]:
     """The names in a folder of the pages, but a dot's, by name: the entries, and the folders to walk into, which a link
-    never is, nor a folder that resolves outside the root (a junction on Windows); or why its listing fails.
-    One that does not exist, or a file in its place, holds nothing."""
-    try:
-        with os.scandir(root / rel) as listing:
-            seen = sorted((entry for entry in listing if not entry.name.startswith(".")), key=lambda entry: entry.name)
-    except (FileNotFoundError, NotADirectoryError):
-        return [], [], None
-    except OSError as why:
-        return [], [], why.strerror or str(why)
+    never is, nor a folder that resolves outside the root (a junction on Windows); or why its listing fails."""
+    seen, why = contents(root, rel)
     folders = [entry.name for entry in seen if inward(root, f"{rel}/{entry.name}", entry)]
-    return [entry.name for entry in seen if entry.name not in folders], folders, None
+    return [entry.name for entry in seen if entry.name not in folders], folders, why
 
 
 def inward(root: Path, rel: str, entry: os.DirEntry) -> bool:

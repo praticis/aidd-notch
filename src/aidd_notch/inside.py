@@ -1,0 +1,143 @@
+"""Where a path of the project resolves, and whether that is inside its root: by name, or as the disk knows the root by
+another name, in another case on a disk that ignores it, by a bind mount or a firmlink. Only `lstat` and `readlink`,
+never an open: what lies outside is not read."""
+
+import errno
+import itertools
+import os
+from pathlib import Path
+
+# What a read says of a path that resolves outside the project's root, or into git's own folder: neither is the
+# project's, and nothing of either is read, as its text, its mark or even its name would answer what lies there.
+OUTSIDE, GITS = "it resolves outside the project's root", "it resolves into git's own folder"
+
+
+def placed(base_at: Path, rel: str) -> tuple[str, ...] | str:
+    """The parts below the base of where a path of it resolves, every link followed, or why it is not read: the reason
+    of the first step on its way that is not the project's, wherever it ends. `realpath` is taken at its word only for
+    a path that is whole: past a loop it drops a `..` by its text, and may leave a link in what it gives."""
+    try:
+        end, why = Path(os.path.realpath(base_at / rel, strict=True)), None
+    except (OSError, RecursionError):
+        end, why = followed(base_at, rel)
+    parts = under(base_at, end) if end else None
+    if parts is None or any(map(git_s, parts)):
+        return why or followed(base_at, rel)[1] or (OUTSIDE if parts is None else GITS)
+    return parts
+
+
+def followed(base_at: Path, rel: str) -> tuple[Path | None, str | None]:
+    """Where a path ends, its links followed one at a time, or none when they never end or one cannot be read; and the
+    reason of its first step that is not the project's, so that what lies past it does not change the answer, or else
+    the system's word for what stopped it. A link is walked once, and only where each ends is kept."""
+    at, ahead, ends, why = str(base_at), [*reversed(Path(rel).parts)], {}, None
+    names, above = [at], set()
+    while ahead:
+        part = ahead.pop()
+        if isinstance(part, tuple):
+            ends[part[0]] = at
+            continue
+        here = os.path.dirname(at) if part == ".." else os.path.join(at, part)
+        why = why or strayed(base_at, names, above, here)
+        if here in ends:
+            if ends[here] is None:
+                return None, why or os.strerror(errno.ELOOP)
+            at = ends[here]
+            continue
+        try:
+            target = pointed(here)
+        except OSError as error:
+            return None, why or error.strerror or str(error)
+        if target is None:
+            at = here
+        else:
+            ends[here] = None
+            ahead += [(here,), *reversed(Path(target).parts)]
+    return Path(at), why
+
+
+def pointed(path: str) -> str | None:
+    """What a link says, or a junction on Windows; none for what is not one, or is not there. A link that cannot be read
+    is an error, and so is a path longer than the system takes: nothing past it opens."""
+    try:
+        return os.readlink(path)
+    except (OSError, ValueError) as why:
+        if getattr(why, "errno", None) == errno.ENAMETOOLONG or os.path.islink(path):
+            raise
+        return None
+
+
+def strayed(base_at: Path, names: list[str], above: set[str], step: str) -> str | None:
+    """Why a step of a way is not the project's, when each one before it is; none for a folder above the base, which an
+    absolute link names. `names` holds the base's own name, and takes each other one the way goes by; `above` takes the
+    folders above it, so that the disk is asked of each once."""
+    if step in above:
+        return None
+    for name in names:
+        if step == name:
+            return None
+        if step.startswith(os.path.join(name, "")):
+            return GITS if git_s(os.path.basename(step)) else None
+    if the_base(base_at, step):
+        names.append(step)
+        return None
+    if any(one_folder(up, step) for up in base_at.parents):
+        above.add(step)
+        return None
+    return OUTSIDE
+
+
+def git_s(name: str) -> bool:
+    """Whether a name is one of git's own folder: in any case of letters, with dots or spaces after it, or the short
+    name an NTFS disk also gives it."""
+    return name.casefold().rstrip(". ") in (".git", "git~1")
+
+
+def under(base_at: Path, where: Path) -> tuple[str, ...] | None:
+    """The parts of a resolved path below the base, or none when it is not below it: by name, or else by the disk's
+    identity of the path or of one of its folders, when the same parts under the base's own name reach the same file,
+    or fail alike in folders that are one, as a mount under the other name only would not."""
+    top = len(base_at.parts)
+    if Path(*where.parts[:top]) == base_at:
+        return where.parts[top:]
+    for up in itertools.chain((where,), where.parents):
+        if the_base(base_at, up):
+            parts = where.relative_to(up).parts
+            return parts if alike(where, base_at.joinpath(*parts)) else None
+    return None
+
+
+def the_base(base_at: Path, path: Path | str) -> bool:
+    """Whether the disk knows a path as the base. A disk that gives the base the identity of its parent is not asked:
+    any two folders would then be one."""
+    return one_folder(base_at, path) and not one_folder(base_at, base_at.parent)
+
+
+def one_folder(one: Path, other: Path | str) -> bool:
+    """Whether the disk gives two paths one identity; a number 0, as a disk with none to give says, is no identity."""
+    try:
+        mark = os.lstat(one)
+        return mark.st_ino != 0 and os.path.samestat(mark, os.lstat(other))
+    except OSError:
+        return False
+
+
+def alike(one: Path, other: Path) -> bool:
+    """Whether two paths reach one file, or fail alike in folders that are one: a name missing under a mount only one
+    of them has would otherwise answer for what lies there. A loop, not a call of itself: a path may be deeper than the
+    interpreter lets a function call itself."""
+    while True:
+        seen = []
+        for path in (one, other):
+            try:
+                seen.append(os.lstat(path))
+            except OSError as why:
+                seen.append(why.errno)
+        if not (isinstance(seen[0], int) and isinstance(seen[1], int)):
+            break
+        if seen[0] != seen[1] or one.parent == one:
+            return False
+        one, other = one.parent, other.parent
+    if isinstance(seen[0], int) or isinstance(seen[1], int):
+        return False
+    return os.path.samestat(*seen)

@@ -13,7 +13,7 @@ from conftest import ask, git, notch, put
 from test_notch_routes import grown_by, regrown, ticked
 
 from aidd_notch import cli
-from aidd_notch.store import GITS, OUTSIDE
+from aidd_notch.inside import GITS, OUTSIDE
 
 CANARY = "CANARY-5e3f"
 links = pytest.mark.skipif(not hasattr(os, "symlink"), reason="no `os.symlink`")
@@ -289,7 +289,7 @@ def test_an_entry_under_a_folder_already_in_the_way_is_said_once(project, capsys
                                  "docs/architecture.md"])
 def test_what_lies_outside_does_not_change_the_answer(project, capsys, tmp_path, rel):
     answers = []
-    for kind in ("file", "folder", "nothing"):
+    for kind in ("file", "folder", "nothing", "a link back", "the root", "a chain"):
         copy = shutil.copytree(project, tmp_path / kind, symlinks=True)
         target = tmp_path / f"out-{kind}"
         if kind == "file":
@@ -297,9 +297,16 @@ def test_what_lies_outside_does_not_change_the_answer(project, capsys, tmp_path,
         elif kind == "folder":
             target.mkdir()
             (target / f"{CANARY}.md").write_text(CANARY, encoding="utf-8")
+        elif kind == "a link back":
+            os.symlink(copy / rel, target)
+        elif kind == "the root":
+            os.symlink(copy, target)
+            target = target / rel
+        for n in range(1100 if kind == "a chain" else 0):
+            os.symlink(tmp_path / f"c{n + 1}", tmp_path / f"c{n}" if n else target)
         linked(copy, rel, target)
         answers.append(found(copy, capsys))
-    assert answers[0] == answers[1] == answers[2], answers
+    assert all(answer == answers[0] for answer in answers), answers
 
 
 @links

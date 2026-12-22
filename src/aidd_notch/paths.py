@@ -13,7 +13,8 @@ import stat
 from pathlib import Path
 
 from aidd_notch.findings import Finding
-from aidd_notch.store import GITS, OUTSIDE, Roadmap, resolved
+from aidd_notch.inside import GITS, OUTSIDE
+from aidd_notch.store import Roadmap, resolved
 
 # The folders of the pages `render` lists and deletes in, and the form of a page in each. A page of a card or of a
 # family that left has that form too, and goes, as does a `.partial` a write left; in any case of letters, as on a disk
@@ -54,6 +55,22 @@ def regular(root: Path, rels: list[str]) -> tuple[list[str], list[Finding]]:
         except OSError as why:
             untold.append(Finding("pages-entry-unreadable", rel, params={"detail": why.strerror or str(why)}))
     return files, untold
+
+
+def contents(root: Path, rel: str) -> tuple[list[os.DirEntry], str | None]:
+    """The entries of a folder of the pages, by name, but a dot's, listed where the folder was checked to resolve; or
+    why its listing fails. One that does not exist, or a file in its place, holds nothing, nor does one that leaves the
+    root, which `in_the_way` says."""
+    where, why = resolved(root, rel)
+    if where is None:
+        return [], None if why in (OUTSIDE, GITS) else why
+    try:
+        with os.scandir(where) as listing:
+            return sorted((entry for entry in listing if not entry.name.startswith(".")), key=lambda e: e.name), None
+    except (FileNotFoundError, NotADirectoryError):
+        return [], None
+    except OSError as error:
+        return [], error.strerror or str(error)
 
 
 def same(a: Path, b: Path) -> bool:
@@ -119,20 +136,10 @@ def leftovers(rm: Roadmap, pages: list[str]) -> tuple[list[Path], list[Finding]]
     and each entry there that cannot be told a file or not. A name that starts with a dot is never a page."""
     gone, unlisted, root = [], [], rm.root
     for name in FORMS:
-        folder = root / rm.layout.pages / name
-        if resolved(root, f"{rm.layout.pages}/{name}".rstrip("/"))[0] is None:
-            continue
-        try:
-            with os.scandir(folder) as entries:
-                listed = [Path(entry.path).relative_to(root).as_posix() for entry in entries
-                          if not entry.name.startswith(".")]
-        except (FileNotFoundError, NotADirectoryError):
-            continue
-        except OSError as why:
-            unlisted.append(Finding("pages-folder-unreadable", folder.relative_to(root).as_posix(),
-                                    params={"detail": why.strerror or str(why)}))
-            continue
-        files, untold = regular(root, [rel for rel in listed if rel not in pages])
+        folder = f"{rm.layout.pages}/{name}".rstrip("/")
+        seen, why = contents(root, folder)
+        unlisted += [Finding("pages-folder-unreadable", folder, params={"detail": why})] if why else []
+        files, untold = regular(root, [rel for entry in seen if (rel := f"{folder}/{entry.name}") not in pages])
         gone += [root / rel for rel in files if page_form(name, Path(rel).name)]
         unlisted += untold
     return sorted(gone), unlisted

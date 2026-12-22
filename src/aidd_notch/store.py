@@ -15,6 +15,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from aidd_notch.findings import Finding
+from aidd_notch.inside import placed
 from aidd_notch.labels import LABELS, refused
 from aidd_notch.model import (CARD, CLOSING, FAMILY, FORMS, ITEM, LEFT, MAP, NOTCH, PATHS, READ, REPO, STATE, STEP, TICK,
                               fits, shape)
@@ -209,30 +210,25 @@ class Roadmap:
 NOT_REGULAR = "is not a regular file"
 
 
-# What a read says of a path that resolves outside the project's root, or into git's own folder: neither is the
-# project's, and nothing of either is read, as its text, its mark or even its name would answer what lies there.
-OUTSIDE, GITS = "it resolves outside the project's root", "it resolves into git's own folder"
 # A read that follows no link at the end of a path just resolved, waits for no writer, and takes the bytes as they are.
 READ_FLAGS = os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_NONBLOCK", 0) | getattr(os, "O_BINARY", 0)
 
 
 def resolved(base: Path, rel: str) -> tuple[str | None, str | None]:
-    """Where a path of the project resolves, every link followed, or why it is not read: one that lands outside the
-    base, as the base itself resolves (on macOS `/tmp` is a link), or in `.git`, in any case of letters and with dots
-    or spaces after it, is not. A chain of links too long to follow gives the system's word for a loop."""
+    """Where a path of the project resolves, every link followed, under the base's own name, or why it is not read: one
+    that lands outside the base, as the base itself resolves (on macOS `/tmp` is a link) or as the disk knows it, or in
+    `.git`, is not, nor one whose links never end."""
     try:
-        base_at, where = Path(os.path.realpath(base)), Path(os.path.realpath(base / rel))
+        base_at = Path(os.path.realpath(base))
+        parts = placed(base_at, rel)
     except RecursionError:
         return None, os.strerror(errno.ELOOP)
     except FileNotFoundError:
         return None, None
     except OSError as why:
         return None, why.strerror or str(why)
-    if where != base_at and base_at not in where.parents:
-        return None, OUTSIDE
-    if any(part.casefold().rstrip(". ") == ".git" for part in where.relative_to(base_at).parts):
-        return None, GITS
-    return str(where), None
+    # The base's own name: what opens is inside it by name, the file the disk matched to the resolved one.
+    return (None, parts) if isinstance(parts, str) else (str(base_at.joinpath(*parts)), None)
 
 
 def opened(base: Path, rel: str, errors: str = "strict") -> tuple[str | None, str | None]:
