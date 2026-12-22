@@ -10,20 +10,20 @@ import sys
 
 import pytest
 from conftest import ask
-from test_root import CANARY, found, linked
+from test_root import CANARY, found, linked, links
 
 from aidd_notch.inside import GITS, OUTSIDE
 
-links = pytest.mark.skipif(not hasattr(os, "symlink"), reason="no `os.symlink`")
 READY = "mounts-ready-7c1d"
+# Deeper than the interpreter lets a function call itself.
+DEEP = pytest.mark.skipif(sys.platform == "darwin", reason="a link there says 1023 letters at most")
 
 
 @pytest.fixture
 def renamed(project, tmp_path, monkeypatch):
-    """The root given by its own name, and every path inside it resolving under a second name of its folder, one
-    `realpath` does not see through, as a bind mount, or another case on a disk that ignores case."""
+    """The root given by its own name, and every path inside it resolving under a second name of its folder, one neither
+    `realpath` nor `readlink` sees through, as a bind mount, or another case on a disk that ignores case."""
     alias = tmp_path / "alias"
-    os.symlink(project, alias)
     real, root = os.path.realpath, os.path.realpath(project)
 
     def seeing(path, *args, **kwargs):
@@ -32,9 +32,23 @@ def renamed(project, tmp_path, monkeypatch):
             return where
         return str(alias) + where[len(root):]
 
+    mounted(monkeypatch, project, alias)
     monkeypatch.setattr(os.path, "realpath", seeing)
-    told_the_root(monkeypatch, project, alias)
     return alias
+
+
+def mounted(monkeypatch, folder, alias):
+    """A link to a folder that the disk says is the folder, and no link, as a mount of it there."""
+    os.symlink(folder, alias)
+    told_the_root(monkeypatch, folder, alias)
+    real = os.readlink
+
+    def pointed(path, *args, **kwargs):
+        if str(path) == str(alias):
+            raise OSError(errno.EINVAL, os.strerror(errno.EINVAL), path)
+        return real(path, *args, **kwargs)
+
+    monkeypatch.setattr(os, "readlink", pointed)
 
 
 def told_the_root(monkeypatch, project, other):
@@ -84,7 +98,7 @@ def test_what_lies_outside_stays_outside_when_the_root_has_another_name(project,
 
 
 @links
-@pytest.mark.parametrize("name", ["src/books/gone.py", pytest.param("a/" * 1200 + "gone.py", id="deep")])
+@pytest.mark.parametrize("name", ["src/books/gone.py", pytest.param("a/" * 1200 + "gone.py", id="deep", marks=DEEP)])
 def test_a_file_missing_under_another_name_of_the_root_is_missing(project, capsys, renamed, name):
     proof_at(project, renamed / name)
     assert ("proof-missing", None) in reasons(found(project, capsys))
@@ -92,10 +106,10 @@ def test_a_file_missing_under_another_name_of_the_root_is_missing(project, capsy
 
 @links
 @pytest.mark.parametrize("name", ["sub/secret.py", "sub/absent.py", "sub/secret.py/x", "sub/none/x",
-                                  pytest.param("sub/" + "a/" * 1200 + "x", id="deep")])
+                                  "src/books/real.py", pytest.param("sub/" + "a/" * 1200 + "x", id="deep", marks=DEEP)])
 def test_a_mount_under_the_other_name_only_is_outside_whatever_it_holds(project, capsys, tmp_path, monkeypatch, name):
     """A folder the disk calls the root, whose files are not the root's under its own name, as a mount there only: what
-    lies there, or does not, is outside, and the answer is the same."""
+    lies there, or does not, one of the root's own hidden included, is outside, and the answer is the same."""
     alias = tmp_path / "alias"
     (alias / "sub").mkdir(parents=True)
     (alias / "sub" / "secret.py").write_text(f"class Book:\n    {CANARY} = 1\n", encoding="utf-8")
@@ -103,6 +117,38 @@ def test_a_mount_under_the_other_name_only_is_outside_whatever_it_holds(project,
     told_the_root(monkeypatch, project, os.path.realpath(alias))
     findings = found(project, capsys)
     assert ("proof-unreadable", OUTSIDE) in reasons(findings) and CANARY not in str(findings)
+
+
+@links
+def test_a_mount_under_the_other_name_where_the_root_has_a_link_is_outside(project, capsys, tmp_path, monkeypatch):
+    """One file by both names, by the root's own through a link out of it: a hard link stands for a mount of the file."""
+    alias, outside = tmp_path / "alias", tmp_path / "outside"
+    (alias / "sub").mkdir(parents=True)
+    outside.mkdir()
+    (outside / "secret.py").write_text(f"class Book:\n    {CANARY} = 1\n", encoding="utf-8")
+    os.link(outside / "secret.py", alias / "sub" / "secret.py")
+    linked(project, "sub", outside)
+    proof_at(project, alias / "sub" / "secret.py")
+    told_the_root(monkeypatch, project, os.path.realpath(alias))
+    findings = found(project, capsys)
+    assert ("proof-unreadable", OUTSIDE) in reasons(findings) and CANARY not in str(findings)
+
+
+@links
+def test_a_folder_of_another_disk_with_the_number_of_the_root_is_outside(project, capsys, tmp_path, monkeypatch):
+    alias = tmp_path / "alias"
+    alias.mkdir()
+    proof_at(project, alias / "gone.py")
+    real, root, other = os.lstat, os.path.realpath(project), os.path.realpath(alias)
+
+    def numbered(path, *args, **kwargs):
+        if str(path) != other:
+            return real(path, *args, **kwargs)
+        mark = real(root)
+        return os.stat_result((*mark[:2], mark.st_dev + 1, *mark[3:10]))
+
+    monkeypatch.setattr(os, "lstat", numbered)
+    assert ("proof-unreadable", OUTSIDE) in reasons(found(project, capsys))
 
 
 @links
@@ -177,19 +223,16 @@ def test_a_loop_by_a_second_name_a_bind_mount_gives_is_one_of_the_root(project, 
 
 
 @links
-def test_a_loop_by_a_second_name_of_the_root_is_one_of_the_root(project, capsys, tmp_path, monkeypatch):
-    """As by a bind mount, where the system lets none: a link that says it is none, and is the root."""
-    alias, real = str(tmp_path / "alias"), os.readlink
-    os.symlink(project, alias)
-    proof_at(project, alias + "/src/books/model.py")
-    told_the_root(monkeypatch, project, alias)
+def test_a_loop_by_a_second_name_of_the_root_is_one_of_the_root(project, capsys, renamed):
+    proof_at(project, renamed / "src" / "books" / "model.py")
+    assert ("proof-unreadable", os.strerror(errno.ELOOP)) in reasons(found(project, capsys))
 
-    def pointed(path, *args, **kwargs):
-        if str(path) == alias:
-            raise OSError(errno.EINVAL, os.strerror(errno.EINVAL), path)
-        return real(path, *args, **kwargs)
 
-    monkeypatch.setattr(os, "readlink", pointed)
+@links
+def test_a_loop_by_a_second_name_of_a_folder_above_the_root_is_one_of_the_root(project, capsys, tmp_path, monkeypatch):
+    """As one written in another case, on a disk that ignores it."""
+    mounted(monkeypatch, project.parent, tmp_path / "alias")
+    proof_at(project, tmp_path / "alias" / project.name / "src" / "books" / "model.py")
     assert ("proof-unreadable", os.strerror(errno.ELOOP)) in reasons(found(project, capsys))
 
 

@@ -95,15 +95,15 @@ def git_s(name: str) -> bool:
 
 def under(base_at: Path, where: Path) -> tuple[str, ...] | None:
     """The parts of a resolved path below the base, or none when it is not below it: by name, or else by the disk's
-    identity of the path or of one of its folders, when the same parts under the base's own name reach the same file,
-    or fail alike in folders that are one, as a mount under the other name only would not."""
+    identity of the path or of one of its folders, when the same parts under the base's own name are the same at each
+    level, as they are not below a mount only the other name has."""
     top = len(base_at.parts)
     if Path(*where.parts[:top]) == base_at:
         return where.parts[top:]
     for up in itertools.chain((where,), where.parents):
         if the_base(base_at, up):
             parts = where.relative_to(up).parts
-            return parts if alike(where, base_at.joinpath(*parts)) else None
+            return parts if alike(where, base_at.joinpath(*parts), len(parts)) else None
     return None
 
 
@@ -115,29 +115,26 @@ def the_base(base_at: Path, path: Path | str) -> bool:
 
 def one_folder(one: Path, other: Path | str) -> bool:
     """Whether the disk gives two paths one identity; a number 0, as a disk with none to give says, is no identity."""
-    try:
-        mark = os.lstat(one)
-        return mark.st_ino != 0 and os.path.samestat(mark, os.lstat(other))
-    except OSError:
-        return False
+    mark = known(one)
+    return mark is not None and mark[1] != 0 and mark == known(other)
 
 
-def alike(one: Path, other: Path) -> bool:
-    """Whether two paths reach one file, or fail alike in folders that are one: a name missing under a mount only one
-    of them has would otherwise answer for what lies there. A loop, not a call of itself: a path may be deeper than the
+def alike(one: Path, other: Path, levels: int) -> bool:
+    """Whether two paths, so many levels below one folder, are the same at each: one identity, or none for either. The end
+    alone does not say it: a mount only one of them has may hold a file that a link in the other reaches outside, and a
+    name missing there would answer for what it holds. A loop, not a call of itself: a path may be deeper than the
     interpreter lets a function call itself."""
-    while True:
-        seen = []
-        for path in (one, other):
-            try:
-                seen.append(os.lstat(path))
-            except OSError as why:
-                seen.append(why.errno)
-        if not (isinstance(seen[0], int) and isinstance(seen[1], int)):
-            break
-        if seen[0] != seen[1] or one.parent == one:
+    for _ in range(levels):
+        if known(one) != known(other):
             return False
         one, other = one.parent, other.parent
-    if isinstance(seen[0], int) or isinstance(seen[1], int):
-        return False
-    return os.path.samestat(*seen)
+    return True
+
+
+def known(path: Path | str) -> tuple[int, int] | None:
+    """The disk's identity of what is at a path, itself when it is a link; none where the disk gives none."""
+    try:
+        mark = os.lstat(path)
+    except OSError:
+        return None
+    return mark.st_dev, mark.st_ino
