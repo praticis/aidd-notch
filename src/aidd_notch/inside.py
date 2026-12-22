@@ -37,7 +37,8 @@ def followed(base_at: Path, rel: str) -> tuple[Path | None, str | None]:
         if isinstance(part, tuple):
             ends[part[0]] = at
             continue
-        here = os.path.dirname(at) if part == ".." else os.path.join(at, part)
+        # `pathlib` keeps a `//` that a name begins with, which the system reads as `/`.
+        here = os.path.dirname(at) if part == ".." else os.path.join(at, "/" if part == "//" else part)
         why = why or strayed(base_at, names, above, here)
         if here in ends:
             if ends[here] is None:
@@ -45,7 +46,7 @@ def followed(base_at: Path, rel: str) -> tuple[Path | None, str | None]:
             at = ends[here]
             continue
         try:
-            target = pointed(here)
+            target = None if part == ".." else pointed(here)
         except OSError as error:
             return None, why or error.strerror or str(error)
         if target is None:
@@ -62,7 +63,8 @@ def pointed(path: str) -> str | None:
     try:
         return os.readlink(path)
     except (OSError, ValueError) as why:
-        if getattr(why, "errno", None) == errno.ENAMETOOLONG or os.path.islink(path):
+        code = getattr(why, "errno", None)
+        if code not in (errno.EINVAL, errno.ENOENT) and (code == errno.ENAMETOOLONG or os.path.islink(path)):
             raise
         return None
 

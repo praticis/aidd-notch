@@ -7,6 +7,7 @@ import os
 import shutil
 import threading
 import tracemalloc
+from pathlib import Path
 
 import pytest
 from conftest import ask, put
@@ -126,6 +127,13 @@ def test_a_long_chain_that_ends_in_the_root_reads(project, capsys, length):
 
 
 @links
+def test_a_link_to_nothing_by_two_slashes_is_in_the_root_of_the_disk(tmp_path):
+    os.symlink(f"/{tmp_path}/gone", tmp_path / "dead")
+    where, why = resolved(Path("/"), f"{tmp_path}/dead"[1:])
+    assert (where, why) == (os.path.realpath(tmp_path / "gone"), None)
+
+
+@links
 def test_a_loop_of_deep_links_ends_soon(project, capsys):
     """Each link goes 200 folders down and up again: a step that costs what every one before it did takes minutes."""
     for n in range(LINKS):
@@ -134,16 +142,38 @@ def test_a_loop_of_deep_links_ends_soon(project, capsys):
     assert ("proof-unreadable", LOOP) in reasons(in_time(lambda: found(project, capsys)))
 
 
+def asking(monkeypatch):
+    """Each path the disk is asked of from now on, as often as it is."""
+    asked = []
+    for name in ("lstat", "readlink"):
+        def told(path, *args, real=getattr(os, name), **kwargs):
+            asked.append(path)
+            return real(path, *args, **kwargs)
+
+        monkeypatch.setattr(os, name, told)
+    return asked
+
+
+@links
+def test_a_step_is_asked_of_the_disk_once_and_the_way_back_never(project, monkeypatch):
+    """A loop of links, each going 40 times into a folder that is not there and back."""
+    for n in range(10):
+        os.symlink("a/../" * 40 + f"c{(n + 1) % 10}", project / f"c{n}")
+    asked = asking(monkeypatch)
+    assert resolved(project, "c0") == (None, LOOP)
+    assert len(asked) < 10 * 60 + len(project.parts), len(asked)
+
+
 @links
 def test_the_disk_is_asked_of_each_folder_above_the_root_once(project, monkeypatch):
     """A loop of absolute links, each going 40 times by the first folder above the root: some questions a step."""
     first = project.parts[1]
     for n in range(10):
         os.symlink(f"/{first}/.." * 40 + f"{project}/c{(n + 1) % 10}", project / f"c{n}")
-    asked, real = [], os.lstat
-    monkeypatch.setattr(os, "lstat", lambda path, *args, **kwargs: asked.append(path) or real(path, *args, **kwargs))
+    asked = asking(monkeypatch)
     assert resolved(project, "c0") == (None, LOOP)
-    assert len(asked) < 10 * 80 * 4, len(asked)
+    # Each folder above the root is also told once from each of the others.
+    assert len(asked) < 10 * 80 * 4 + 4 * len(project.parts) ** 2, len(asked)
 
 
 @links
