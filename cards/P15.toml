@@ -1,0 +1,27 @@
+item = "P15"
+item_mark = "caf79ac9"
+executes = "one agent after the author, and a maintainer since it changes `.github/`, `AGENTS.md` and `roadmap/`, approve the plan"
+repos = ["aidd-notch"]
+ordered = true
+do_not = [
+  "Do not change `src/`, `notch`, `pyproject.toml` or the calibration's evidence.",
+  "Do not write another `if` in a workflow, nor any `continue-on-error`, and do not rename the check `tests`.",
+  "Do not merge the pull request that shows the planted failure, nor bring its commit into this one.",
+  "Do not open this item's pull request before that one is closed.",
+]
+stop_if = [
+  "the suite fails on a version CI is to run",
+  "a failure planted on the oldest version alone leaves the check `tests` green on GitHub",
+  "GitHub's runner cannot install `cmarkgfm` on the newest version",
+  "a test that exists must change, but for the two that refuse any `if` in `ci.yml`",
+]
+
+[[step]]
+do = "Run CI on every version, `tests` waiting for all, and test its shape; then see, in a pull request thrown away, the oldest alone fail and turn it red."
+proof = [".github/workflows/ci.yml", ".github/workflows/commits.yml", "tests/test_ci.py", "tests/test_code_shape.py", "tests/test_calibration.py"]
+proof_has = ["if: ${{ always() }}", "fail-fast: false", "needs.versions.result", "timeout-minutes: 5", "def test_no_other_workflow_has_a_check_of_that_name"]
+
+[[step]]
+do = "Say in each README what is tested and when a C compiler is needed, in `docs/values.md` to write TOML 1.0, in `AGENTS.md` what moves or is wrong; test it."
+proof = ["README.md", "README.pt-BR.md", "README.es.md", "README.zh-CN.md", "docs/values.md", "docs/pt-BR/values.md", "docs/es/values.md", "docs/zh-CN/values.md", "AGENTS.md", "tests/test_ci.py"]
+proof_has = ["TOML 1.1", "C compiler", "one is enough", "newer than Unicode 14.0", "def test_the_readme_names_the_versions_ci_runs"]
