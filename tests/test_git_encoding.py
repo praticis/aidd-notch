@@ -60,6 +60,7 @@ def test_what_git_keeps_is_read_as_utf_8_on_an_ascii_system(repo):
     assert state(repo, "B2")["closed"]["commits"] == [f"shelf@{git(repo, 'rev-parse', 'HEAD').strip()}"]
 
 
+@pytest.mark.skipif(sys.getfilesystemencoding() != "utf-8", reason="a file's name is UTF-8 on Windows")
 def test_a_proof_git_hides_is_seen_whatever_its_name(repo, tmp_path):
     """Its name read in cp1252 is another one, not on the disk: the commit named would lack the proof, unsaid."""
     begun(repo, "índice.md")
