@@ -28,6 +28,7 @@ from pathlib import Path
 
 from aidd_notch import ops
 from aidd_notch.findings import say
+from aidd_notch.lock import Busy, stands
 from aidd_notch.store import SETTINGS, resolved, settings
 
 # Set when the reader of stdout closed its end: what is left to say goes nowhere, and `watch` stops.
@@ -109,11 +110,38 @@ def mtime(root: Path, rel: str) -> int | None:
     return None
 
 
+def headed(why: str) -> None:
+    out(f"\n[{datetime.datetime.now():%H:%M:%S}] {why}")
+
+
+def settled(root: Path, again: bool = False) -> bool:
+    """Writes the pages, says how it went and what `check` finds; false when another write holds the lock, which leaves
+    this one owed. Tried again, a write that finds the lock held once more says nothing, for however long."""
+    held = False
+    try:
+        said = f"{ops.render(root)} pages written"
+    except Busy as why:
+        if again:
+            return False
+        said, held = f"{refused(why)}\n`watch` writes once the lock is free: no need to save again", True
+    except ops.Refused as why:
+        said = refused(why)
+    if again:
+        headed("the lock is free")
+    out(said)
+    check(root)
+    return not held
+
+
 def watch(root: Path, rounds: int | None) -> int:
     """The pages follow the data as it is saved: whenever a TOML file of the roadmap, of the cards or of the state
     changes, is added or is removed, the pages are written again and `check` says what it finds. It looks twice a
-    second."""
+    second. A write refused because another holds the lock is owed: with no change of the data, it is tried again at
+    each look that finds no lock. The lock is not one of the things compared, or two `watch` would each take the other's
+    for a change. A lock that cannot be made leaves nothing owed: on a full disk it may be made again before a page can,
+    and the write would stop `watch`."""
     seen: dict[str, int] | None = None
+    owed = False
     folders = watched(root)
     what = f"{folders[0]}/*.toml, {folders[1]}/*.toml and {folders[2]}/*.toml" if folders else SETTINGS
     out(f"watching {what}; Ctrl+C to stop")
@@ -122,12 +150,10 @@ def watch(root: Path, rounds: int | None) -> int:
             now = stamp(root)
             if now != seen:
                 seen = now
-                out(f"\n[{datetime.datetime.now():%H:%M:%S}] the data changed")
-                try:
-                    out(f"{ops.render(root)} pages written")
-                except ops.Refused as why:
-                    out(refused(why))
-                check(root)
+                headed("the data changed")
+                owed = not settled(root)
+            elif owed and not stands(root):
+                owed = not settled(root, again=True)
             time.sleep(0.5)
             rounds = None if rounds is None else rounds - 1
     except KeyboardInterrupt:
