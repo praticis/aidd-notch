@@ -90,6 +90,8 @@ def test_what_is_refused_says_one_thing_whatever_lies_on_its_way(project, capsys
             (folder / "q").mkdir()
         elif there == "a link":
             os.symlink(project / "src" / "books" / "model.py", folder / "q")
+        if there != "nothing":
+            (folder / "x").mkdir()
     proof_at(project, way.format(root=project.name))
     assert ("proof-unreadable", why) in reasons(found(project, capsys))
 
@@ -131,6 +133,17 @@ def test_a_link_to_nothing_by_two_slashes_is_in_the_root_of_the_disk(tmp_path):
     os.symlink(f"/{tmp_path}/gone", tmp_path / "dead")
     where, why = resolved(Path("/"), f"{tmp_path}/dead"[1:])
     assert (where, why) == (os.path.realpath(tmp_path / "gone"), None)
+
+
+@pytest.mark.parametrize("error, why", [(FileNotFoundError(), None), (PermissionError(errno.EACCES, "shut"), "shut"),
+                                        (RecursionError(), LOOP)])
+def test_a_root_that_does_not_resolve_is_a_reason_and_no_failure(monkeypatch, error, why):
+    """As one given by its name from a folder deleted since, by another's `/proc`, or by a chain of a thousand links."""
+    def failing(path, *args, **kwargs):
+        raise error
+
+    monkeypatch.setattr(os.path, "realpath", failing)
+    assert resolved(Path("."), "notch.toml") == (None, why)
 
 
 @links
@@ -199,6 +212,17 @@ def test_a_loop_in_the_pages_is_said_in_its_place(project, capsys, rel, code):
     linked(project, rel, rel.split("/")[-1])
     findings = found(project, capsys)
     assert any((f["code"], f["file"], f["params"].get("detail")) == (code, rel, LOOP) for f in findings), findings
+
+
+@links
+def test_the_pages_folder_out_of_the_root_is_said_once(project, capsys, tmp_path):
+    """As a link in a write's way, by `check` and by the refusal of `render`, and not again as a folder not listed."""
+    shutil.copytree(project / "pages", tmp_path / "outside")
+    linked(project, "pages", tmp_path / "outside")
+    findings = found(project, capsys)
+    assert [(f["code"], f["file"]) for f in findings if f["code"] != "page-stale"] == [("path-link", "pages")], findings
+    code, said = ask(project, capsys, "render")
+    assert code == 2 and OUTSIDE not in said, said
 
 
 @links
