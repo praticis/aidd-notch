@@ -1,4 +1,4 @@
-<!-- translation of docs/commands.md, git blob 7a8e91eb9c7152c8512adcad352a961dd926bb9c -->
+<!-- translation of docs/commands.md, git blob d3fef2d8262714d24750646d7c4c2ed0ded156de -->
 
 # Comandos
 
@@ -21,5 +21,5 @@ Cada comando sai com 0 quando não tem nada a dizer, 1 diante de um achado, 2 qu
 como as coisas ficaram. Um leitor que fecha a própria ponta do stdout (`check | head`), e um fluxo fechado antes do
 início, não interrompem nada. O `watch` escreve as páginas e diz o que o `check` encontra sempre que os dados ou o
 `notch.toml` mudam, e sai com 0 quando é interrompido. Uma escrita do `watch` recusada porque outra escrita segura a
-trava é feita assim que a trava fica livre, mesmo sem nova mudança nos dados; uma recusada por outra causa espera a
-próxima mudança.
+trava é tentada de novo assim que a trava fica livre, mesmo sem nova mudança nos dados; uma recusada por outra causa
+espera a próxima mudança.

@@ -123,7 +123,7 @@ def settled(root: Path, again: bool = False) -> bool:
     except Busy as why:
         if again:
             return False
-        said, held = f"{refused(why)}\n`watch` writes once the lock is free: no need to save again", True
+        said, held = f"{refused(why)}\n`watch` tries again by itself once the lock is free", True
     except ops.Refused as why:
         said = refused(why)
     if again:

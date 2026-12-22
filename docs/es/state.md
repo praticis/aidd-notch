@@ -1,4 +1,4 @@
-<!-- translation of docs/state.md, git blob ba877b38cd5102c50376a988a144be6f34410acb -->
+<!-- translation of docs/state.md, git blob 6c89058d26f46364b453888464fefbeb0106001f -->
 
 # El estado
 
@@ -11,10 +11,10 @@
   añade una línea, y la primera también la línea `[done]` que va encima.
 - Toda escritura toma un bloqueo: `step`, `close`, `render` y `watch` crean `.aidd-notch.lock` en la raíz del proyecto y
   lo mantienen desde la primera lectura de la escritura hasta su última página. Otra escritura lo espera 5 s como
-  máximo, y luego sale con 2 nombrando el archivo; `watch` lo nombra, sigue en marcha y escribe en cuanto el bloqueo
-  queda libre. `check`, `status` y `marks` nunca lo toman. Un comando matado en mitad de una escritura deja el archivo
-  atrás: cuando no haya ninguna escritura en curso, bórralo. Pon `.aidd-notch.lock` en el `.gitignore` del proyecto: un
-  bloqueo incluido en un commit por error bloquea todos los clones.
+  máximo, y luego sale con 2 nombrando el archivo; `watch` lo nombra, sigue en marcha y vuelve a intentarlo en cuanto el
+  bloqueo queda libre. `check`, `status` y `marks` nunca lo toman. Un comando matado en mitad de una escritura deja el
+  archivo atrás: cuando no haya ninguna escritura en curso, bórralo. Pon `.aidd-notch.lock` en el `.gitignore` del
+  proyecto: un bloqueo incluido en un commit por error bloquea todos los clones.
 - Una escritura se juzga antes de hacerse. `step` y `close` construyen el nuevo estado en memoria y, cuando el ítem
   quedaría con un hallazgo (una marca sin su prueba, fuera de orden o sobre una ficha desfasada), no escriben nada y
   salen con 2, con un hallazgo por línea. Un primer `close` también se rechaza cuando el ítem abierto ya tiene un

@@ -1,4 +1,4 @@
-<!-- translation of docs/commands.md, git blob 7a8e91eb9c7152c8512adcad352a961dd926bb9c -->
+<!-- translation of docs/commands.md, git blob d3fef2d8262714d24750646d7c4c2ed0ded156de -->
 
 # Comandos
 
@@ -21,5 +21,5 @@ Cada comando sale con 0 cuando no tiene nada que decir, con 1 ante un hallazgo, 
 `check` dice qué quedó en pie. Un lector que cierra su extremo de stdout (`check | head`), y un flujo cerrado antes del
 inicio, no detienen nada. `watch` escribe las páginas y dice lo que encuentra `check` cada vez que cambian los datos o
 `notch.toml`, y sale con 0 cuando lo detienen. Una escritura de `watch` rechazada porque otra escritura mantiene el
-bloqueo se hace en cuanto el bloqueo queda libre, sin necesidad de que cambien los datos; una rechazada por otra causa
-espera al siguiente cambio.
+bloqueo se vuelve a intentar en cuanto el bloqueo queda libre, sin necesidad de que cambien los datos; una rechazada por
+otra causa espera al siguiente cambio.

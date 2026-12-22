@@ -11,7 +11,7 @@ from aidd_notch import cli, lock, ops
 links = pytest.mark.skipif(not hasattr(os, "symlink"), reason="no `os.symlink`")
 LINE = "pid 1 on elsewhere, 2026-12-02 10:00:00, 1\n"
 CHANGED, FREE = "the data changed", "] the lock is free"
-REFUSED, WRITTEN = "`watch` writes once the lock is free", "pages written"
+REFUSED, WRITTEN = "`watch` tries again by itself once the lock is free", "pages written"
 HELD = "another write holds .aidd-notch.lock"
 
 
