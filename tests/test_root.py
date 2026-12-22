@@ -153,9 +153,10 @@ def test_the_environment_is_no_proof(project, capsys):
 
 
 @links
-def test_git_s_own_folder_is_not_read_through_a_link(project, capsys):
-    put(project, ".git/config", f"[remote]\n\turl = https://user:{CANARY}@example.invalid/r\n")
-    os.symlink(".git", project / "lnk")
+@pytest.mark.parametrize("folder", [".git", "sub/.git"])
+def test_git_s_own_folder_is_not_read_through_a_link(project, capsys, folder):
+    put(project, f"{folder}/config", f"[remote]\n\turl = https://user:{CANARY}@example.invalid/r\n")
+    os.symlink(folder, project / "lnk")
     proving(project, "lnk/config", CANARY[:6])
     assert any(f["code"] == "proof-unreadable" and f["params"]["detail"] == GITS for f in found(project, capsys))
 
