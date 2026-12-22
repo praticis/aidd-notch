@@ -18,10 +18,13 @@ UNWRITTEN = "the locale's encoding cannot write its name"
 def placed(base_at: Path, rel: str) -> tuple[str, ...] | str:
     """The parts below the base of where a path of it resolves, every link followed, or why it is not read: the reason
     of the first step on its way that is not the project's, wherever it ends. `realpath` is taken at its word only for
-    a path that is whole: past a loop it drops a `..` by its text, and may leave a link in what it gives."""
+    a path with no link on its way: past a loop, or a file in some versions of Python, it drops a `..` by its text, and
+    it may leave a link in what it gives."""
     try:
         end, why = Path(os.path.realpath(base_at / rel, strict=True)), None
     except (OSError, UnicodeError, RecursionError):
+        end = None
+    if end != base_at / rel:
         end, why = followed(base_at, rel)
     parts = under(base_at, end) if end else None
     if parts is None or any(map(git_s, parts)):
@@ -33,7 +36,7 @@ def followed(base_at: Path, rel: str) -> tuple[Path | None, str | None]:
     """Where a path ends, its links followed one at a time, or none when they never end or one cannot be read; and the
     reason of its first step that is not the project's, so that what lies past it does not change the answer, or else
     the system's word for what stopped it. A link is walked once, and only where each ends is kept. A step up from what
-    is no folder of the project is an error at the end, since the system opens nothing by it."""
+    is no folder, before any step out of the project, is an error at the end: the system opens nothing by it."""
     at, ahead, ends, why, lost = str(base_at), [*reversed(Path(rel).parts)], {}, None, None
     names, above = [at], set()
     while ahead:

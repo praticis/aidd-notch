@@ -57,7 +57,8 @@ def test_a_loop_before_two_dots_reads_nothing(project, capsys, tmp_path, target)
 @links
 @pytest.mark.parametrize("target, code, why", [
     ("gone/../real.py", "proof-missing", None), ("gone/a/../../real.py", "proof-missing", None),
-    ("real.py/../gone/../real.py", "proof-unreadable", os.strerror(errno.ENOTDIR)),
+    *((target, "proof-unreadable", os.strerror(errno.ENOTDIR)) for target in (
+        "real.py/../real.py", "real.py/../gone/../real.py")),
     ("gone/../../../../out/../{root}/src/books/real.py", "proof-unreadable", OUTSIDE)])
 def test_a_step_up_from_what_is_no_folder_reads_nothing(project, capsys, target, code, why):
     """The text of the link names a file that is there, and the system opens nothing by it."""
