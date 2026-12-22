@@ -225,8 +225,8 @@ def resolved(base: Path, rel: str) -> tuple[str | None, str | None]:
         return None, os.strerror(errno.ELOOP)
     except FileNotFoundError:
         return None, None
-    except (OSError, ValueError) as why:
-        return None, getattr(why, "strerror", None) or str(why)
+    except OSError as why:
+        return None, why.strerror or str(why)
     # The base's own name: what opens is inside it by name, the file the disk matched to the resolved one.
     return (None, parts) if isinstance(parts, str) else (str(base_at.joinpath(*parts)), None)
 

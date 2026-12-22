@@ -10,7 +10,7 @@ import tracemalloc
 from pathlib import Path
 
 import pytest
-from conftest import ask, put
+from conftest import ASCII, ask, put, said_in, swap
 from test_root import CANARY, found, linked, links, shown
 from test_root_names import proof_at, reasons
 
@@ -94,6 +94,19 @@ def test_what_is_refused_says_one_thing_whatever_lies_on_its_way(project, capsys
             (folder / "x").mkdir()
     proof_at(project, way.format(root=project.name))
     assert ("proof-unreadable", why) in reasons(found(project, capsys))
+
+
+@links
+@pytest.mark.parametrize("to, why", [("outside", OUTSIDE), ("a-longer-name-outside", OUTSIDE), (".", OUTSIDE),
+                                     ("shelf/.git", GITS)])
+def test_a_path_the_locale_cannot_write_says_nothing_of_what_lies_outside(project, tmp_path, to, why):
+    """Python's own reason counts the letters up to the name it cannot write, the ones outside included."""
+    for folder in ("outside", "shelf/.git"):
+        (tmp_path / folder).mkdir()
+    linked(project, "src/out", tmp_path / to)
+    swap(project, "cards/B2.toml", "src/books/model.py", "src/out/\\u043a.py")
+    code, out, err = said_in(project, ASCII, "check")
+    assert code == 1 and not err and why.encode() in out and b"codec" not in out, (code, out, err)
 
 
 @links

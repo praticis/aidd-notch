@@ -240,8 +240,10 @@ def test_an_ascii_locale_breaks_nothing(project, edit, args):
     assert not utf8[1].isascii()
 
 
-@pytest.mark.parametrize("rel, other", [("src/books/model.py", "src/\\u043a.py"),
-                                        ("docs/architecture.md", "docs/\\u043a.md")], ids=["a proof", "a file to read"])
+@pytest.mark.parametrize("rel, other", [
+    ("src/books/model.py", "src/\\u043a.py"), ("src/books/model.py", "gone/\\u043a.py"),
+    ("docs/architecture.md", "docs/\\u043a.md"), ("docs/architecture.md", "gone/\\u043a.md"),
+], ids=["a proof", "a proof in no folder", "a file to read", "a file to read in no folder"])
 def test_a_path_the_locale_cannot_write_is_a_finding(project, rel, other):
     """What the system has no name for it cannot open, and no command fails for it."""
     swap(project, "cards/B2.toml", rel, other)

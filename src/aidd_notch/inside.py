@@ -18,7 +18,7 @@ def placed(base_at: Path, rel: str) -> tuple[str, ...] | str:
     a path that is whole: past a loop it drops a `..` by its text, and may leave a link in what it gives."""
     try:
         end, why = Path(os.path.realpath(base_at / rel, strict=True)), None
-    except (OSError, RecursionError):
+    except (OSError, UnicodeError, RecursionError):
         end, why = followed(base_at, rel)
     parts = under(base_at, end) if end else None
     if parts is None or any(map(git_s, parts)):
@@ -47,8 +47,8 @@ def followed(base_at: Path, rel: str) -> tuple[Path | None, str | None]:
             continue
         try:
             target = None if part == ".." else pointed(here)
-        except OSError as error:
-            return None, why or error.strerror or str(error)
+        except (OSError, UnicodeError) as error:
+            return None, why or getattr(error, "strerror", None) or str(error)
         if target is None:
             at = here
         else:
@@ -59,9 +59,12 @@ def followed(base_at: Path, rel: str) -> tuple[Path | None, str | None]:
 
 def pointed(path: str) -> str | None:
     """What a link says, or a junction on Windows; none for what is not one, or is not there. A link that cannot be read
-    is an error, and so is a path longer than the system takes: nothing past it opens."""
+    is an error, and so is a path longer than the system takes, or one the locale's encoding has no letters for:
+    nothing past it opens."""
     try:
         return os.readlink(path)
+    except UnicodeError:
+        raise
     except (OSError, ValueError) as why:
         code = getattr(why, "errno", None)
         if code not in (errno.EINVAL, errno.ENOENT) and (code == errno.ENAMETOOLONG or os.path.islink(path)):
@@ -137,6 +140,6 @@ def known(path: Path | str) -> tuple[int, int] | None:
     """The disk's identity of what is at a path, itself when it is a link; none where the disk gives none."""
     try:
         mark = os.lstat(path)
-    except OSError:
+    except (OSError, UnicodeError):
         return None
     return mark.st_dev, mark.st_ino
