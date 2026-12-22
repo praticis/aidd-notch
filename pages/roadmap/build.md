@@ -123,7 +123,7 @@
   - **Verified by:** anyone
   - **Depends on:** N5
   - **State:** done on 2026-12-22 ([card](../cards/N13.md))
-- [ ] N14 `watch` writes once the lock that refused it is free
+- [x] N14 `watch` writes once the lock that refused it is free
   - **Done when:**
     1. a write of `watch` refused because another write holds the lock is made once the lock is free, with no change of the data
     2. while the lock is held, `watch` says so once for each change of the data, and that it tries again once the lock is free
@@ -132,4 +132,4 @@
   - **Verified by:** anyone
   - **Depends on:** N12
   - **Not to do:** break a lock that is held, change the 5 s wait, or try again a write that something else refused
-  - **State:** in progress, 3 of 3 steps ([card](../cards/N14.md))
+  - **State:** done on 2026-12-22 ([card](../cards/N14.md))

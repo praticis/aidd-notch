@@ -9,7 +9,7 @@ Where the work stands: [STANDING.md](STANDING.md).
 ## The families
 
 - [Project: the repository](roadmap/project.md): What makes the project exist in public: the repository and its own roadmap. *(11 items, 9 done)*
-- [Build: the tool, step by step](roadmap/build.md): Each item ends in something that runs. The order is the one decided on 2026-11-30. *(13 items, 8 done)*
+- [Build: the tool, step by step](roadmap/build.md): Each item ends in something that runs. The order is the one decided on 2026-11-30. *(13 items, 9 done)*
 - [Adoption: the clients, hooks and the MCP](roadmap/adoption.md): What comes once a released version keeps this project's own roadmap. *(5 items, 0 done)*
 
 ## What left this roadmap
