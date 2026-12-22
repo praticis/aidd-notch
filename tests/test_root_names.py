@@ -72,6 +72,12 @@ def test_the_root_known_by_another_name_reads_inside_it(project, capsys, renamed
 
 
 @links
+def test_a_link_by_another_name_of_the_root_reads_inside_it(project, capsys, renamed):
+    proof_at(project, renamed / "src" / "books" / "real.py")
+    assert found(project, capsys) == []
+
+
+@links
 def test_git_s_own_folder_by_another_name_of_the_root_is_refused(project, capsys, renamed):
     (project / ".git").mkdir()
     (project / ".git" / "model.py").write_text("class Book:\n    pass\n", encoding="utf-8")
