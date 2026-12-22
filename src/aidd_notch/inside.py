@@ -10,6 +10,8 @@ from pathlib import Path
 # What a read says of a path that resolves outside the project's root, or into git's own folder: neither is the
 # project's, and nothing of either is read, as its text, its mark or even its name would answer what lies there.
 OUTSIDE, GITS = "it resolves outside the project's root", "it resolves into git's own folder"
+# In place of Python's own reason, which counts the letters of the path as it resolves, any outside among them.
+UNWRITTEN = "the locale's encoding cannot write its name"
 
 
 def placed(base_at: Path, rel: str) -> tuple[str, ...] | str:
@@ -47,8 +49,10 @@ def followed(base_at: Path, rel: str) -> tuple[Path | None, str | None]:
             continue
         try:
             target = None if part == ".." else pointed(here)
-        except (OSError, UnicodeError) as error:
-            return None, why or getattr(error, "strerror", None) or str(error)
+        except UnicodeError:
+            return None, why or UNWRITTEN
+        except OSError as error:
+            return None, why or error.strerror or str(error)
         if target is None:
             at = here
         else:

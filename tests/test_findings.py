@@ -21,6 +21,7 @@ from test_example import MISTAKES
 import aidd_notch
 from aidd_notch import cli, model, ops, page_check, repos, store
 from aidd_notch.findings import CATALOGUE, Finding, say
+from aidd_notch.inside import UNWRITTEN
 
 # the closed keys of a finding's place
 PLACES = {"family", "left", "item", "step", "read", "tick", "closed", "key", "entry", "source", "label", "table", "repo"}
@@ -248,7 +249,8 @@ def test_a_path_the_locale_cannot_write_is_a_finding(project, rel, other):
     """What the system has no name for it cannot open, and no command fails for it."""
     swap(project, "cards/B2.toml", rel, other)
     code, out, err = said_in(project, ASCII, "check")
-    assert code == 1 and not err and other.encode("ascii") in out, (code, out, err)
+    said = [line for line in out.decode().splitlines() if other in line]
+    assert code == 1 and not err and said and said[0].endswith(f": {UNWRITTEN}"), (code, out, err)
     assert said_in(project, ASCII, "marks")[0] == 0
 
 
