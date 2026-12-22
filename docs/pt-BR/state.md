@@ -1,4 +1,4 @@
-<!-- translation of docs/state.md, git blob 29a0733f57e231f4648189ff7bd977481cbcb1a1 -->
+<!-- translation of docs/state.md, git blob 6c89058d26f46364b453888464fefbeb0106001f -->
 
 # O estado
 
@@ -11,9 +11,10 @@
   acrescenta uma linha, e a primeira também a linha `[done]` acima dela.
 - Toda escrita segura uma trava: `step`, `close`, `render` e `watch` criam `.aidd-notch.lock` na raiz do projeto e a
   seguram da primeira leitura da escrita até a última página dela. Outra escrita espera por ela no máximo 5 s, depois
-  sai com o código 2 nomeando o arquivo; `check`, `status` e `marks` nunca a pegam. Um comando encerrado à força no meio
-  de uma escrita deixa o arquivo para trás: quando nenhuma escrita estiver rodando, apague-o. Ponha `.aidd-notch.lock`
-  no `.gitignore` do projeto: uma trava commitada por engano trava todos os clones.
+  sai com o código 2 nomeando o arquivo; o `watch` o nomeia, continua rodando e tenta de novo assim que a trava fica
+  livre. `check`, `status` e `marks` nunca a pegam. Um comando encerrado à força no meio de uma escrita deixa o arquivo
+  para trás: quando nenhuma escrita estiver rodando, apague-o. Ponha `.aidd-notch.lock` no `.gitignore` do projeto: uma
+  trava commitada por engano trava todos os clones.
 - Uma escrita é julgada antes de ser feita. `step` e `close` montam o novo estado na memória, e não escrevem nada,
   saindo com 2 e um achado por linha, quando o item ficaria com um achado: uma marcação sem a prova, fora de ordem ou em
   uma ficha defasada. Um primeiro `close` também é recusado quando o item aberto já tem um achado.

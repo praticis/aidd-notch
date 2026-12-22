@@ -7,9 +7,9 @@
   line, and the first also the `[done]` line above it.
 - Every write holds a lock: `step`, `close`, `render` and `watch` create `.aidd-notch.lock` at the project's root and
   hold it from the write's first read to its last page. Another write waits for it 5 s at most, then exits 2 naming the
-  file; `check`, `status` and `marks` never take it. A command killed mid-write leaves the file behind: when no write is
-  running, delete it. Put `.aidd-notch.lock` in the project's `.gitignore`: a lock committed by mistake holds every
-  clone.
+  file; `watch` names it, goes on, and tries again once the lock is free. `check`, `status` and `marks` never take it. A
+  command killed mid-write leaves the file behind: when no write is running, delete it. Put `.aidd-notch.lock` in the
+  project's `.gitignore`: a lock committed by mistake holds every clone.
 - A write is judged before it is made. `step` and `close` build the new state in memory, and write nothing, exiting 2
   with one finding a line, when the item would be left with a finding: a tick without its proof, out of order, or on a
   stale card. A first `close` is also refused when the open item has a finding already.

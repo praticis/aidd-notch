@@ -1,0 +1,32 @@
+item = "N14"
+item_mark = "795e850d"
+executes = "one agent after the author, and a maintainer since it changes `AGENTS.md` and `roadmap/`, approve the plan"
+repos = ["aidd-notch"]
+ordered = true
+do_not = [
+  "Do not break or delete a lock that is held, nor change the 5 s wait or what a refusal says of the lock.",
+  "Do not change what `step`, `close` and `render` do, print or exit with.",
+  "Do not tell a refusal's cause by its text, nor put the lock in what `watch` compares.",
+  "Do not try again, with no change of the data, a write refused for anything but a lock that another write holds.",
+  "Do not add an option or a setting.",
+]
+stop_if = [
+  "a test that exists must change its expected text or value",
+  "a test of the new try passes on the code before it",
+  "`watch` takes the lock more than once for a refusal that is not a held lock's",
+]
+
+[[step]]
+do = "Give the refusal of a held lock a kind of its own, and the lock a look that takes nothing, each with its test."
+proof = ["src/aidd_notch/lock.py", "tests/test_lock_take.py"]
+proof_has = ["class Busy(Refused)", "def stands("]
+
+[[step]]
+do = "Have `watch` make a write that a held lock refused once the lock is free, and say each refusal once, with its tests."
+proof = ["src/aidd_notch/cli.py", "tests/test_watch.py"]
+proof_has = ["except Busy", "elif owed and not stands("]
+
+[[step]]
+do = "Say in `docs/commands.md`, `docs/state.md` and their translations what `watch` does then, and in `AGENTS.md` what it still does not."
+proof = ["docs/commands.md", "docs/state.md", "docs/pt-BR/commands.md", "docs/pt-BR/state.md", "docs/es/commands.md", "docs/es/state.md", "docs/zh-CN/commands.md", "docs/zh-CN/state.md", "AGENTS.md"]
+proof_has = ["once the lock is free", "because another write held the lock"]
