@@ -272,6 +272,16 @@ def test_the_pages_folder_out_of_the_root_is_said_once(project, capsys, tmp_path
 
 
 @links
+@pytest.mark.parametrize("rel, partial", [("pages", "ROADMAP.md.partial"), ("pages/cards", "B1.md.partial")])
+def test_a_partial_copy_past_a_link_out_of_the_root_does_not_change_the_answer(project, capsys, tmp_path, rel, partial):
+    shutil.copytree(project / rel, tmp_path / "outside")
+    linked(project, rel, tmp_path / "outside")
+    said = [ask(project, capsys, command) for command in ("check", "render")]
+    (tmp_path / "outside" / partial).mkdir()
+    assert [ask(project, capsys, command) for command in ("check", "render")] == said
+
+
+@links
 def test_a_link_outside_that_cannot_be_read_is_outside(project, capsys, tmp_path, monkeypatch):
     os.symlink("nowhere", tmp_path / "shut")
     proof_at(project, tmp_path / "shut" / "x.py")
