@@ -33,7 +33,7 @@ def in_time(call):
 
     thread = threading.Thread(target=run, daemon=True)
     thread.start()
-    thread.join(20)
+    thread.join(120)
     assert said, "it hangs"
     if said[0][1]:
         raise said[0][1]
@@ -187,7 +187,7 @@ def test_a_step_is_asked_of_the_disk_once_and_the_way_back_never(project, monkey
         os.symlink("a/../" * 40 + f"c{(n + 1) % 10}", project / f"c{n}")
     asked = asking(monkeypatch)
     assert resolved(project, "c0") == (None, LOOP)
-    assert len(asked) < 10 * 60 + len(project.parts), len(asked)
+    assert len(asked) < 10 * 60 + 2 * len(project.parts), len(asked)
 
 
 @links

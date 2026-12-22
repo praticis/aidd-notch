@@ -237,6 +237,21 @@ def test_a_loop_by_a_second_name_of_a_folder_above_the_root_is_one_of_the_root(p
 
 
 @links
+def test_a_folder_above_the_root_that_cannot_be_asked_of_is_no_other_name(project, capsys, tmp_path, monkeypatch):
+    real, above = os.lstat, os.path.realpath(project.parent)
+
+    def told(path, *args, **kwargs):
+        if str(path) == above:
+            raise PermissionError(errno.EACCES, os.strerror(errno.EACCES), path)
+        return real(path, *args, **kwargs)
+
+    (tmp_path / "outside").mkdir()
+    proof_at(project, tmp_path / "outside" / "gone.py")
+    monkeypatch.setattr(os, "lstat", told)
+    assert ("proof-unreadable", OUTSIDE) in reasons(found(project, capsys))
+
+
+@links
 def test_a_mount_under_a_bind_mount_only_is_outside(project, tmp_path):
     alias = tmp_path / "alias"
     alias.mkdir()
