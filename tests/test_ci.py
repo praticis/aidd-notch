@@ -1,8 +1,9 @@
-"""The versions of Python CI runs, and that a failure on one of them holds a merge."""
+"""The versions of Python CI runs, that a failure on one of them holds a merge, and what the READMEs say of them."""
 import re
 import tomllib
 
-from doors import ROOT, read
+import pytest
+from doors import LANGS, ROOT, read
 
 WORKFLOWS = ".github/workflows/"
 # The check a merge requires. Without the `if`, GitHub skips it when a version fails, and a skipped check passes.
@@ -69,3 +70,8 @@ def test_ci_skips_no_python_from_the_oldest_the_package_takes():
 def test_no_job_waits_for_hours():
     for job in [*jobs("ci.yml").values(), *jobs("commits.yml").values()]:
         assert int(re.search(r"(?m)^    timeout-minutes: (\d+)$", job)[1]) <= 15
+
+
+@pytest.mark.parametrize("page", ["README.md", *(f"README.{lang}.md" for lang in LANGS)])
+def test_the_readme_names_the_versions_ci_runs(page):
+    assert set(re.findall(r"\b3\.\d+\b", read(page))) == set(versions())

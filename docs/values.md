@@ -20,5 +20,8 @@
   edit does.
 - In a state file, who (`by`) is one lowercase word, such as `agent` or `author`; a date is written `YYYY-MM-DD` in
   ASCII digits; a step is its number as the card counts it (`1`, never `01`); a mark is 8 hex digits.
+- The Python that runs the tool reads the TOML, so write TOML 1.0, which every Python reads. Python 3.15 also takes TOML
+  1.1, such as `\x41` in a text or an inline table over several lines, and an older one refuses a file that uses it as
+  not valid TOML.
 - What is promised: the pages are checked against cmark-gfm 2025.10.22 with GitHub's extensions and footnotes. How wide
   a line looks on a screen is best effort. GitHub's math, which cmark-gfm does not know, is not checked.

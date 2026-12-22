@@ -47,8 +47,10 @@ and what comes next.
 
 ## Quick start
 
-It needs Python 3.11 or later. There is no release yet, so install from a clone (on an externally managed Python,
-PEP 668, make and activate a virtual environment before `pip install .`):
+It needs Python 3.11 or later, and is tested on Linux with 3.11, 3.12, 3.13, 3.14 and 3.15. Where `cmarkgfm`, which it
+depends on, has no ready-made package, as on Python 3.15 today, `pip` compiles it, and needs a C compiler. There is no
+release yet, so install from a clone (on an externally managed Python, PEP 668, make and activate a virtual environment
+before `pip install .`):
 
 ```bash
 git clone https://github.com/praticis/aidd-notch.git

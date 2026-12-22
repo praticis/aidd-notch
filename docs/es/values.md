@@ -1,4 +1,4 @@
-<!-- translation of docs/values.md, git blob 73a0f9cb1fca0b83be30019b41d672fd34cf355c -->
+<!-- translation of docs/values.md, git blob 33ecd4f9262ea1be6da462635182c1c7a7f88afc -->
 
 # Lo que puede contener un valor
 
@@ -26,6 +26,9 @@
 - En un archivo de estado, quién (`by`) es una sola palabra en minúsculas, como `agent` o `author`; una fecha se
   escribe `YYYY-MM-DD` en dígitos ASCII; un paso es su número tal como lo cuenta la ficha (`1`, nunca `01`); una huella
   son 8 dígitos hexadecimales.
+- El TOML lo lee el Python que ejecuta la herramienta, así que escribe tus archivos en TOML 1.0, que todas las versiones
+  de Python leen. Python 3.15 también acepta TOML 1.1, como `\x41` en un texto o una tabla en línea escrita en varias
+  líneas, y un Python anterior rechaza un archivo que use algo así y dice que no es TOML válido.
 - Lo que se promete: las páginas se comprueban contra cmark-gfm 2025.10.22 con las extensiones y las notas al pie de
   GitHub. Lo ancha que se ve una línea en una pantalla va sin garantía. Las matemáticas de GitHub, que cmark-gfm no
   conoce, no se comprueban.

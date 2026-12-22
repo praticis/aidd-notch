@@ -44,9 +44,9 @@ two clients differ on purpose, one written in English and one in another languag
 | `examples/shelf/`, `examples/estante/` | made-up projects, the second in Spanish with its own folders and labels, with the pages `render` generates from them |
 | `roadmap/`, `cards/`, `state/`, `pages/` | this project's own roadmap, kept by the tool: its items, their cards, their state, and the pages generated from them |
 | `notch` | runs this checkout's tool with nothing installed, and fills in who ticked a step and which commit a closing names |
-| `tests/` | the example through the command line, one mistake at a time; the guarded writes; this roadmap, which never names the private folder; the launcher; the front door's index, its links and the example it shows (`test_front_door`); the README's translations against the English (`test_translations`), and the rest of the documentation's (`test_doc_translations`) |
+| `tests/` | the example through the command line, one mistake at a time; the guarded writes; this roadmap, which never names the private folder; the launcher; the versions of Python that CI runs (`test_ci`); the front door's index, its links and the example it shows (`test_front_door`); the README's translations against the English (`test_translations`), and the rest of the documentation's (`test_doc_translations`) |
 | `tools/` | scripts for checking code shape, a pull request's commits and title, and CI results, and calibrating the renderer's memory |
-| `.github/workflows/ci.yml` | installs the package, checks code shape, runs the tests against the installed copy, checks the examples and this roadmap, and verifies the renderer's calibration, on a full clone |
+| `.github/workflows/ci.yml` | on each version of Python it names, installs the package, checks code shape, runs the tests against the installed copy, checks the examples and this roadmap, and verifies the renderer's calibration, on a full clone; the check `tests` passes only when every version did |
 | `.github/workflows/commits.yml` | checks each commit of a pull request, and its title, against the rule on commits: the check `commits` |
 | `.github/CODEOWNERS` | the maintainers, who own every file |
 | `.github/ISSUE_TEMPLATE/`, `.github/pull_request_template.md` | the issue forms, for a defect and for a capability, and the pull request template |
@@ -65,6 +65,12 @@ aidd-notch check
 
 The tests run against the installed package, which is what a client installs: after a change, install again. The
 launcher's tests, and those of a closing's commits, need git.
+
+CI runs the suite on each Python from the oldest the package takes to the newest released; while working, one is enough.
+The check `commits` and the launcher's container use 3.12: the container has no C compiler, so its version is one with a
+ready-made `cmarkgfm`. A test holds that no version is skipped, that these two are among them, and that the READMEs name
+them all. The oldest leaves only after its end of life, and a new one comes in when the suite passes on it: both best
+effort.
 
 Linux CI checks an 8 MiB limit on resident memory growth after warm-up, both for 2,000 draws of a fixed roadmap
 page and for 20,000 draws of an empty document. Memory release on macOS and Windows is best effort.
@@ -146,7 +152,9 @@ What is known to be wrong or missing today:
   that git ignores, or a user's `clean` filter that drops a proof's term, is missing from the commit it names;
 - after an early merge, a fix merged before its closing, with no step or by a step rewritten, is in no closing;
 - the calibration cannot be measured again: today's `check` finds two findings in `examples/shelf` at its baseline
-  commit, which a shallow clone does not have;
+  commit, which a shallow clone does not have; until it can, the pin of `cmarkgfm` cannot move;
+- a character newer than Unicode 14.0, in a label, a repository's name or a path, can be taken by one version of Python
+  and refused by another;
 - in a partial clone, git fetches the objects `./notch close` reads, and offline it may close what it should refuse;
 - a closing's `by` is what was declared: a pull request can write one, and only a maintainer's reading finds it.
 
