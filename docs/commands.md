@@ -16,4 +16,5 @@ Each command exits 0 with nothing to say, 1 with a finding, 2 when what was aske
 and 3 when an unexpected failure stopped it: a write may have been left half done, and `check` says what stands. A
 reader that closes its end of stdout (`check | head`), and a stream closed before the start, stop nothing. `watch`
 writes the pages and says what `check` finds whenever the data or `notch.toml` changes, and exits 0 when it is
-stopped.
+stopped. A write of `watch` refused because another write holds the lock is made once the lock is free, with no change
+of the data; one refused for another cause waits for the next change.

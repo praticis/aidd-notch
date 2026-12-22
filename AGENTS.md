@@ -136,7 +136,9 @@ What is known to be wrong or missing today:
 - a page's finding names where the page first differs, not the value that broke it;
 - `status` speaks English whatever the project's language, and STANDING says it is what `status` prints, which is not
   word for word;
-- `watch` tries again a write that the lock refused only when the data change again;
+- with no change of the data, `watch` tries again only a write refused because another write held the lock: not one
+  refused because the lock cannot be made or something is in the way of the pages, nor data unreadable for a moment;
+- a page that cannot be written, as in a folder closed to writes, stops `watch` with exit 3;
 - a proof or a file to read may be any file inside the root but one in `.git`, one that git ignores included: `check`
   says whether a proof holds a term the card names, and shows, as `marks` does, the mark of a file to read;
 - a card that names two repositories cannot close through the tool yet;
