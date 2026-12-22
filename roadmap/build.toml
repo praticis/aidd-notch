@@ -183,7 +183,7 @@ not_to_do = "break a lock that is held, change the 5 s wait, or try again a writ
 id = "N15"
 title = "A letter is the same on every Python"
 sketch = [
-  "missing which version of Unicode the tool fixes, and how a table of its letters, marks and digits is kept",
+  "missing which version of Unicode the tool fixes, and how a table of its letters, marks, digits and punctuation is kept",
   "missing what becomes of a label, a repository's name or a path that a newer Python takes today",
 ]
 first_step = "list what a label, a repository's name and a path take on each Python that CI runs, and where they differ"
