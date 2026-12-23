@@ -120,7 +120,7 @@ done_when = [
 ]
 verified_by = "author"
 verified_why = "the tag and the release are the maintainers'"
-depends_on = ["N6", "N7"]
+depends_on = ["N6", "N7", "N16"]
 
 [[item]]
 id = "N9"
@@ -189,3 +189,15 @@ sketch = [
 first_step = "list what a label, a repository's name and a path take on each Python that CI runs, and where they differ"
 verified_by = "anyone"
 depends_on = ["P15"]
+
+[[item]]
+id = "N16"
+title = "A command finds work that came after a closing"
+sketch = [
+  "missing how it tells a merge of `main` with no conflict from work committed after the closing, or a conflict resolved over it",
+  "missing its name, how a project's CI runs it, and what it asks for that `check` does not: git, and the whole history",
+  "missing what it says of an item closed after its merge, or whose commit is in a second repository",
+]
+first_step = "plant both in a throwaway repository, beside a merge of `main` with no conflict, and list what git shows of each"
+verified_by = "anyone"
+depends_on = ["N7"]

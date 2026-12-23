@@ -40,3 +40,11 @@
   - **Verified by:** the author (the accounts and the keys are the author's, and the repository's settings the maintainers')
   - **Depends on:** P3
   - **State:** a sketch: it has no end yet
+- [ ] A6 An action that runs the tool in a project's CI on GitHub
+  - **Sketch:**
+    - missing which commands it runs, how it pins the tool, and what history and permissions it asks for
+    - missing how it stays a convenience: a project on another CI runs the same commands, and loses nothing
+  - **First step:** run it, pinned by hash, from a throwaway repository's workflow, beside the same commands written out
+  - **Verified by:** anyone
+  - **Depends on:** N8
+  - **State:** a sketch: it has no end yet
