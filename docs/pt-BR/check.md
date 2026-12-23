@@ -30,7 +30,7 @@
   dela, é um link que impede a escrita, um achado que não traz nenhum dos dois motivos, e cada página a que se chega por
   ele conta como defasada, porque nenhuma delas é lida. Um caminho que uma ficha indica, para uma prova ou para um
   arquivo que ela manda ler, tem forma inválida quando é absoluto, sobe com `..` ou entra em `.git`. Até aí, é
-  conferido; uma pasta trocada por um link enquanto é lida, um nome que só o disco conhece e o Windows são melhor
+  conferido; o Windows, uma pasta trocada por um link enquanto é lida e um nome que só o disco conhece são melhor
   esforço; um hard link, um bind mount e um arquivo do projeto que o git ignora parecem um arquivo qualquer e ficam fora
   de alcance.
 - **O que impede uma escrita:** veja [A pasta das páginas](pages-folder.md).

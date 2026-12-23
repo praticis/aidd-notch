@@ -30,8 +30,8 @@
   escritura pone su copia parcial, es un enlace que impide una escritura, sin ninguna de esas razones, y cada página a
   la que se llega a través de él queda desfasada, porque no se lee ninguna de ellas. Una ruta que una ficha indica, sea
   de una prueba o de un archivo que leer, no tiene una forma válida cuando es absoluta, sube con `..` o entra en `.git`.
-  Eso es lo que se comprueba; una carpeta cambiada por un enlace mientras se lee, un nombre que solo conoce el disco y
-  Windows quedan sin garantía; un enlace duro, un bind mount y un archivo del proyecto que git ignora parecen un archivo
+  Eso es lo que se comprueba; Windows, una carpeta cambiada por un enlace mientras se lee y un nombre que solo conoce el
+  disco quedan sin garantía; un enlace duro, un bind mount y un archivo del proyecto que git ignora parecen un archivo
   cualquiera y quedan fuera de alcance.
 - **Lo que impide una escritura:** [en la carpeta de las páginas](pages-folder.md).
 - **Como datos:** `check --json` imprime `{"format": 1, "title", "items", "families", "cards", "pages", "findings"}`,
