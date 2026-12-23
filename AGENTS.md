@@ -103,17 +103,19 @@ it reads.
   says the route is wrong: `--commit` is given only on the author's word, and the author checks the commit it names.
 - **After every merge of `main`,** run `./notch render` and commit `pages/` if it changed. A merge that conflicts is
   made locally, by the first of these that fits:
-  1. In `state/`, `cards/` or `roadmap/`, run `git merge --abort` and ask the author how to resolve it; then go on by 3
-     or 4.
+  1. In `state/`, `cards/` or `roadmap/`, or where one side's change would have to go, as in a file one side deleted,
+     run `git merge --abort` and ask the author how to resolve it; then make it so, by 3 or 4. What is made from other
+     files, as `pages/` or a translation's mark, is no such change: it is made again.
   2. Only in `pages/`, run `./notch render` and commit the merge.
-  3. Elsewhere, on a branch whose item is closed, abort the merge, take the closing out as a fix does (below), merge
-     again by 4, and close again once the resolution is reviewed, or that review waived. One already resolved over the
-     closing has the closing taken out at once; after the pull request's merge, ask the author.
+  3. Elsewhere, on a branch whose item is closed, abort the merge, take its own closing out as a fix does (below), merge
+     again by 4, and close again, on the author's word, once the resolution is reviewed, or that review waived. One
+     already resolved over the closing has the closing taken out at once; if its pull request is merged already, ask the
+     author instead.
   4. Elsewhere, resolve it, run `./notch render` and the tests, and commit the merge.
-- **After the closing,** the branch takes only merges of `main` with no conflict outside `pages/`, and commits that
-  change only `pages/`, such as `./notch render` after a merge: anything else would come after the tree the closing
-  attests. Never a rebase, "Update with rebase", an amend or a force-push, which would drop the commit the closing
-  names.
+- **After the closing,** the branch takes only merges of `main` with no conflict outside `pages/`, commits that change
+  only `pages/`, such as `./notch render` after a merge, and the one that takes the closing out: anything else would
+  come after the tree the closing attests. Never a rebase, "Update with rebase", an amend or a force-push, which would
+  drop the commit the closing names.
 - **A pull request that completes its item's card is merged only after the closing.** After an early merge the item
   stays open. If the work was right, it closes in a closing pull request: on an up-to-date local `main`,
   `./notch close ID` finds the merge; then `git switch -c close/<slug>`, the commit, and the pull request. If it needs
@@ -131,11 +133,11 @@ it reads.
      work out.
   2. Make the fix (below), and do what `check` asks of the reopened card.
   3. Close again with a first `close`, on the branch.
-- **When a fix, or a merge of `main`, does not fit its steps,** because the card must change in a way `check` does not
-  ask for, or its proof no longer holds in today's files, stop and ask the author: never put a term back only for the
-  proof. After a merge that closed the item, a fix that grows the card, or changes what the item promises or what its
-  card asks as proof, is a new item. If the fix's pull request was merged before its closing, the item closes in a
-  closing pull request from `main`, whose `--commit` names that merge, which the author checks.
+- **When a fix, or a merge of `main` while the item is open, does not fit its steps,** because the card must change in a
+  way `check` does not ask for, or its proof no longer holds in today's files, stop and ask the author: never put a term
+  back only for the proof. After a merge that closed the item, a fix that grows the card, or changes what the item
+  promises or what its card asks as proof, is a new item. If the fix's pull request was merged before its closing, the
+  item closes in a closing pull request from `main`, whose `--commit` names that merge, which the author checks.
 - **`main` takes no direct push.** A pull request merges only with a merge commit, once it is up to date with `main`,
   signed, and the checks `tests` and `commits` pass: a squash or a rebase makes new commits, and loses the one a closing
   names. The ruleset that enforces this is the maintainers', and no one bypasses it.
@@ -242,7 +244,7 @@ there passes.
   for: it contrasts the plan with the diff and tries its failure cases. A conflict resolved outside `pages/` once it is
   done or waived is reviewed too, that resolution alone (`git show --remerge-diff <merge>`), before the item closes or
   the pull request merges; until that review, a push goes only to a draft. Only the author waives this review, or that
-  of a resolution, by naming it in the pull request.
+  of a resolution, by name, and the pull request says so.
 - **`.local/` is private and git-ignored.** Nothing in the repository, the roadmap or a card depends on its content, so
   any file in it can be deleted without breaking `check` or CI. Each file there has a known end, and what must last is
   promoted to the repository before it.
