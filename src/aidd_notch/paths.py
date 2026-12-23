@@ -14,13 +14,14 @@ from pathlib import Path
 
 from aidd_notch.findings import Finding
 from aidd_notch.inside import GITS, OUTSIDE
+from aidd_notch.model import FORMS as TEXTS
 from aidd_notch.store import Roadmap, resolved
 
 # The folders of the pages `render` lists and deletes in, and the form of a page in each. A page of a card or of a
 # family that left has that form too, and goes, as does a `.partial` a write left; in any case of letters, as on a disk
 # that does not tell `Base.md` from `base.md` the page written after would keep the leftover's name.
 FORMS = {"": r"(ROADMAP|STANDING)\.md", "roadmap": r"[a-z0-9][a-z0-9_.-]*\.md",
-         "cards": r"[A-Z]{1,2}[0-9]+(\.[0-9]+)*\.md"}
+         "cards": TEXTS["id"] + r"\.md"}
 
 
 def page_form(key: str, name: str) -> bool:

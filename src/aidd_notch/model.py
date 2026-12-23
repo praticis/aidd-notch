@@ -11,8 +11,11 @@ from aidd_notch.findings import Finding
 # A date and a step number in ASCII digits only: `\d` would also take the digits of other scripts.
 # A path a card gives is one of the project: never absolute, never up with `..`, never into git's own `.git`, in any
 # case of letters and with dots after it, as a disk that does not tell them apart, or Windows, would read it.
-FORMS ={"id": r"[A-Z]{1,2}[0-9]+(?:\.[0-9]+)*", "name": r"[\w.-]+", "mark": r"[0-9a-f]{8}",
-        "path": r"(?!/)(?!(?:.*/)?\.\.(?:/|$))(?!(?i:(?:.*/)?\.git\.*(?:/|$)))[\w./-]+",
+# An id is capitals and digits in ASCII, in parts that a `-`, a `.` or a `_` joins, from a letter to a digit; it names
+# files, so it is no name Windows keeps for a device, which it takes for one before a dot too (`COM1`, `NUL.1`).
+FORMS = {"id": r"(?!(?:CON|PRN|AUX|NUL|COM[0-9]|LPT[0-9])(?![A-Z0-9_-]))[A-Z][A-Z0-9]*(?:[._-][A-Z0-9]+)*(?<=[0-9])",
+         "name": r"[\w.-]+", "mark": r"[0-9a-f]{8}",
+         "path": r"(?!/)(?!(?:.*/)?\.\.(?:/|$))(?!(?i:(?:.*/)?\.git\.*(?:/|$)))[\w./-]+",
          "date": r"[0-9]{4}-[0-9]{2}-[0-9]{2}", "commit": r"[\w.-]+@[0-9a-f]{7,40}", "who": r"[a-z][a-z0-9-]{0,31}",
          "number": r"[1-9][0-9]?", "family": r"[a-z0-9][a-z0-9_.-]*", "folder": r"[A-Za-z0-9_-]+(?:/[A-Za-z0-9_-]+)*",
          "language": r"[A-Za-z]{2,3}(?:-[A-Za-z0-9]{1,8})*", "within": r"[\w.-]+(?:/[\w.-]+)*"}

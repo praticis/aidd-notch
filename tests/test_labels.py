@@ -12,6 +12,7 @@ from sweep import CANDIDATES, MARKS, places, sweep
 
 from aidd_notch import cli, ops, page_check, pages
 from aidd_notch.labels import ASCII_MARKS, IGNORABLE, LABELS, SLOTS, refused
+from aidd_notch.model import FORMS
 from aidd_notch.page_check import alone, check_page
 from aidd_notch.pages import V, build
 from aidd_notch.store import Roadmap
@@ -147,7 +148,7 @@ def test_a_slot_holds_counts_dates_and_ids(tmp_path, capsys, monkeypatch):
     for root in scenarios(tmp_path) + second(tmp_path):
         assert run(root, "render") == 0
     capsys.readouterr()
-    ids = r"[A-Z]{1,2}[0-9]+(\.[0-9]+)*"
+    ids = FORMS["id"]
     form = re.compile(rf"[0-9]+|[0-9]{{4}}-[0-9]{{2}}-[0-9]{{2}}|{ids}(, {ids})*")
     assert fills and [fill for fill in fills if not form.fullmatch(fill)] == []
 
@@ -279,6 +280,6 @@ def test_the_second_example_draws_every_label_in_its_language(tmp_path, capsys, 
         assert ops.check(root)[1] == []
         for path, parts in build(Roadmap(root)).items():
             text = "".join(part for part in parts if isinstance(part, str) and not isinstance(part, pages.L))
-            bare = re.sub(r"`[^`]*`|\]\([^)]*\)|\[x\]|STANDING\.md|[A-Z]{1,2}[0-9]+(\.[0-9]+)*", "", text)
+            bare = re.sub(r"`[^`]*`|\]\([^)]*\)|\[x\]|STANDING\.md|" + FORMS["id"], "", text)
             assert not re.search(r"[^\W\d_]", bare), (path, bare)
     assert sorted(set(LABELS) - keys) == []
