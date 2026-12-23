@@ -9,6 +9,7 @@ from aidd_notch.findings import Finding
 from aidd_notch.labels import LABELS, english
 from aidd_notch.marks import mark, step_mark, text_mark
 from aidd_notch.model import VERIFIERS
+from aidd_notch.reach import named
 from aidd_notch.state import bare, closed, held, moved, progress, record, shifted
 from aidd_notch.store import NOT_REGULAR, SETTINGS, Roadmap, opened, state_text
 
@@ -101,6 +102,7 @@ def card_rules(rm: Roadmap, name: str, card: dict, only: int | None = None,
     found += [Finding("repo-undeclared", at, params={"repo": repo}) for repo in card["repos"]
               if declared and repo not in declared]
     rec = record(rm, name)
+    found += named(rm, card, at, "closed" in rec)
     found += closing(rm, name, card, rec, at) if "closed" in rec else current(rm, item, card, at)
     found += steps(rm, card, rec, at, opened) + ticks(name, card, rec, at, only)
     if progress(card, rec)[0]:

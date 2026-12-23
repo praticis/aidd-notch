@@ -77,3 +77,7 @@ no_card_title = "Sin ficha"
 [[repo]]
 name = "estante"
 path = "."
+
+[[repo]]
+name = "sitio"
+path = "../sitio"

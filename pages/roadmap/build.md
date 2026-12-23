@@ -78,7 +78,7 @@
   - **Verified by:** anyone
   - **Depends on:** N5
   - **Not to do:** add a field that a project names: a new field enters the core, in a release
-  - **State:** in progress, 3 of 10 steps ([card](../cards/N7.md))
+  - **State:** in progress, 4 of 10 steps ([card](../cards/N7.md))
 - [ ] N8 A release pinned by hash, and the contract written
   - **Done when:**
     1. a throwaway repository installs the wheel with `--require-hashes` and runs `check` in its CI

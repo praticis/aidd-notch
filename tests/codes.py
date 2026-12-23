@@ -4,14 +4,16 @@ SHAPE = ["unknown-key", "key-missing", "wrong-kind", "list-empty", "list-over-ce
          "no-calendar-day", "text-lines", "text-unseen", "text-over-ceiling", "file-missing", "not-toml", "item-twice",
          "card-named-otherwise", "tick-not-number", "tick-not-table", "state-not-read-back", "file-unreadable",
          "folder-unreadable", "family-twice", "folders-overlap", "label-unknown", "label-slots", "label-spaced",
-         "repo-twice", "label-character", "label-spaces", "label-start", "label-www", "label-ignorable", "label-list"]
+         "repo-twice", "label-character", "label-spaces", "label-start", "label-www", "label-ignorable", "label-list",
+         "repo-root-twice"]
 RULE = ["two-ends", "no-end", "sketch-without-first-step", "unknown-verifier", "author-without-why", "left-still-item",
         "depends-on-left", "depends-on-no-item", "cycle", "card-of-no-item", "card-of-sketch", "started-before",
         "stale-card", "closed-with-open-step", "item-changed-after-closing", "step-moved", "step-changed",
         "step-changed-while-moved", "state-out-of-form", "state-without-card", "state-of-no-item", "tick-without-step",
         "tick-without-step-fits", "read-missing", "context-changed", "ticked-out-of-order", "proof-missing",
         "proof-without-term", "read-unreadable", "proof-unreadable", "label-missing", "repo-undeclared",
-        "slice-unlisted", "closed-before", "closed-sketch", "closed-with-no-card", "closing-commits-no-card"]
+        "slice-unlisted", "closed-before", "closed-sketch", "closed-with-no-card", "closing-commits-no-card",
+        "repo-root-undeclared", "proof-repo-root", "proof-repo-inner", "proof-repo-not-named"]
 PAGE = ["page-missing", "page-stale", "page-extra", "file-not-page", "pages-folder-unreadable",
         "pages-entry-unreadable", "path-link", "path-not-folder", "path-folder", "partial-in-the-way", "value-raw-html",
         "value-struck", "value-not-paragraph", "value-image", "value-link-title", "value-empty-link", "value-no-text",
@@ -64,4 +66,6 @@ ELSEWHERE = ["state-not-read-back", "value-count", "page-differs", "page-holds-m
              # reached by `test_slices.py`
              "slice-unlisted",
              # reached by `test_no_card.py`
-             "closed-before", "closed-sketch", "closed-with-no-card", "closing-commits-no-card"]
+             "closed-before", "closed-sketch", "closed-with-no-card", "closing-commits-no-card",
+             # reached by `test_repositories.py`
+             "repo-root-twice", "repo-root-undeclared", "proof-repo-root", "proof-repo-inner", "proof-repo-not-named"]

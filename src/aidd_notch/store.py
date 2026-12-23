@@ -103,9 +103,11 @@ def labelled(labels: dict) -> list[Finding]:
 
 
 def declared(rows: list[dict]) -> list[Finding]:
-    """The repositories a project declares: each with its name, once, and its path, never absolute. A finding says which
-    by its number among them, from 1, since a row without its name has nothing else to be told by."""
-    found, names = [], set()
+    """The repositories a project declares: each with its name, once, and its path, never absolute, and one at most at
+    the root's. A finding says which by its number among them, from 1, since a row without its name has nothing else to
+    be told by."""
+    names, roots = set(), {str(row.get("name")) for row in rows if row.get("path") == "."}
+    found = [Finding("repo-root-twice", SETTINGS)] if len(roots) > 1 else []
     for n, row in enumerate(rows, 1):
         found += shape(row, REPO, SETTINGS, {"repo": str(n)})
         if isinstance(row.get("name"), str):
