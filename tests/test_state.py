@@ -19,7 +19,7 @@ def project(project):
 def test_the_state_holds_its_keys_and_no_other():
     assert set(model.STATE) == {"done", "closed"}
     assert set(model.TICK) == {"on", "by", "mark", "found_ready"}
-    assert set(model.CLOSING) == {"on", "by", "item_mark", "commits"}
+    assert set(model.CLOSING) == {"on", "by", "item_mark", "commits", "no_card"}
 
 
 def test_who_is_one_lowercase_word():

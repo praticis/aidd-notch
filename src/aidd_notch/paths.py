@@ -110,12 +110,12 @@ def way(root: Path, rel: str, folder: bool) -> Finding | None:
 
 def in_the_way(rm: Roadmap, pages: list[str]) -> list[Finding]:
     """What stands in the way of a write of the pages or of a state: in the folders `render` lists, at each page, at
-    the state of each card, with a state or not yet, and at the `.partial` of each, but past a link already said: what
-    lies there is not the project's to tell."""
+    the state of each item and of each card, with a state or not yet, and at the `.partial` of each, but past a link
+    already said: what lies there is not the project's to tell."""
     found: dict[str, Finding] = {}
     layout = rm.layout
     folders = [layout.pages, *(f"{layout.pages}/{name}" for name in FORMS if name), layout.state]
-    files = [*pages, *(f"{layout.state}/{name}.toml" for name in rm.cards)]
+    files = [*pages, *(f"{layout.state}/{name}.toml" for name in {**rm.cards, **rm.items})]
     for rel, folder in [*((rel, True) for rel in folders), *((rel, False) for rel in files)]:
         if (why := way(rm.root, rel, folder)) and why.file not in found:
             found[why.file] = why

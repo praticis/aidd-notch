@@ -324,6 +324,7 @@ def state_text(state: dict) -> str:
         out += [""] if out else []
         out += ["[closed]", f"on = {text(shut['on'])}", f"by = {text(shut['by'])}",
                 f"item_mark = {text(shut['item_mark'])}", f"commits = {texts(shut['commits'])}"]
+        out += ["no_card = true"] if shut.get("no_card") and not done else []
     return "\n".join(out) + "\n"
 
 

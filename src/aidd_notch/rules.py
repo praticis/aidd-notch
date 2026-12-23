@@ -2,14 +2,14 @@
 to end, who verifies, dependencies that exist and close no cycle), of the cards (an open item's card up to date with its
 item and with what it tells to read, steps in order, each ticked step with its proof, nothing started before its
 dependencies closed) and of the state (each tick fitting its step, a closed item as it was when it closed, no state
-without its item and card, and the one form the tool writes)."""
+without its item, nor without its card but a closing that says it had none, and the one form the tool writes)."""
 from __future__ import annotations
 
 from aidd_notch.findings import Finding
 from aidd_notch.labels import LABELS, english
 from aidd_notch.marks import mark, step_mark, text_mark
 from aidd_notch.model import VERIFIERS
-from aidd_notch.state import closed, held, moved, progress, record, shifted
+from aidd_notch.state import bare, closed, held, moved, progress, record, shifted
 from aidd_notch.store import NOT_REGULAR, SETTINGS, Roadmap, opened, state_text
 
 
@@ -105,7 +105,7 @@ def card_rules(rm: Roadmap, name: str, card: dict, only: int | None = None,
     found += steps(rm, card, rec, at, opened) + ticks(name, card, rec, at, only)
     if progress(card, rec)[0]:
         found += [Finding("started-before", at, params={"dep": dep}) for dep in item["depends_on"]
-                  if not closed(rm.cards.get(dep), record(rm, dep))]
+                  if not closed(rm, dep)]
     return found
 
 
@@ -119,13 +119,29 @@ def current(rm: Roadmap, item: dict, card: dict, at: str) -> list[Finding]:
 
 def closing(rm: Roadmap, name: str, card: dict, rec: dict, at: str) -> list[Finding]:
     """A closed item: every step ticked, and the item as it was when it closed. Its card is no longer compared with the
-    item: the closing is."""
+    item: the closing is. A card that came after a closing with none is one finding."""
+    if bare(rec):
+        return [Finding("closed-with-no-card", at)]
     found = [Finding("closed-with-open-step", at)] if progress(card, rec)[0] != progress(card, rec)[1] else []
     then, now = rec["closed"]["item_mark"], mark(rm.items[name])
     if then != now:
         found.append(Finding("item-changed-after-closing", f"{rm.layout.state}/{name}.toml", {"item": name},
                              {"then": then, "now": now}))
     return found
+
+
+def uncarded_closing(rm: Roadmap, name: str, shut: dict, rel: str) -> list[Finding]:
+    """The closing of an item with no card: an item with an end, as it was when it closed, after its dependencies, and
+    at most one commit of each repository declared; with none declared, one commit."""
+    item, at = rm.items[name], {"item": name}
+    found = [] if "done_when" in item else [Finding("closed-sketch", rel, at)]
+    if shut["item_mark"] != mark(item):
+        found.append(Finding("item-changed-after-closing", rel, at, {"then": shut["item_mark"], "now": mark(item)}))
+    found += [Finding("closed-before", rel, at, {"dep": dep}) for dep in item["depends_on"] if not closed(rm, dep)]
+    names, declared = [commit.split("@", 1)[0] for commit in shut["commits"]], {repo for repo, _ in rm.settings.repos}
+    once = len(set(names)) == len(names)
+    fits = once and set(names) <= declared if declared else len(names) == 1
+    return found if fits else [*found, Finding("closing-commits-no-card", rel, at)]
 
 
 def ticks(name: str, card: dict, rec: dict, at: str, only: int | None = None) -> list[Finding]:
@@ -152,7 +168,7 @@ def state_files(rm: Roadmap) -> list[Finding]:
     for name, own in rm.states.items():
         rel = f"{rm.layout.state}/{name}.toml"
         found += records(rm, name)
-        if name in rm.items and name in rm.cards and state_text(own) != opened(rm.root, rel)[0]:
+        if name in rm.items and (name in rm.cards or bare(held(own))) and state_text(own) != opened(rm.root, rel)[0]:
             found.append(Finding("state-out-of-form", rel))
     return found
 
@@ -162,6 +178,8 @@ def records(rm: Roadmap, name: str) -> list[Finding]:
     rel, own = f"{rm.layout.state}/{name}.toml", rm.states.get(name)
     if own is None:
         return []
+    if name in rm.items and name not in rm.cards and bare(held(own)):
+        return uncarded_closing(rm, name, own["closed"], rel)
     if name not in rm.items or name not in rm.cards:
         return [Finding("state-without-card" if name in rm.items else "state-of-no-item", rel)]
     card, rec = rm.cards[name], held(own)

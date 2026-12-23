@@ -177,7 +177,7 @@ def run(args) -> int:
         proof = ops.step(root, args.id, args.n, args.by, args.on, args.found_ready, args.again)
         out(f"{args.id}: step {args.n} ticked, with the proof {', '.join(proof)}")
     elif args.command == "close":
-        ops.close(root, args.id, args.by, args.on, args.commit or [], args.again)
+        ops.close(root, args.id, args.by, args.on, args.commit or [], args.again, args.no_card)
         out(f"{args.id}: the closing is written in {settings(root)[0].layout.state}/{args.id}.toml")
     return 0
 
@@ -198,6 +198,7 @@ def main(argv: list[str] | None = None) -> int:
     shut = sub.add_parser("close")
     shut.add_argument("id")
     shut.add_argument("--commit", action="append")
+    shut.add_argument("--no-card", action="store_true", help="close an item that has no card")
     shut.add_argument("--by", help="who closes; not with --again, which keeps who closed")
     for parser in (one, shut):
         parser.add_argument("--on", help="the date, today by default")

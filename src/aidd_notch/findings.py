@@ -86,6 +86,12 @@ CATALOGUE = {
     "proof-without-term": ("rule", "{where}: no proof holds `{term}`"),
     "label-missing": ("rule", "{where}: {label}: missing for the language {language}: the pages draw the English, "
                               "{english!r}, until it is given"),
+    "closed-before": ("rule", "{where}: closed before {dep}"),
+    "closed-sketch": ("rule", "{where}: closes a sketch"),
+    "closed-with-no-card": ("rule", "{where}: was closed with no card, and has one now: take out the card, or the state, "
+                                    "which reopens it"),
+    "closing-commits-no-card": ("rule", "{where}: a closing with no card has at most one commit of each repository that "
+                                        "`notch.toml` declares"),
     "slice-unlisted": ("rule", "{where}: the slice {slice} is not one of the `slices` of `notch.toml`"),
     "repo-undeclared": ("rule", "{where}: names the repository {repo}, which `notch.toml` does not declare"),
     "read-unreadable": ("rule", "{where}: tells to read {path}, which cannot be read as text: {detail}"),

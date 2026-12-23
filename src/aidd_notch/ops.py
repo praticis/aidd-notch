@@ -9,7 +9,7 @@ from pathlib import Path
 from aidd_notch import page_check, paths, render as renderer, repos, rules
 from aidd_notch.marks import mark, step_mark, text_mark
 from aidd_notch.pages import build, markdown, stale
-from aidd_notch.state import progress, record, shifted, standing
+from aidd_notch.state import bare, progress, record, shifted, standing
 from aidd_notch.findings import Finding
 from aidd_notch.lock import locked
 from aidd_notch.store import Refused, settings, Roadmap, formed, opened, state_text, unwritten, write
@@ -105,15 +105,16 @@ def refuse(name: str, found: list) -> None:
         raise Refused(f"{name} would be left with a finding, so nothing is written:", found)
 
 
-def asked(root: Path, name: str, card: dict, commits: list[str]) -> None:
-    """The commits given to a closing, last: each of the card's repository, and found by its git. A data error comes
-    before an error of the machine."""
+def asked(root: Path, name: str, card: dict | None, commits: list[str]) -> None:
+    """The commits given to a closing, last: each of the card's repository, when there is one, and found by its git. A
+    data error comes before an error of the machine."""
     reach = dict(settings(root)[0].repos)
-    why = [Finding("commit-elsewhere", params={"commit": commit, "repos": card["repos"]}) for commit in commits
-           if commit.split("@", 1)[0] not in card["repos"]]
+    names = card["repos"] if card else sorted({commit.split("@", 1)[0] for commit in commits})
+    why = [Finding("commit-elsewhere", params={"commit": commit, "repos": names}) for commit in commits
+           if commit.split("@", 1)[0] not in names]
     why = why or [Finding("commit-unreachable", params={"commit": commit, "path": reach[repo]}) for commit, repo in
                   ((commit, commit.split("@", 1)[0]) for commit in commits) if reach.get(repo, ".") != "."]
-    why = why or repos.unfound(root, card["repos"], commits)
+    why = why or repos.unfound(root, names, commits)
     if why:
         raise Refused(f"the closing of {name} is not written:", why)
 
@@ -164,48 +165,56 @@ def unclosable(name: str, card: dict | None, rec: dict, asked: tuple) -> str | N
     """Why an item cannot be closed as asked; none when it can. What the item's state allows comes first, a step moved
     before a step left open, then the flags. A closing again keeps who closed and when. A flag given is never taken as
     left out, even empty: its value is judged with the rest of the closing."""
-    by, on, commits, again = asked
+    by, on, commits, again, no_card = asked
     ticked = card is not None and progress(card, rec)[0] == progress(card, rec)[1]
+    alone = card is None and not rec["done"]
     moved = unshifted(name, card, rec) if again else None
     why = [(again and "closed" not in rec, f"{name} is not closed: close it without --again"),
            (not again and "closed" in rec, f"{name} is closed: settle a change with --again"),
            (moved, moved),
-           (not ticked, f"{name} has no card with every step ticked"),
+           (again and no_card, "`close --again` keeps that an item closed with no card: give no --no-card"),
+           (no_card and card is not None, f"{name} has a card: close it without --no-card"),
+           (card is not None and bare(rec), f"{name} was closed with no card, and has one now: run `check`"),
+           (alone and not (no_card or again),
+            f"{name} has no card with every step ticked: `--no-card` closes an item with none"),
+           (not ticked and not alone, f"{name} has no card with every step ticked"),
            (again and (by is not None or on is not None), "`close --again` keeps who closed and when: give no --by or --on"),
            (not again and by is None, "`close` needs --by, unless it is --again"),
            (not again and not commits, "`close` needs a --commit, one for each repository touched")]
     return next((text for fails, text in why if fails), None)
 
 
-def remarked(card: dict, own: dict) -> frozenset[int]:
+def remarked(card: dict | None, own: dict) -> frozenset[int]:
     """Gives each tick the mark of what its step says now; the steps whose mark changed, whose proof is opened again."""
     renewed = set()
     for n, tick in own.get("done", {}).items():
-        if int(n) <= len(card["step"]) and tick["mark"] != (now := step_mark(card["step"][int(n) - 1])):
+        if card and int(n) <= len(card["step"]) and tick["mark"] != (now := step_mark(card["step"][int(n) - 1])):
             tick["mark"] = now
             renewed.add(int(n))
     return frozenset(renewed)
 
 
-def close(root: Path, name: str, by: str | None, on: str | None, commits: list[str], again: bool = False) -> None:
-    """Closes an item whose card has every step ticked. Closing again records the item and its steps as they are now,
-    and keeps when and by whom it was closed, and its commits unless new ones are given. A first closing judges the item
-    as it stands, open; a closing again judges only the record it leaves, so that it can settle an edit."""
+def close(root: Path, name: str, by: str | None, on: str | None, commits: list[str], again: bool = False,
+          no_card: bool = False) -> None:
+    """Closes an item whose card has every step ticked, or, when it is asked so, one with no card. Closing again records
+    the item and its steps as they are now, and keeps when and by whom it was closed, and its commits unless new ones
+    are given. A first closing judges the item as it stands, open; a closing again judges only the record it leaves, so
+    that it can settle an edit."""
     with locked(root):
         rm = sound(root)
         guard(rm, build(rm))
         card, rec = rm.cards.get(name), record(rm, name)
-        if why := unclosable(name, card, rec, (by, on, commits, again)):
+        if why := unclosable(name, card, rec, (by, on, commits, again, no_card)):
             raise Refused(why)
         if not again:
             refuse(name, rules.item_findings(rm, name))
-        elif name not in rm.items:
+        if name not in rm.items:
             raise Refused(f"{name} is no item: a closing records its item's mark")
         own = formed(rm.states.get(name, {}))
         renewed = remarked(card, own) if again else frozenset()
         kept = rec["closed"] if again else {"on": today() if on is None else on, "by": by}
         own["closed"] = {"on": kept["on"], "by": kept["by"], "item_mark": mark(rm.items[name]),
-                         "commits": commits or kept["commits"]}
+                         "commits": commits or kept["commits"]} | ({"no_card": True} if no_card or bare(rec) else {})
         judged(rm, name, own, on=on, opened=renewed)
         asked(root, name, card, commits)
         save(rm, name, own)

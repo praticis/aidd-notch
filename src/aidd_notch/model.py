@@ -49,7 +49,7 @@ STATE = {"done": ("table", False, None), "closed": ("table", False, None)}
 TICK = {"on": ("str", True, "date"), "by": ("str", True, "who"), "mark": ("str", True, "mark"),
         "found_ready": ("bool", False, None)}
 CLOSING = {"on": ("str", True, "date"), "by": ("str", True, "who"), "item_mark": ("str", True, "mark"),
-           "commits": ("strs", True, "commit")}
+           "commits": ("strs", True, "commit"), "no_card": ("bool", False, None)}
 
 # A text is one line: a page reader sees a short value, and a value of two lines is how a page hid text before.
 BREAKS = "\n\r  "
