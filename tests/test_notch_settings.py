@@ -77,7 +77,7 @@ def test_the_launcher_refuses_other_paths(repo):
     `notch.toml` that gives other ones, that is no TOML, or that is there and does not read, before it reads a card;
     with `--again`, `--commit` or on `step` it goes to the package as it is, which reads the folders given."""
     alone = notch(repo, "close", "B2")
-    for text in ('[paths]\ncards = "fichas"\n', "not TOML [\n"):
+    for text in ('[paths]\ncards = "fichas"\n', "not TOML [\n", f"deep = {'[' * 9999}{']' * 9999}\n"):
         (repo / "notch.toml").write_text(text, encoding="utf-8")
         done = notch(repo, "close", "B2")
         assert done.returncode == 2 and "notch.toml" in done.stderr and not (repo / "state" / "B2.toml.partial").exists()
@@ -105,11 +105,11 @@ def test_the_launcher_refuses_other_paths(repo):
 
 
 def test_a_failure_no_one_foresaw_in_the_launcher_exits_3(repo, tmp_path):
-    """What the launcher does before the tool, as reading a card in git or asking git, exits 3 when it fails in a way no
+    """What the launcher does before the tool, as judging a card in git or asking git, exits 3 when it fails in a way no
     one foresaw, as the tool does: 1 would say a finding."""
-    (repo / "cards" / "Z1.toml").write_text("not = = toml\n", encoding="utf-8")
+    (repo / "cards" / "Z1.toml").write_text("step = 3\n", encoding="utf-8")
     git(repo, "add", "-A")
-    git(repo, "commit", "-q", "-m", "a card that is no TOML")
+    git(repo, "commit", "-q", "-m", "a card whose steps are a number")
     (tmp_path / "no-git").mkdir()
     for env in ({}, {"PATH": str(tmp_path / "no-git")}):
         done = subprocess.run([sys.executable, str(repo / "notch"), "close", "Z1"], env={**LAUNCHED, **env},

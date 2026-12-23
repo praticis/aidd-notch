@@ -17,8 +17,9 @@ def git(root: Path, *args: str, given: str = "") -> subprocess.CompletedProcess 
     """Git run on the root, or none when it cannot run: not installed, or past its time."""
     env = {key: value for key, value in os.environ.items() if key not in ELSEWHERE}
     try:
-        return subprocess.run(["git", "-C", str(root), *args], input=given, capture_output=True, text=True,
-                              timeout=10, env=env)
+        # Its complaints are in the system's encoding, which Python may not take for its own: no one reads them.
+        return subprocess.run(["git", "-C", str(root), *args], input=given, stdout=subprocess.PIPE,
+                              stderr=subprocess.DEVNULL, encoding="utf-8", timeout=10, env=env)
     except (OSError, subprocess.TimeoutExpired):
         return None
 
