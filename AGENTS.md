@@ -29,9 +29,12 @@ two clients differ on purpose, one written in English and one in another languag
 - **A closed card's proof is not opened again.** Its closing attests it, since a closing with a proof missing is
   refused, and today's files may move on.
 - **The tool reads files and runs nothing a card says.**
-- **Who does what:** only `render` imports the renderer, only `ops` writes, only `cli` prints.
+- **Who does what:** only `render` imports the renderer, only `ops` writes (each write under the project's lock), only
+  `cli` prints.
 - **Rigor follows the damage of an error.** A stop criterion is a measure over real data (the examples with their
-  expected output, the tests passing), never "until a review finds nothing".
+  expected output, the tests passing), never "until a review finds nothing". Those who judge the same work each write
+  what they find before they read another's, and a finding holds by what reproduces it or the text it cites, never by
+  how many share it (best effort).
 - **What is promised has three kinds,** and a text says which: checked against a reference; best effort; unknown.
 
 ## Layout
@@ -191,7 +194,7 @@ which GitHub calls being its author, makes no one the author here, nor does bein
 - **Commits:** a one-line subject `type: words` that names the capability, with a type of `feat`, `fix`, `docs`,
   `test`, `chore`, `ci` or `refactor` and no scope; never an item's id; no body and no trailer (`Co-Authored-By` and
   `Signed-off-by` are trailers); a merge keeps git's subject. A pull request's title follows the same rule. Every
-  commit is signed: if signing fails, stop and ask, never turn it off.
+  commit is signed: if signing fails, stop, never turn it off; an agent asks whoever it works for.
 - **A change to what the code does comes with a test,** in the same pull request.
 - **Code shape:** `python tools/check_code_shape.py` checks UTF-8 code, complexity at most 9 per function with
   Ruff 0.17.6 C901 and at most 370 lines per code file, over `src tests tools notch`.
@@ -232,8 +235,11 @@ there passes.
 - **An agent pushes its branch and opens the pull request as a draft when the suite passes;** only the author marks it
   ready, once the independent review is done or waived by name and, if the item closes there, after the closing (best
   effort: the agent works under the author's account). The agent never merges, and never pushes to `main`.
-- **An independent review** is by an agent or a person who did not write the work and is not the author it is done for:
-  it contrasts the plan with the diff and tries its failure cases.
+- **An independent review** is by an agent or a person who did not write the work and is not the author it is done
+  for: it contrasts the plan with the diff and tries its failure cases. A conflict resolved outside `pages/` once it is
+  done or waived is reviewed too, that resolution alone (`git show --remerge-diff <merge>`), before the item closes or
+  the pull request merges; until that review, a push goes only to a draft. Only the author waives this review, or that
+  of a resolution, by naming it in the pull request.
 - **`.local/` is private and git-ignored.** Nothing in the repository, the roadmap or a card depends on its content, so
   any file in it can be deleted without breaking `check` or CI. Each file there has a known end, and what must last is
   promoted to the repository before it.

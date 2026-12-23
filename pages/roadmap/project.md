@@ -149,4 +149,4 @@
   - **Verified by:** the author (only the author can say that each sentence keeps the rules' sense, and the reviews are in the pull request)
   - **Depends on:** P14
   - **Not to do:** change `src/`, the launcher, `tools/`, `.github/`, the format or the ruleset, or how `close` finds the commit it names
-  - **State:** in progress, 1 of 3 steps ([card](../cards/P6.md))
+  - **State:** in progress, 2 of 3 steps ([card](../cards/P6.md))
