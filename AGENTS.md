@@ -99,22 +99,29 @@ it reads.
   `chore: close <the capability>`, with only `state/<ID>.toml` and `pages/`, pushed. A refusal says the route is wrong:
   `--commit` is given only on the author's word, and the author checks the commit it names.
 - **After every merge of `main`,** run `./notch render` and commit `pages/` if it changed. A merge that conflicts is
-  made locally: only in `pages/`, run `./notch render` and commit the merge; in `state/`, `cards/` or `roadmap/`, run
-  `git merge --abort` and ask the author.
-- **After the closing,** the branch takes only merges of `main` and commits that change only `pages/`, such as
-  `./notch render` after a merge: anything else would come after the tree the closing attests. Never a rebase, "Update
-  with rebase", an amend or a force-push, which would drop the commit the closing names.
+  made locally, by the first of these that fits:
+  1. In `state/`, `cards/` or `roadmap/`, run `git merge --abort` and ask the author how to resolve it; then go on by 3
+     or 4.
+  2. Only in `pages/`, run `./notch render` and commit the merge.
+  3. Elsewhere, on a branch whose item is closed, abort the merge, take the closing out as a fix does (below), merge
+     again by 4, and close again once the resolution is reviewed, or that review waived. One already resolved over the
+     closing has the closing taken out at once; after the pull request's merge, ask the author.
+  4. Elsewhere, resolve it, run `./notch render` and the tests, and commit the merge.
+- **After the closing,** the branch takes only merges of `main` with no conflict outside `pages/`, and commits that
+  change only `pages/`, such as `./notch render` after a merge: anything else would come after the tree the closing
+  attests. Never a rebase, "Update with rebase", an amend or a force-push, which would drop the commit the closing
+  names.
 - **A pull request that completes its item's card is merged only after the closing.** After an early merge the item
   stays open. If the work was right, it closes in a closing pull request: on an up-to-date local `main`,
   `./notch close ID` finds the merge; then `git switch -c close/<slug>`, the commit, and the pull request. If it needs
   fixes, each is a step the card grows by, in a second pull request of the item, which closes on its own branch.
 - **An item done only after its merge** (a tag or a release, for example) takes its last tick in a pull request of its
   own, and closes on that branch.
-- **A fix after the closing takes the closing out first:** on the item's branch before its merge; after it, in one pull
-  request cut from `origin/main` after a fetch, with the reopening, the fix and the new closing. After the merge, never
-  the reopening alone: `./notch close` then refuses the item. Reopening an item whose dependents have a step ticked
-  leaves `check` with findings until it closes again: the pull request closes before its merge. Never `close --again` as
-  a fix: it judges only the record it leaves, not the branch's tree.
+- **A fix after the closing takes the closing out first:** on the item's branch before its merge; after it, in one
+  pull request cut from `origin/main` after a fetch, with the reopening, the fix and the new closing. Until the item
+  closes again, a push goes only to a draft. After the merge, never the reopening alone: `./notch close` then refuses
+  the item. Reopening an item whose dependents have a step ticked leaves `check` with findings until it closes again.
+  Never `close --again` as a fix: it judges only the record it leaves, not the branch's tree.
   1. By hand, delete from `state/<ID>.toml` the closing's lines, from `[closed]` down, with the blank line above them;
      run `./notch render`, and commit `state/` and `pages/` as `chore: reopen <the capability>`. Not by a
      `git revert` of the closing, which conflicts after a `close --again`, nor of the item's merge, which takes its
@@ -190,8 +197,9 @@ which GitHub calls being its author, makes no one the author here, nor does bein
   Ruff 0.17.6 C901 and at most 370 lines per code file, over `src tests tools notch`.
 - **Comments say only why.** No reference to a plan, a decision or a step.
 - **Nothing in the repository depends on a file that git ignores:** a fresh clone runs every check.
-- **A pull request whose diff of a state file writes or rewrites a closing, or removes or rewrites a line, or that adds,
-  changes or removes this project's `notch.toml`,** waits before its merge for a maintainer to check what it names.
+- **A pull request whose diff of a state file against `main` writes or rewrites a closing, or removes or rewrites a
+  line, or that adds, changes or removes this project's `notch.toml`,** waits before its merge for a maintainer to check
+  what it names; its description names what it removes or rewrites there, and why.
 
 How each is held:
 
