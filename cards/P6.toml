@@ -27,4 +27,4 @@ proof_has = ["asks whoever it works for", "Only the author waives", "--remerge-d
 [[step]]
 do = "Say in `docs/check.md` and its translations what a proof does not show, each reviewed in its language."
 proof = ["docs/check.md", "docs/es/check.md", "docs/pt-BR/check.md", "docs/zh-CN/check.md"]
-proof_has = ["A proof shows only that its files are there", "proves nothing", "Una prueba solo muestra", "no prueba nada", "Uma prova só mostra", "não prova nada", "证据只表明它的文件就在那里", "说明不了任何问题"]
+proof_has = ["A proof shows only that its files are there", "proves nothing", "Una prueba solo muestra", "no prueba nada", "Uma prova só mostra", "não prova nada", "证据只表明它的文件就在那里", "不能说明任何事情"]
