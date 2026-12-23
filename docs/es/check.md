@@ -1,4 +1,4 @@
-<!-- translation of docs/check.md, git blob d16f2d56fd7a8550a3d557f6bef76eee0de8ef32 -->
+<!-- translation of docs/check.md, git blob d0323beb9645e2807a596c91ce4d902728c3df97 -->
 
 # Lo que encuentra `check`
 
@@ -10,7 +10,8 @@
   lista fuera de sus límites ([Lo que puede contener un valor](values.md)).
 - **Las reglas:** una sola manera de que un ítem termine; dependencias que existen y no cierran ningún ciclo; la ficha
   de un ítem abierto al día con su ítem y con lo que manda leer; pasos en orden; cada paso marcado de un ítem abierto
-  con su prueba, el archivo presente y que contiene lo que pide el paso.
+  con su prueba, el archivo presente y que contiene lo que pide el paso. Una prueba solo muestra que sus
+  archivos están presentes y contienen sus términos: lo que ya estaba allí antes del paso no prueba nada.
 - **El estado:** una marca que ya no corresponde a su paso (editado, o desplazado por un paso puesto antes de él o
   quitado); un ítem cerrado editado desde su cierre; un archivo de estado sin ítem o sin ficha, un registro de un paso
   que la ficha no tiene, una fecha que no es ningún día del calendario (`2026-02-30`), y un archivo que no está en la

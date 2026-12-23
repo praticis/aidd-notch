@@ -6,7 +6,8 @@
   a list out of its limits ([What a value may hold](values.md)).
 - **The rules:** one way for an item to end; dependencies that exist and close no cycle; an open item's card up to date
   with its item and with what it tells to read; steps in order; each ticked step of an open item with its proof, the
-  file there and holding what the step asks for.
+  file there and holding what the step asks for. A proof shows only that its files are there and
+  hold its terms: what was there before the step proves nothing.
 - **The state:** a tick that no longer fits its step (edited, or moved by a step put before it or taken out); a closed
   item edited since it closed; a state file with no item or no card, a record of a step the card does not have, a date
   that is no day of the calendar (`2026-02-30`), and a file not in the one form the tool writes.

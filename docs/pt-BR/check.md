@@ -1,4 +1,4 @@
-<!-- translation of docs/check.md, git blob d16f2d56fd7a8550a3d557f6bef76eee0de8ef32 -->
+<!-- translation of docs/check.md, git blob d0323beb9645e2807a596c91ce4d902728c3df97 -->
 
 # O que o `check` encontra
 
@@ -10,7 +10,8 @@
   lista fora dos limites ([O que um valor pode conter](values.md)).
 - **As regras:** um único modo de um item terminar; dependências que existem e não fecham ciclo; a ficha de um item
   aberto em dia com o item e com o que ela manda ler; passos em ordem; em um item aberto, cada passo marcado com a sua
-  prova: o arquivo no lugar, contendo o que o passo pede.
+  prova: o arquivo no lugar, contendo o que o passo pede. Uma prova só mostra que os seus arquivos estão no
+  lugar e contêm os seus termos: o que já estava lá antes do passo não prova nada.
 - **O estado:** uma marcação que não corresponde mais ao seu passo (editado, ou deslocado por um passo posto antes dele
   ou retirado); um item fechado e editado depois do fechamento; um arquivo de estado sem item ou sem ficha, o registro
   de um passo que a ficha não tem, uma data que não existe no calendário (`2026-02-30`) e um arquivo fora da única forma
