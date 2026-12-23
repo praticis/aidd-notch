@@ -86,6 +86,7 @@ CATALOGUE = {
     "proof-without-term": ("rule", "{where}: no proof holds `{term}`"),
     "label-missing": ("rule", "{where}: {label}: missing for the language {language}: the pages draw the English, "
                               "{english!r}, until it is given"),
+    "slice-unlisted": ("rule", "{where}: the slice {slice} is not one of the `slices` of `notch.toml`"),
     "repo-undeclared": ("rule", "{where}: names the repository {repo}, which `notch.toml` does not declare"),
     "read-unreadable": ("rule", "{where}: tells to read {path}, which cannot be read as text: {detail}"),
     "proof-unreadable": ("rule", "{where}: the proof {path} cannot be read: {detail}"),

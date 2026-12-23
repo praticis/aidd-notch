@@ -40,7 +40,8 @@ def pages_of(root) -> dict:
 
 def scenarios(tmp_path) -> list:
     """The example, and copies of it that draw what it does not: a tick found ready, an open card with every step done,
-    an item ready without a card, the lists left empty, and items ready with a card and without, in both orders."""
+    an item ready without a card, the lists left empty, and items ready with a card and without, in both orders, one of
+    them in a slice."""
     def found_ready(root):
         prove(root, "B3", 1)
         run(root, "step", "B3", "1", "--by", "agent", "--found-ready")
@@ -51,9 +52,11 @@ def scenarios(tmp_path) -> list:
         run(root, "step", "B2", "4", "--by", "agent")
     def with_and_without(root):
         (root / "state" / "B2.toml").unlink()
+        put(root, "notch.toml", 'slices = ["desk"]\n')
         with (root / "roadmap" / "base.toml").open("a", encoding="utf-8") as file:
             file.writelines(f'\n[[item]]\nid = "{name}"\ntitle = "{name}"\ndone_when = ["{name}"]\nverified_by = "anyone"\n'
                             f'depends_on = ["B1"]\n' for name in ("B6", "B7", "B8"))
+            file.write('slice = "desk"\n')
         card = (root / "cards" / "B3.toml").read_text(encoding="utf-8")
         put(root, "cards/B8.toml", card.replace('item = "B3"', 'item = "B8"'))
     setups = {"the shelf": lambda root: None, "found ready": found_ready, "every step done": every_step_done,

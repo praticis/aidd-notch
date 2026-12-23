@@ -7,9 +7,15 @@ import hashlib
 import json
 
 
-def mark(value) -> str:
-    """The mark of a piece of data: it changes when the data changes, and not when the file is only laid out again."""
-    return hashlib.sha256(json.dumps(value, sort_keys=True, ensure_ascii=False).encode()).hexdigest()[:8]
+# What an item has and does not say of itself: its mark is of what it is, not of where it is placed.
+PLACED = ("slice",)
+
+
+def mark(table: dict) -> str:
+    """The mark of a piece of data: it changes when what the data says changes, and not when the file is only laid out
+    again, nor when an item is only placed elsewhere."""
+    said = {key: value for key, value in table.items() if key not in PLACED}
+    return hashlib.sha256(json.dumps(said, sort_keys=True, ensure_ascii=False).encode()).hexdigest()[:8]
 
 
 # What a step says: a tick keeps its mark, so that an edit of any of these after the tick is seen.

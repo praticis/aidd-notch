@@ -115,6 +115,8 @@ def item_rest(rm: Roadmap, item: dict, st: dict) -> list:
     for key in ("output", "not_to_do", "note"):
         if key in item:
             parts += ["  - **", label(rm, key), ":** ", V(item[key], file, {**at, "key": key}), "\n"]
+    if "slice" in item:
+        parts += ["  - **", label(rm, "slice"), ":** ", V(item["slice"], file, {**at, "key": "slice"}, code=True), "\n"]
     return parts + ["  - **", label(rm, "state"), ":** ", *standing(item["id"], rm, st, "../"), "\n"]
 
 

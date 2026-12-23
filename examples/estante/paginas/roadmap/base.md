@@ -61,10 +61,12 @@
     1. el cartel está en la puerta
   - **Verificado por:** cualquiera
   - **Depende de:** B1
+  - **Franja:** `mostrador`
   - **Estado:** puede empezar (sin ficha)
 - [ ] E4-2 El catálogo en el sitio
   - **Hecho cuando:**
     1. el sitio muestra la lista de libros
   - **Verificado por:** cualquiera
   - **Depende de:** B1
+  - **Franja:** `sitio`
   - **Estado:** puede empezar (sin ficha)

@@ -57,6 +57,8 @@ def item_rules(rm: Roadmap, name: str) -> list[Finding]:
     if item["verified_by"] == "author" and "verified_why" not in item:
         found.append(Finding("author-without-why", file, at))
     found += [Finding("left-still-item", file, at)] if name in left else []
+    if "slice" in item and item["slice"] not in rm.settings.slices:
+        found.append(Finding("slice-unlisted", file, at, {"slice": item["slice"]}))
     for dep in item["depends_on"]:
         if dep in left:
             found.append(Finding("depends-on-left", file, at, {"dep": dep}))

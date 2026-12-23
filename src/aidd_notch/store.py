@@ -56,6 +56,7 @@ class Settings:
     language: str = "en"
     labels: tuple = ()
     repos: tuple = ()
+    slices: tuple = ()
 
 
 def settings(root: Path) -> tuple[Settings, list[Finding]]:
@@ -81,7 +82,7 @@ def settings(root: Path) -> tuple[Settings, list[Finding]]:
     if found:
         return Settings(), found
     return Settings(Layout(**given), table.get("language", "en"), tuple(labels.items()),
-                    tuple((row["name"], row["path"]) for row in rows)), []
+                    tuple((row["name"], row["path"]) for row in rows), tuple(table.get("slices", ()))), []
 
 
 def labelled(labels: dict) -> list[Finding]:

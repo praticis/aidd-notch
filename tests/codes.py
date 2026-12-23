@@ -10,7 +10,8 @@ RULE = ["two-ends", "no-end", "sketch-without-first-step", "unknown-verifier", "
         "stale-card", "closed-with-open-step", "item-changed-after-closing", "step-moved", "step-changed",
         "step-changed-while-moved", "state-out-of-form", "state-without-card", "state-of-no-item", "tick-without-step",
         "tick-without-step-fits", "read-missing", "context-changed", "ticked-out-of-order", "proof-missing",
-        "proof-without-term", "read-unreadable", "proof-unreadable", "label-missing", "repo-undeclared"]
+        "proof-without-term", "read-unreadable", "proof-unreadable", "label-missing", "repo-undeclared",
+        "slice-unlisted"]
 PAGE = ["page-missing", "page-stale", "page-extra", "file-not-page", "pages-folder-unreadable",
         "pages-entry-unreadable", "path-link", "path-not-folder", "path-folder", "partial-in-the-way", "value-raw-html",
         "value-struck", "value-not-paragraph", "value-image", "value-link-title", "value-empty-link", "value-no-text",
@@ -59,4 +60,6 @@ ELSEWHERE = ["state-not-read-back", "value-count", "page-differs", "page-holds-m
              # reached by `test_notch_toml.py`
              "folders-overlap", "label-unknown", "label-slots", "label-spaced", "repo-twice", "label-missing",
              "repo-undeclared", "label-character", "label-spaces", "label-start", "label-www", "label-ignorable",
-             "label-list"]
+             "label-list",
+             # reached by `test_slices.py`
+             "slice-unlisted"]

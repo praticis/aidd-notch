@@ -31,7 +31,7 @@ LEFT = {"id": ("str", True, "id"), "was": ("str", True, None), "went": ("str", T
 ITEM = {"id": ("str", True, "id"), "title": ("str", True, None), "done_when": ("strs", False, None),
         "sketch": ("strs", False, None), "first_step": ("str", False, None), "verified_by": ("str", True, None),
         "verified_why": ("str", False, None), "depends_on": ("strs", True, "id"), "output": ("str", False, None),
-        "not_to_do": ("str", False, None), "note": ("str", False, None)}
+        "not_to_do": ("str", False, None), "note": ("str", False, None), "slice": ("str", False, "name")}
 CARD = {"item": ("str", True, "id"), "item_mark": ("str", True, "mark"), "executes": ("str", True, None),
         "repos": ("strs", True, "name"), "ordered": ("bool", True, None), "do_not": ("strs", False, None),
         "stop_if": ("strs", False, None), "read": ("tables", False, None), "step": ("tables", True, None)}
@@ -39,7 +39,7 @@ READ = {"path": ("str", True, "path"), "mark": ("str", True, "mark")}
 STEP = {"do": ("str", True, None), "proof": ("strs", True, "path"), "proof_has": ("strs", False, None)}
 # A project's `notch.toml`, at its root, optional: the folders it gives, each relative, in ASCII, no part of it hidden.
 NOTCH = {"paths": ("table", False, None), "language": ("str", False, "language"), "labels": ("table", False, None),
-         "repo": ("tables", False, None)}
+         "repo": ("tables", False, None), "slices": ("strs", False, "name")}
 # A repository a card may name, and its path from the root: `.` for the root's own, `..` for one beside it.
 REPO = {"name": ("str", True, "name"), "path": ("str", True, "within")}
 PATHS = {key: ("str", False, "folder") for key in ("roadmap", "cards", "state", "pages")}
