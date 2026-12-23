@@ -138,7 +138,7 @@
   - **Depends on:** P11
   - **Not to do:** change `src/`, the launcher, the pinned renderer or the ruleset, or run CI on another system, on a schedule or on a pre-release
   - **State:** done on 2026-12-22 ([card](../cards/P15.md))
-- [ ] P6 The routes and the words the rules for a change lack
+- [x] P6 The routes and the words the rules for a change lack
   - **Done when:**
     1. `AGENTS.md` gives a merge of `main` that conflicts, in any file, a route before a closing and after it, and keeps what is pushed before a new closing in a draft
     2. a test takes the route of a conflict in code on an item's branch and on a fix's, and one that drops a proof's term is refused
@@ -149,7 +149,7 @@
   - **Verified by:** the author (only the author can say that each sentence keeps the rules' sense, and the reviews are in the pull request)
   - **Depends on:** P14
   - **Not to do:** change `src/`, the launcher, `tools/`, `.github/`, the format or the ruleset, or how `close` finds the commit it names
-  - **State:** in progress, 3 of 3 steps ([card](../cards/P6.md))
+  - **State:** done on 2026-12-23 ([card](../cards/P6.md))
 - [ ] P16 CI finds work that came after a closing
   - **Sketch:**
     - missing what the check compares: the commit a closing names against the pull request's head, outside `state/` and `pages/`
