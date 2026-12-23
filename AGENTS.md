@@ -99,8 +99,8 @@ it reads.
   works under the account of the author it works for. An item has one pull request open at a time.
 - **To close,** on the item's own branch, never on one stacked on another branch: `git fetch`, merge `origin/main`, then
   `./notch close ID`, which names the branch's last commit. The closing is a commit of its own,
-  `chore: close <the capability>`, with only `state/<ID>.toml` and `pages/`, pushed. A refusal says the route is wrong:
-  `--commit` is given only on the author's word, and the author checks the commit it names.
+  `chore: close <the capability>`, with only `state/<ID>.toml` and `pages/`, pushed. A refusal that names no finding
+  says the route is wrong: `--commit` is given only on the author's word, and the author checks the commit it names.
 - **After every merge of `main`,** run `./notch render` and commit `pages/` if it changed. A merge that conflicts is
   made locally, by the first of these that fits:
   1. In `state/`, `cards/` or `roadmap/`, run `git merge --abort` and ask the author how to resolve it; then go on by 3
@@ -131,11 +131,11 @@ it reads.
      work out.
   2. Make the fix (below), and do what `check` asks of the reopened card.
   3. Close again with a first `close`, on the branch.
-- **When a fix does not fit these steps,** because the card must change otherwise or its proof no longer holds in
-  today's files, stop and ask the author: never put a term back only for the proof. After a merge that closed the item,
-  a fix that grows the card, or changes what the item promises or what its card asks as proof, is a new item. If the
-  fix's pull request was merged before its closing, the item closes in a closing pull request from `main`, whose
-  `--commit` names that merge, which the author checks.
+- **When a fix, or a merge that conflicts, does not fit its steps,** because the card must change otherwise or its proof
+  no longer holds in today's files, stop and ask the author: never put a term back only for the proof. After a merge
+  that closed the item, a fix that grows the card, or changes what the item promises or what its card asks as proof, is
+  a new item. If the fix's pull request was merged before its closing, the item closes in a closing pull request from
+  `main`, whose `--commit` names that merge, which the author checks.
 - **`main` takes no direct push.** A pull request merges only with a merge commit, once it is up to date with `main`,
   signed, and the checks `tests` and `commits` pass: a squash or a rebase makes new commits, and loses the one a closing
   names. The ruleset that enforces this is the maintainers', and no one bypasses it.
@@ -161,6 +161,8 @@ What is known to be wrong or missing today:
 - `./notch close` compares only a card's proofs on the disk with `HEAD`, and trusts what git stores: work outside them
   that git ignores, or a user's `clean` filter that drops a proof's term, is missing from the commit it names;
 - after an early merge, a fix merged before its closing, with no step or by a step rewritten, is in no closing;
+- work committed after a closing, or a conflict resolved over it, is missing from the commit the closing names, and
+  neither `check` nor CI finds it;
 - the calibration cannot be measured again: today's `check` finds two findings in `examples/shelf` at its baseline
   commit, which a shallow clone does not have; until it can, the pin of `cmarkgfm` cannot move;
 - a character newer than Unicode 14.0, in a label, a repository's name or a path, can be taken by one version of Python
@@ -213,7 +215,7 @@ How each is held:
 | code shape, the tests, the examples, this roadmap and its pages; the roadmap, its pages and the front door do not name the private folder; each translation names the git blob of the English it follows, and keeps its code, links and shape | CI | checked, unless the pull request changes what CI runs |
 | English, no real name, comments that say why, a test with a change to the code, nothing that depends on a file git ignores, what the change is worth | a maintainer's reading | best effort |
 | that each translation says what its English says | a review in its language by an AI agent that did not write it, named in the pull request with the commit it saw; a maintainer's reading, that it took place over the text at the head | best effort |
-| that what CI runs was not weakened, that a pull request from outside leaves `roadmap/`, `cards/`, `state/`, `.github/CODEOWNERS` and `notch.toml` alone, that one which writes a closing or changes `notch.toml` waited for a maintainer, and whether the agent or the author ticked or closed it | a maintainer's reading | best effort |
+| that what CI runs was not weakened, that a pull request from outside leaves `roadmap/`, `cards/`, `state/`, `.github/CODEOWNERS` and `notch.toml` alone, that one which must wait for a maintainer did, with its description naming what it removes or rewrites, and whether the agent or the author ticked or closed it | a maintainer's reading | best effort |
 
 A merge's subject is held to the forms git and GitHub write, save a pull from a path with a space, or with no branch
 from a path or a host with no `/`, which are refused. A subject forged in one of those forms, with names or words of its
@@ -234,7 +236,8 @@ there passes.
   the author.
 - **An agent pushes its branch and opens the pull request as a draft when the suite passes;** only the author marks it
   ready, once the independent review is done or waived by name and, if the item closes there, after the closing (best
-  effort: the agent works under the author's account). The agent never merges, and never pushes to `main`.
+  effort: the agent works under the author's account). Before a push that goes only to a draft, the agent turns a ready
+  pull request back into one. The agent never merges, and never pushes to `main`.
 - **An independent review** is by an agent or a person who did not write the work and is not the author it is done
   for: it contrasts the plan with the diff and tries its failure cases. A conflict resolved outside `pages/` once it is
   done or waived is reviewed too, that resolution alone (`git show --remerge-diff <merge>`), before the item closes or
