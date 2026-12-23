@@ -131,11 +131,11 @@ it reads.
      work out.
   2. Make the fix (below), and do what `check` asks of the reopened card.
   3. Close again with a first `close`, on the branch.
-- **When a fix, or a merge that conflicts, does not fit its steps,** because the card must change otherwise or its proof
-  no longer holds in today's files, stop and ask the author: never put a term back only for the proof. After a merge
-  that closed the item, a fix that grows the card, or changes what the item promises or what its card asks as proof, is
-  a new item. If the fix's pull request was merged before its closing, the item closes in a closing pull request from
-  `main`, whose `--commit` names that merge, which the author checks.
+- **When a fix, or a merge of `main`, does not fit its steps,** because the card must change in a way `check` does not
+  ask for, or its proof no longer holds in today's files, stop and ask the author: never put a term back only for the
+  proof. After a merge that closed the item, a fix that grows the card, or changes what the item promises or what its
+  card asks as proof, is a new item. If the fix's pull request was merged before its closing, the item closes in a
+  closing pull request from `main`, whose `--commit` names that merge, which the author checks.
 - **`main` takes no direct push.** A pull request merges only with a merge commit, once it is up to date with `main`,
   signed, and the checks `tests` and `commits` pass: a squash or a rebase makes new commits, and loses the one a closing
   names. The ruleset that enforces this is the maintainers', and no one bypasses it.
