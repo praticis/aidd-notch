@@ -97,6 +97,7 @@ CATALOGUE = {
     "repo-undeclared": ("rule", "{where}: names the repository {repo}, which `notch.toml` does not declare"),
     "repo-root-undeclared": ("rule", "{where}: gives a proof with no repository, and no `[[repo]]` of `notch.toml` has "
                                      "the path `.`: declare the root's"),
+    "proof-unreached": ("rule", "{where}: the proof {proof} is not checked: the repository {repo} is not at {path}"),
     "proof-repo-root": ("rule", "{where}: the proof {proof} names the root's repository: give it with no prefix"),
     "proof-repo-inner": ("rule", "{where}: the proof {proof} is in the folder of another repository: write it {form}"),
     "proof-repo-not-named": ("rule", "{where}: the proof {proof} is in a repository that `repos` does not name ({repo})"),

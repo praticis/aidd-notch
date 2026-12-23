@@ -13,7 +13,7 @@ RULE = ["two-ends", "no-end", "sketch-without-first-step", "unknown-verifier", "
         "tick-without-step-fits", "read-missing", "context-changed", "ticked-out-of-order", "proof-missing",
         "proof-without-term", "read-unreadable", "proof-unreadable", "label-missing", "repo-undeclared",
         "slice-unlisted", "closed-before", "closed-sketch", "closed-with-no-card", "closing-commits-no-card",
-        "repo-root-undeclared", "proof-repo-root", "proof-repo-inner", "proof-repo-not-named"]
+        "repo-root-undeclared", "proof-repo-root", "proof-repo-inner", "proof-repo-not-named", "proof-unreached"]
 PAGE = ["page-missing", "page-stale", "page-extra", "file-not-page", "pages-folder-unreadable",
         "pages-entry-unreadable", "path-link", "path-not-folder", "path-folder", "partial-in-the-way", "value-raw-html",
         "value-struck", "value-not-paragraph", "value-image", "value-link-title", "value-empty-link", "value-no-text",
@@ -68,4 +68,6 @@ ELSEWHERE = ["state-not-read-back", "value-count", "page-differs", "page-holds-m
              # reached by `test_no_card.py`
              "closed-before", "closed-sketch", "closed-with-no-card", "closing-commits-no-card",
              # reached by `test_repositories.py`
-             "repo-root-twice", "repo-root-undeclared", "proof-repo-root", "proof-repo-inner", "proof-repo-not-named"]
+             "repo-root-twice", "repo-root-undeclared", "proof-repo-root", "proof-repo-inner", "proof-repo-not-named",
+             # reached by `test_reach.py`
+             "proof-unreached"]

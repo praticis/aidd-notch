@@ -9,7 +9,7 @@ from aidd_notch.findings import Finding
 from aidd_notch.labels import LABELS, english
 from aidd_notch.marks import mark, step_mark, text_mark
 from aidd_notch.model import VERIFIERS
-from aidd_notch.reach import named
+from aidd_notch.reach import named, proofs
 from aidd_notch.state import bare, closed, held, moved, progress, record, shifted
 from aidd_notch.store import NOT_REGULAR, SETTINGS, Roadmap, opened, state_text
 
@@ -217,17 +217,5 @@ def steps(rm: Roadmap, card: dict, rec: dict, at: str, opened: frozenset[int] = 
             continue
         unread, held = proofs(rm, step, at, n)
         found += unread + [Finding("proof-without-term", at, {"step": str(n)}, {"term": term})
-                           for term in step.get("proof_has", []) if term not in held]
+                           for term in step.get("proof_has", []) if held is not None and term not in held]
     return found
-
-
-def proofs(rm: Roadmap, step: dict, at: str, n: int) -> tuple[list[Finding], str]:
-    """Why a step's proofs fall short of being read, and the text of those that are."""
-    found, held = [], []
-    for path in step["proof"]:
-        text, why = opened(rm.root, path, errors="replace")
-        if text is None:
-            found.append(Finding("proof-missing", at, {"step": str(n)}, {"path": path}) if why in (None, NOT_REGULAR) else
-                         Finding("proof-unreadable", at, {"step": str(n)}, {"path": path, "detail": why}))
-        held.append(text or "")
-    return found, "\n".join(held)

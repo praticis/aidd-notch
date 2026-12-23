@@ -1,11 +1,16 @@
-"""Where a proof is: in the root's repository, or in the one its prefix names, which `notch.toml` declares and the card
-names. It runs no git."""
+"""Where a proof is, and its text there: in the root's repository, or in the one its prefix names, which `notch.toml`
+declares and the card names. It runs no git."""
 from __future__ import annotations
 
-from pathlib import PurePosixPath
+import os
+from pathlib import Path, PurePosixPath
 
 from aidd_notch.findings import Finding
-from aidd_notch.store import Roadmap
+from aidd_notch.inside import OUTSIDE
+from aidd_notch.store import NOT_REGULAR, Roadmap, opened
+
+# What a read says of a proof that resolves outside a repository that is not the root's.
+OUT = "it resolves outside its repository"
 
 
 def split(proof: str) -> tuple[str | None, str]:
@@ -57,3 +62,33 @@ def deeper(repos: dict, base: str, path: str, own: list[str]) -> str | None:
         return None
     deep, _, name = max(inside)
     return f"{name}:{way[deep + 1:]}"
+
+
+def proofs(rm: Roadmap, step: dict, at: str, n: int) -> tuple[list[Finding], str | None]:
+    """Why a step's proofs fall short of being read, and the text of those that are; no text while no one looked at one
+    of them, since what a term asks may be there."""
+    found, held = [], []
+    for proof in step["proof"]:
+        text, why = read(rm, proof)
+        found += [Finding(why[0], at, {"step": str(n)}, why[1])] if why else []
+        held.append(text)
+    return found, None if None in held else "\n".join(held)
+
+
+def read(rm: Roadmap, proof: str) -> tuple[str | None, tuple[str, dict] | None]:
+    """A proof's text, read inside its repository's folder alone, and why it falls short, as a code and its parameters.
+    No text when no one looks: the repository is not where `notch.toml` says, or is not declared, a finding already."""
+    (repo, path), repos = split(proof), dict(rm.settings.repos)
+    place = repos.get(repo, ".")
+    if repo is not None and repo not in repos:
+        return None, None
+    # Without the links and the `..` of its path, a folder is told from what is around it.
+    where = rm.root if place == "." else Path(os.path.realpath(rm.root / place))
+    if place != "." and not os.path.lexists(where / ".git"):
+        return None, ("proof-unreached", {"proof": proof, "repo": repo, "path": place})
+    text, why = opened(where, path, errors="replace")
+    if text is not None:
+        return text, None
+    if why in (None, NOT_REGULAR):
+        return "", ("proof-missing", {"path": proof})
+    return "", ("proof-unreadable", {"path": proof, "detail": OUT if place != "." and why == OUTSIDE else why})
