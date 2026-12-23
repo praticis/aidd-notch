@@ -150,3 +150,11 @@
   - **Depends on:** P14
   - **Not to do:** change `src/`, the launcher, `tools/`, `.github/`, the format or the ruleset, or how `close` finds the commit it names
   - **State:** in progress, 3 of 3 steps ([card](../cards/P6.md))
+- [ ] P16 CI finds work that came after a closing
+  - **Sketch:**
+    - missing what the check compares: the commit a closing names against the pull request's head, outside `state/` and `pages/`
+    - missing how it tells a merge of `main` with no conflict from work committed after the closing, or a conflict resolved over it
+  - **First step:** plant both in a throwaway repository, beside a merge of `main` with no conflict, and list what git shows of each
+  - **Verified by:** anyone
+  - **Depends on:** N7
+  - **State:** a sketch: it has no end yet

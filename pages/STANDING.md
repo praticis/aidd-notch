@@ -7,5 +7,5 @@
   - [P6](cards/P6.md), 3 of 3 steps; every step done: the author has yet to close it
 - **Can start:** N7 (without a card)
 - **Waiting:** N8 ← N7; N9 ← N8; A1 ← N9
-- **Sketches:** P9, P13, N11, N15, A2, A3, A4, A5
+- **Sketches:** P9, P13, P16, N11, N15, A2, A3, A4, A5
 - **No card:** N7, N8, N9, A1

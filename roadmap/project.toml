@@ -192,3 +192,14 @@ verified_by = "author"
 verified_why = "only the author can say that each sentence keeps the rules' sense, and the reviews are in the pull request"
 depends_on = ["P14"]
 not_to_do = "change `src/`, the launcher, `tools/`, `.github/`, the format or the ruleset, or how `close` finds the commit it names"
+
+[[item]]
+id = "P16"
+title = "CI finds work that came after a closing"
+sketch = [
+  "missing what the check compares: the commit a closing names against the pull request's head, outside `state/` and `pages/`",
+  "missing how it tells a merge of `main` with no conflict from work committed after the closing, or a conflict resolved over it",
+]
+first_step = "plant both in a throwaway repository, beside a merge of `main` with no conflict, and list what git shows of each"
+verified_by = "anyone"
+depends_on = ["N7"]
