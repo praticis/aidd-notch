@@ -138,3 +138,15 @@
   - **Depends on:** P11
   - **Not to do:** change `src/`, the launcher, the pinned renderer or the ruleset, or run CI on another system, on a schedule or on a pre-release
   - **State:** done on 2026-12-22 ([card](../cards/P15.md))
+- [ ] P6 The routes and the words the rules for a change lack
+  - **Done when:**
+    1. `AGENTS.md` gives a merge of `main` that conflicts, in any file, a route before a closing and after it, and keeps what is pushed before a new closing in a draft
+    2. a test takes the route of a conflict in code on an item's branch and on a fix's, and one that drops a proof's term is refused
+    3. `AGENTS.md` reads a state file's diff against `main`, and has a pull request's description name what it removes or rewrites there
+    4. `AGENTS.md` says whom an agent asks when signing fails, who waives a review, and that a conflict resolved after it is reviewed before the closing or the merge
+    5. `AGENTS.md` says that those who judge the same work write before they read, that a finding holds by its evidence, and that a write is under the lock
+    6. `docs/check.md`, in each language, says what a proof does not show, each translation reviewed in its language
+  - **Verified by:** the author (only the author can say that each sentence keeps the rules' sense, and the reviews are in the pull request)
+  - **Depends on:** P14
+  - **Not to do:** change `src/`, the launcher, `tools/`, `.github/`, the format or the ruleset, or how `close` finds the commit it names
+  - **State:** can start ([card](../cards/P6.md))

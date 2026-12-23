@@ -176,3 +176,19 @@ verified_by = "author"
 verified_why = "the run with the failure planted is in a pull request closed without a merge, and the author reads it there"
 depends_on = ["P11"]
 not_to_do = "change `src/`, the launcher, the pinned renderer or the ruleset, or run CI on another system, on a schedule or on a pre-release"
+
+[[item]]
+id = "P6"
+title = "The routes and the words the rules for a change lack"
+done_when = [
+  "`AGENTS.md` gives a merge of `main` that conflicts, in any file, a route before a closing and after it, and keeps what is pushed before a new closing in a draft",
+  "a test takes the route of a conflict in code on an item's branch and on a fix's, and one that drops a proof's term is refused",
+  "`AGENTS.md` reads a state file's diff against `main`, and has a pull request's description name what it removes or rewrites there",
+  "`AGENTS.md` says whom an agent asks when signing fails, who waives a review, and that a conflict resolved after it is reviewed before the closing or the merge",
+  "`AGENTS.md` says that those who judge the same work write before they read, that a finding holds by its evidence, and that a write is under the lock",
+  "`docs/check.md`, in each language, says what a proof does not show, each translation reviewed in its language",
+]
+verified_by = "author"
+verified_why = "only the author can say that each sentence keeps the rules' sense, and the reviews are in the pull request"
+depends_on = ["P14"]
+not_to_do = "change `src/`, the launcher, `tools/`, `.github/`, the format or the ruleset, or how `close` finds the commit it names"
