@@ -88,8 +88,8 @@
     5. `docs/` states the contract from what ran: the formats, the mark's algorithm, the finding codes, the commands
     6. the package index draws the README's logo and links by absolute URL, and the README and `SECURITY.md` name the release that is supported
   - **Verified by:** the author (the tag and the release are the maintainers')
-  - **Depends on:** N6, N7
-  - **State:** waits for N7 (no card)
+  - **Depends on:** N6, N7, N16
+  - **State:** waits for N7, N16 (no card)
 - [ ] N9 One item executed from its card and `AGENTS.md`
   - **Done when:**
     1. `check` of the released tool, pinned by hash, passes on this roadmap in CI
@@ -140,4 +140,13 @@
   - **First step:** list what a label, a repository's name and a path take on each Python that CI runs, and where they differ
   - **Verified by:** anyone
   - **Depends on:** P15
+  - **State:** a sketch: it has no end yet
+- [ ] N16 A command finds work that came after a closing
+  - **Sketch:**
+    - missing how it tells a merge of `main` with no conflict from work committed after the closing, or a conflict resolved over it
+    - missing its name, how a project's CI runs it, and what it asks for that `check` does not: git, and the whole history
+    - missing what it says of an item closed after its merge, or whose commit is in a second repository
+  - **First step:** plant both in a throwaway repository, beside a merge of `main` with no conflict, and list what git shows of each
+  - **Verified by:** anyone
+  - **Depends on:** N7
   - **State:** a sketch: it has no end yet

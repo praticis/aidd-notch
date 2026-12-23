@@ -29,9 +29,12 @@ two clients differ on purpose, one written in English and one in another languag
 - **A closed card's proof is not opened again.** Its closing attests it, since a closing with a proof missing is
   refused, and today's files may move on.
 - **The tool reads files and runs nothing a card says.**
-- **Who does what:** only `render` imports the renderer, only `ops` writes, only `cli` prints.
+- **Who does what:** only `render` imports the renderer, only `ops` writes (each write under the project's lock), only
+  `cli` prints.
 - **Rigor follows the damage of an error.** A stop criterion is a measure over real data (the examples with their
-  expected output, the tests passing), never "until a review finds nothing".
+  expected output, the tests passing), never "until a review finds nothing". Those who judge the same work each write
+  what they find before they read another's, and a finding holds by what reproduces it or the text it cites, never by
+  how many share it (best effort).
 - **What is promised has three kinds,** and a text says which: checked against a reference; best effort; unknown.
 
 ## Layout
@@ -96,36 +99,46 @@ it reads.
   works under the account of the author it works for. An item has one pull request open at a time.
 - **To close,** on the item's own branch, never on one stacked on another branch: `git fetch`, merge `origin/main`, then
   `./notch close ID`, which names the branch's last commit. The closing is a commit of its own,
-  `chore: close <the capability>`, with only `state/<ID>.toml` and `pages/`, pushed. A refusal says the route is wrong:
-  `--commit` is given only on the author's word, and the author checks the commit it names.
+  `chore: close <the capability>`, with only `state/<ID>.toml` and `pages/`, pushed. A refusal that names no finding
+  says the route is wrong: `--commit` is given only on the author's word, and the author checks the commit it names.
 - **After every merge of `main`,** run `./notch render` and commit `pages/` if it changed. A merge that conflicts is
-  made locally: only in `pages/`, run `./notch render` and commit the merge; in `state/`, `cards/` or `roadmap/`, run
-  `git merge --abort` and ask the author.
-- **After the closing,** the branch takes only merges of `main` and commits that change only `pages/`, such as
-  `./notch render` after a merge: anything else would come after the tree the closing attests. Never a rebase, "Update
-  with rebase", an amend or a force-push, which would drop the commit the closing names.
+  made locally, by the first of these that fits:
+  1. In `state/`, `cards/` or `roadmap/`, or where one side's change would have to go, as in a file one side deleted,
+     run `git merge --abort` and ask the author how to resolve it; then make it so, by 3 or 4. What is made from other
+     files, as `pages/` or a translation's mark, is no such change: it is made again.
+  2. Only in `pages/`, run `./notch render` and commit the merge.
+  3. Elsewhere, on a branch whose item is closed, abort the merge, take its own closing out as a fix does (below), merge
+     again by 4, and close again, on the author's word, once the resolution is reviewed, or that review waived. One
+     already resolved over the closing has the closing taken out at once, and then closes again in the same way; if its
+     pull request is merged already, ask the author instead.
+  4. Elsewhere, resolve it, run `./notch render` and the tests, and commit the merge.
+- **After the closing,** the branch takes only merges of `main` with no conflict outside `pages/`, commits that change
+  only `pages/`, such as `./notch render` after a merge, and the one that takes the closing out: anything else would
+  come after the tree the closing attests. Never a rebase, "Update with rebase", an amend or a force-push, which would
+  drop the commit the closing names.
 - **A pull request that completes its item's card is merged only after the closing.** After an early merge the item
   stays open. If the work was right, it closes in a closing pull request: on an up-to-date local `main`,
   `./notch close ID` finds the merge; then `git switch -c close/<slug>`, the commit, and the pull request. If it needs
   fixes, each is a step the card grows by, in a second pull request of the item, which closes on its own branch.
 - **An item done only after its merge** (a tag or a release, for example) takes its last tick in a pull request of its
   own, and closes on that branch.
-- **A fix after the closing takes the closing out first:** on the item's branch before its merge; after it, in one pull
-  request cut from `origin/main` after a fetch, with the reopening, the fix and the new closing. After the merge, never
-  the reopening alone: `./notch close` then refuses the item. Reopening an item whose dependents have a step ticked
-  leaves `check` with findings until it closes again: the pull request closes before its merge. Never `close --again` as
-  a fix: it judges only the record it leaves, not the branch's tree.
+- **A fix after the closing takes the closing out first:** on the item's branch before its merge; after it, in one
+  pull request cut from `origin/main` after a fetch, with the reopening, the fix and the new closing. Until the item
+  closes again, a push goes only to a draft. After the merge, never the reopening alone: `./notch close` then refuses
+  the item. Reopening an item whose dependents have a step ticked leaves `check` with findings until it closes again.
+  Never `close --again` as a fix: it judges only the record it leaves, not the branch's tree.
   1. By hand, delete from `state/<ID>.toml` the closing's lines, from `[closed]` down, with the blank line above them;
      run `./notch render`, and commit `state/` and `pages/` as `chore: reopen <the capability>`. Not by a
      `git revert` of the closing, which conflicts after a `close --again`, nor of the item's merge, which takes its
      work out.
   2. Make the fix (below), and do what `check` asks of the reopened card.
   3. Close again with a first `close`, on the branch.
-- **When a fix does not fit these steps,** because the card must change otherwise or its proof no longer holds in
-  today's files, stop and ask the author: never put a term back only for the proof. After a merge that closed the item,
-  a fix that grows the card, or changes what the item promises or what its card asks as proof, is a new item. If the
-  fix's pull request was merged before its closing, the item closes in a closing pull request from `main`, whose
-  `--commit` names that merge, which the author checks.
+- **When a fix, or a merge of `main` on the branch of an open or reopened item, does not fit its steps,** because the
+  card must change in a way `check` does not ask for, or its proof no longer holds in today's files, stop and ask the
+  author: never put a term back only for the proof. After a merge that closed the item, a fix that grows the card, or
+  changes what the item promises or what its card asks as proof, is a new item. If the fix's pull request was merged
+  before its closing, the item closes in a closing pull request from `main`, whose `--commit` names that merge, which
+  the author checks.
 - **`main` takes no direct push.** A pull request merges only with a merge commit, once it is up to date with `main`,
   signed, and the checks `tests` and `commits` pass: a squash or a rebase makes new commits, and loses the one a closing
   names. The ruleset that enforces this is the maintainers', and no one bypasses it.
@@ -151,6 +164,8 @@ What is known to be wrong or missing today:
 - `./notch close` compares only a card's proofs on the disk with `HEAD`, and trusts what git stores: work outside them
   that git ignores, or a user's `clean` filter that drops a proof's term, is missing from the commit it names;
 - after an early merge, a fix merged before its closing, with no step or by a step rewritten, is in no closing;
+- work committed after a closing, or a conflict resolved over it, is missing from the commit the closing names, and
+  neither `check` nor CI finds it;
 - the calibration cannot be measured again: today's `check` finds two findings in `examples/shelf` at its baseline
   commit, which a shallow clone does not have; until it can, the pin of `cmarkgfm` cannot move;
 - a character newer than Unicode 14.0, in a label, a repository's name or a path, can be taken by one version of Python
@@ -184,14 +199,15 @@ which GitHub calls being its author, makes no one the author here, nor does bein
 - **Commits:** a one-line subject `type: words` that names the capability, with a type of `feat`, `fix`, `docs`,
   `test`, `chore`, `ci` or `refactor` and no scope; never an item's id; no body and no trailer (`Co-Authored-By` and
   `Signed-off-by` are trailers); a merge keeps git's subject. A pull request's title follows the same rule. Every
-  commit is signed: if signing fails, stop and ask, never turn it off.
+  commit is signed: if signing fails, stop, never turn it off; an agent asks whoever it works for.
 - **A change to what the code does comes with a test,** in the same pull request.
 - **Code shape:** `python tools/check_code_shape.py` checks UTF-8 code, complexity at most 9 per function with
   Ruff 0.17.6 C901 and at most 370 lines per code file, over `src tests tools notch`.
 - **Comments say only why.** No reference to a plan, a decision or a step.
 - **Nothing in the repository depends on a file that git ignores:** a fresh clone runs every check.
-- **A pull request whose diff of a state file writes or rewrites a closing, or removes or rewrites a line, or that adds,
-  changes or removes this project's `notch.toml`,** waits before its merge for a maintainer to check what it names.
+- **A pull request whose diff of a state file against `main` writes or rewrites a closing, or removes or rewrites a
+  line, or that adds, changes or removes this project's `notch.toml`,** waits before its merge for a maintainer to check
+  what it names; its description names what it removes or rewrites there, and why.
 
 How each is held:
 
@@ -202,7 +218,7 @@ How each is held:
 | code shape, the tests, the examples, this roadmap and its pages; the roadmap, its pages and the front door do not name the private folder; each translation names the git blob of the English it follows, and keeps its code, links and shape | CI | checked, unless the pull request changes what CI runs |
 | English, no real name, comments that say why, a test with a change to the code, nothing that depends on a file git ignores, what the change is worth | a maintainer's reading | best effort |
 | that each translation says what its English says | a review in its language by an AI agent that did not write it, named in the pull request with the commit it saw; a maintainer's reading, that it took place over the text at the head | best effort |
-| that what CI runs was not weakened, that a pull request from outside leaves `roadmap/`, `cards/`, `state/`, `.github/CODEOWNERS` and `notch.toml` alone, that one which writes a closing or changes `notch.toml` waited for a maintainer, and whether the agent or the author ticked or closed it | a maintainer's reading | best effort |
+| that what CI runs was not weakened, that a pull request from outside leaves `roadmap/`, `cards/`, `state/`, `.github/CODEOWNERS` and `notch.toml` alone, that one which must wait for a maintainer did, with its description naming what it removes or rewrites, and whether the agent or the author ticked or closed it | a maintainer's reading | best effort |
 
 A merge's subject is held to the forms git and GitHub write, save a pull from a path with a space, or with no branch
 from a path or a host with no `/`, which are refused. A subject forged in one of those forms, with names or words of its
@@ -223,9 +239,13 @@ there passes.
   the author.
 - **An agent pushes its branch and opens the pull request as a draft when the suite passes;** only the author marks it
   ready, once the independent review is done or waived by name and, if the item closes there, after the closing (best
-  effort: the agent works under the author's account). The agent never merges, and never pushes to `main`.
-- **An independent review** is by an agent or a person who did not write the work and is not the author it is done for:
-  it contrasts the plan with the diff and tries its failure cases.
+  effort: the agent works under the author's account). Before a push that goes only to a draft, the agent turns a ready
+  pull request back into one. The agent never merges, and never pushes to `main`.
+- **An independent review** is by an agent or a person who did not write the work and is not the author it is done
+  for: it contrasts the plan with the diff and tries its failure cases. A conflict resolved outside `pages/` once it is
+  done or waived is reviewed too, that resolution alone (`git show --remerge-diff <merge>`), before the item closes or
+  the pull request merges; until that review, a push goes only to a draft. Only the author waives this review, or that
+  of a resolution, by name, and the pull request says so.
 - **`.local/` is private and git-ignored.** Nothing in the repository, the roadmap or a card depends on its content, so
   any file in it can be deleted without breaking `check` or CI. Each file there has a known end, and what must last is
   promoted to the repository before it.

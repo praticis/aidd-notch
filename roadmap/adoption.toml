@@ -45,3 +45,14 @@ first_step = "give this repository's agent its own account and signing key, and 
 verified_by = "author"
 verified_why = "the accounts and the keys are the author's, and the repository's settings the maintainers'"
 depends_on = ["P3"]
+
+[[item]]
+id = "A6"
+title = "An action that runs the tool in a project's CI on GitHub"
+sketch = [
+  "missing which commands it runs, how it pins the tool, and what history and permissions it asks for",
+  "missing how it stays a convenience: a project on another CI runs the same commands, and loses nothing",
+]
+first_step = "run it, pinned by hash, from a throwaway repository's workflow, beside the same commands written out"
+verified_by = "anyone"
+depends_on = ["N8"]

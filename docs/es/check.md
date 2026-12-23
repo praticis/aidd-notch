@@ -1,4 +1,4 @@
-<!-- translation of docs/check.md, git blob d16f2d56fd7a8550a3d557f6bef76eee0de8ef32 -->
+<!-- translation of docs/check.md, git blob d0323beb9645e2807a596c91ce4d902728c3df97 -->
 
 # Lo que encuentra `check`
 
@@ -10,7 +10,8 @@
   lista fuera de sus límites ([Lo que puede contener un valor](values.md)).
 - **Las reglas:** una sola manera de que un ítem termine; dependencias que existen y no cierran ningún ciclo; la ficha
   de un ítem abierto al día con su ítem y con lo que manda leer; pasos en orden; cada paso marcado de un ítem abierto
-  con su prueba, el archivo presente y que contiene lo que pide el paso.
+  con su prueba, el archivo presente y que contiene lo que pide el paso. Una prueba solo muestra que sus
+  archivos están presentes y contienen sus términos: lo que ya estaba allí antes del paso no prueba nada.
 - **El estado:** una marca que ya no corresponde a su paso (editado, o desplazado por un paso puesto antes de él o
   quitado); un ítem cerrado editado desde su cierre; un archivo de estado sin ítem o sin ficha, un registro de un paso
   que la ficha no tiene, una fecha que no es ningún día del calendario (`2026-02-30`), y un archivo que no está en la
@@ -29,8 +30,8 @@
   escritura pone su copia parcial, es un enlace que impide una escritura, sin ninguna de esas razones, y cada página a
   la que se llega a través de él queda desfasada, porque no se lee ninguna de ellas. Una ruta que una ficha indica, sea
   de una prueba o de un archivo que leer, no tiene una forma válida cuando es absoluta, sube con `..` o entra en `.git`.
-  Eso es lo que se comprueba; una carpeta cambiada por un enlace mientras se lee, un nombre que solo conoce el disco y
-  Windows quedan sin garantía; un enlace duro, un bind mount y un archivo del proyecto que git ignora parecen un archivo
+  Eso es lo que se comprueba; Windows, una carpeta cambiada por un enlace mientras se lee y un nombre que solo conoce el
+  disco quedan sin garantía; un enlace duro, un bind mount y un archivo del proyecto que git ignora parecen un archivo
   cualquiera y quedan fuera de alcance.
 - **Lo que impide una escritura:** [en la carpeta de las páginas](pages-folder.md).
 - **Como datos:** `check --json` imprime `{"format": 1, "title", "items", "families", "cards", "pages", "findings"}`,
