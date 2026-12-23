@@ -24,11 +24,14 @@ CHANGES = [
     ("a proof in a folder declared, which is no repository of its own",
      lambda root: declare(root, {"shelf": ".", "books": "src/books"}), {"proof-repo-inner"},
      lambda root: declare(root, {"shelf": "."})),
+    ("a closing with two commits of its repository",
+     lambda root: swap(root, "state/B1.toml", '["shelf@3f9c2ab"]', '["shelf@3f9c2ab", "shelf@5b1e7d0"]'),
+     {"closing-commits"}, lambda root: ops.close(root, "B1", None, None, ["shelf@5b1e7d0"], again=True)),
 ]
 
 
 @pytest.mark.parametrize("before, codes, way", [case[1:] for case in CHANGES], ids=[case[0] for case in CHANGES])
-def test_what_changes_for_a_project_of_today(project, capsys, before, codes, way):
+def test_what_changes_for_a_project_of_today(project, capsys, known, before, codes, way):
     before(project)
     ask(project, capsys, "render")
     assert {f.code for f in ops.check(project)[1]} == codes

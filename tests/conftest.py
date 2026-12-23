@@ -149,7 +149,7 @@ def proven(root):
 def known(monkeypatch):
     """Every commit given to a closing taken as found: the copy has no git, and what a test asks is not git's answer."""
     from aidd_notch import repos
-    monkeypatch.setattr(repos, "unfound", lambda root, names, commits: [])
+    monkeypatch.setattr(repos, "unfound", lambda root, places, commits: [])
 
 
 def as_json(root, capsys, *env):

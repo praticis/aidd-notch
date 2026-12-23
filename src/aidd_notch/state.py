@@ -23,6 +23,11 @@ def progress(card: dict, rec: dict) -> tuple[int, int]:
     return sum(str(n) in rec["done"] for n in range(1, len(steps) + 1)), len(steps)
 
 
+def owners(commits: list[str]) -> list[str]:
+    """The repository each commit of a closing is of, by the name before its hash."""
+    return [commit.split("@", 1)[0] for commit in commits]
+
+
 def bare(rec: dict) -> bool:
     """Whether a record is of an item closed with no card: it says so, and has no tick."""
     return bool(rec.get("closed", {}).get("no_card")) and not rec["done"]

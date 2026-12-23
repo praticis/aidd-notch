@@ -10,7 +10,7 @@ from aidd_notch.labels import LABELS, english
 from aidd_notch.marks import mark, step_mark, text_mark
 from aidd_notch.model import VERIFIERS
 from aidd_notch.reach import named, proofs
-from aidd_notch.state import bare, closed, held, moved, progress, record, shifted
+from aidd_notch.state import bare, closed, held, moved, owners, progress, record, shifted
 from aidd_notch.store import NOT_REGULAR, SETTINGS, Roadmap, opened, state_text
 
 
@@ -120,15 +120,17 @@ def current(rm: Roadmap, item: dict, card: dict, at: str) -> list[Finding]:
 
 
 def closing(rm: Roadmap, name: str, card: dict, rec: dict, at: str) -> list[Finding]:
-    """A closed item: every step ticked, and the item as it was when it closed. Its card is no longer compared with the
-    item: the closing is. A card that came after a closing with none is one finding."""
+    """A closed item: every step ticked, the item as it was when it closed, and one commit of each repository of the card.
+    Its card is no longer compared with the item: the closing is. A card that came after a closing with none is one
+    finding."""
     if bare(rec):
         return [Finding("closed-with-no-card", at)]
     found = [Finding("closed-with-open-step", at)] if progress(card, rec)[0] != progress(card, rec)[1] else []
-    then, now = rec["closed"]["item_mark"], mark(rm.items[name])
+    then, now, rel = rec["closed"]["item_mark"], mark(rm.items[name]), f"{rm.layout.state}/{name}.toml"
     if then != now:
-        found.append(Finding("item-changed-after-closing", f"{rm.layout.state}/{name}.toml", {"item": name},
-                             {"then": then, "now": now}))
+        found.append(Finding("item-changed-after-closing", rel, {"item": name}, {"then": then, "now": now}))
+    if sorted(owners(rec["closed"]["commits"])) != sorted(set(card["repos"])):
+        found.append(Finding("closing-commits", rel, {"item": name}, {"repos": card["repos"]}))
     return found
 
 
@@ -140,7 +142,7 @@ def uncarded_closing(rm: Roadmap, name: str, shut: dict, rel: str) -> list[Findi
     if shut["item_mark"] != mark(item):
         found.append(Finding("item-changed-after-closing", rel, at, {"then": shut["item_mark"], "now": mark(item)}))
     found += [Finding("closed-before", rel, at, {"dep": dep}) for dep in item["depends_on"] if not closed(rm, dep)]
-    names, declared = [commit.split("@", 1)[0] for commit in shut["commits"]], {repo for repo, _ in rm.settings.repos}
+    names, declared = owners(shut["commits"]), {repo for repo, _ in rm.settings.repos}
     once = len(set(names)) == len(names)
     fits = once and set(names) <= declared if declared else len(names) == 1
     return found if fits else [*found, Finding("closing-commits-no-card", rel, at)]

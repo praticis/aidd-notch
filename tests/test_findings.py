@@ -91,7 +91,7 @@ def test_each_refusal_of_a_commit_has_its_line(project, capsys, tmp_path):
     tree = git(project, "rev-parse", "HEAD^{tree}").strip()
     assert refused(project, capsys, f"elsewhere@{head}") == ["commit-elsewhere", f"- elsewhere@{head}: not this card's repository (shelf)"]
     assert refused(project, capsys, f"shelf@{tree}") == ["commit-not-commit", f"- shelf@{tree}: is a tree, not a commit"]
-    assert refused(project, capsys, "shelf@" + "0" * 40) == ["commit-missing", "- shelf@" + "0" * 40 + ": no such commit in the root's git"]
+    assert refused(project, capsys, "shelf@" + "0" * 40) == ["commit-missing", "- shelf@" + "0" * 40 + ": no such commit in its repository's git"]
     clone = tmp_path / "clone"
     (project / "notes.txt").write_text("a second commit\n", encoding="utf-8")
     git(project, "add", "-A")
@@ -105,10 +105,11 @@ def test_each_refusal_of_a_commit_has_its_line(project, capsys, tmp_path):
     (project / "cards" / "B2.toml").write_text((project / "cards" / "B2.toml").read_text(encoding="utf-8").replace(
         'repos = ["shelf"]', 'repos = ["shelf", "other"]'), encoding="utf-8", newline="\n")
     assert refused(project, capsys, f"shelf@{head}") == [
-        "commit-many-repositories", f"- shelf@{head}: its repository cannot be reached: a card of more than one repository is closed by hand until "
-        "the project says where each one is"]
+        "commit-many-repositories", f"- shelf@{head}: its repository cannot be reached: declare each repository of the "
+        "card in `notch.toml`"]
     ambiguous = repos.judged(project, "shelf@abc", "abc ambiguous")
-    assert (ambiguous.code, say(ambiguous)) == ("commit-ambiguous", "shelf@abc: more than one object begins so: give more digits")
+    assert (ambiguous.code, say(ambiguous)) == ("commit-ambiguous", 
+        "shelf@abc: more than one object, or a branch or a tag, takes this name: give the whole hash")
 
 
 def fielded(found):

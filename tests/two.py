@@ -2,10 +2,11 @@
 example with the repositories and the steps a case gives, in the place of the open B3's."""
 import tomllib
 
-from conftest import put
+from conftest import git, put
 
 from aidd_notch.marks import mark
 
+API = "def listed():\n"
 BESIDE = {"shelf": ".", "lib": "../lib"}
 
 
@@ -30,3 +31,16 @@ def carded(root, repos, *steps, name="B3"):
         lines += [f"proof_has = {quoted(terms)}"] if terms else []
     put(root, f"cards/{name}.toml", "\n".join(lines) + "\n")
     (root / "state" / f"{name}.toml").unlink(missing_ok=True)
+
+
+def committed(where, files=None):
+    """The files written in a git repository at the folder, begun when there is none, and committed, or all it has when
+    none is given; the commit's hash."""
+    where.mkdir(parents=True, exist_ok=True)
+    if not (where / ".git").exists():
+        git(where, "init", "-q", "-b", "main")
+    for rel, text in (files or {}).items():
+        put(where, rel, text)
+    git(where, "add", *(files or ["-A"]))
+    git(where, "commit", "-q", "--allow-empty", "-m", "work")
+    return git(where, "rev-parse", "HEAD").strip()

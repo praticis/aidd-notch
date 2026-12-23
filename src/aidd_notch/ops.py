@@ -9,10 +9,10 @@ from pathlib import Path
 from aidd_notch import page_check, paths, render as renderer, repos, rules
 from aidd_notch.marks import mark, step_mark, text_mark
 from aidd_notch.pages import build, markdown, stale
-from aidd_notch.state import bare, progress, record, shifted, standing
+from aidd_notch.state import bare, owners, progress, record, shifted, standing
 from aidd_notch.findings import Finding
 from aidd_notch.lock import locked
-from aidd_notch.store import Refused, settings, Roadmap, formed, opened, state_text, unwritten, write
+from aidd_notch.store import Refused, Roadmap, formed, opened, state_text, unwritten, write
 
 
 def sound(root: Path) -> Roadmap:
@@ -105,16 +105,24 @@ def refuse(name: str, found: list) -> None:
         raise Refused(f"{name} would be left with a finding, so nothing is written:", found)
 
 
-def asked(root: Path, name: str, card: dict | None, commits: list[str]) -> None:
-    """The commits given to a closing, last: each of the card's repository, when there is one, and found by its git. A
-    data error comes before an error of the machine."""
-    reach = dict(settings(root)[0].repos)
-    names = card["repos"] if card else sorted({commit.split("@", 1)[0] for commit in commits})
-    why = [Finding("commit-elsewhere", params={"commit": commit, "repos": names}) for commit in commits
-           if commit.split("@", 1)[0] not in names]
-    why = why or [Finding("commit-unreachable", params={"commit": commit, "path": reach[repo]}) for commit, repo in
-                  ((commit, commit.split("@", 1)[0]) for commit in commits) if reach.get(repo, ".") != "."]
-    why = why or repos.unfound(root, names, commits)
+def named(rm: Roadmap, name: str, card: dict | None, commits: list[str], kept: list[str]) -> None:
+    """The commits given to a closing, by the data: each of a repository of the card, when there is one, and that
+    repository somewhere: with more than one, `notch.toml` says where each is, also for the commits kept."""
+    names = card["repos"] if card else owners(commits)
+    why = [Finding("commit-elsewhere", params={"commit": commit, "repos": names})
+           for commit, repo in zip(commits, owners(commits)) if repo not in names]
+    if not why and card and not rm.settings.repos and len(set(names)) > 1:
+        why = [Finding("commit-many-repositories", params={"commit": commit}) for commit in commits or kept]
+    unwritable(name, why)
+
+
+def asked(rm: Roadmap, name: str, commits: list[str]) -> None:
+    """The commits given to a closing, last: each found by its repository's git. A data error comes before an error of
+    the machine."""
+    unwritable(name, repos.unfound(rm.root, dict(rm.settings.repos), commits))
+
+
+def unwritable(name: str, why: list[Finding]) -> None:
     if why:
         raise Refused(f"the closing of {name} is not written:", why)
 
@@ -210,11 +218,12 @@ def close(root: Path, name: str, by: str | None, on: str | None, commits: list[s
             refuse(name, rules.item_findings(rm, name))
         if name not in rm.items:
             raise Refused(f"{name} is no item: a closing records its item's mark")
+        named(rm, name, card, commits, rec["closed"]["commits"] if again else [])
         own = formed(rm.states.get(name, {}))
         renewed = remarked(card, own) if again else frozenset()
         kept = rec["closed"] if again else {"on": today() if on is None else on, "by": by}
         own["closed"] = {"on": kept["on"], "by": kept["by"], "item_mark": mark(rm.items[name]),
                          "commits": commits or kept["commits"]} | ({"no_card": True} if no_card or bare(rec) else {})
         judged(rm, name, own, on=on, opened=renewed)
-        asked(root, name, card, commits)
+        asked(rm, name, commits)
         save(rm, name, own)

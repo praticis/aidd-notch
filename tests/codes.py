@@ -13,13 +13,14 @@ RULE = ["two-ends", "no-end", "sketch-without-first-step", "unknown-verifier", "
         "tick-without-step-fits", "read-missing", "context-changed", "ticked-out-of-order", "proof-missing",
         "proof-without-term", "read-unreadable", "proof-unreadable", "label-missing", "repo-undeclared",
         "slice-unlisted", "closed-before", "closed-sketch", "closed-with-no-card", "closing-commits-no-card",
-        "repo-root-undeclared", "proof-repo-root", "proof-repo-inner", "proof-repo-not-named", "proof-unreached"]
+        "repo-root-undeclared", "proof-repo-root", "proof-repo-inner", "proof-repo-not-named", "proof-unreached",
+        "closing-commits"]
 PAGE = ["page-missing", "page-stale", "page-extra", "file-not-page", "pages-folder-unreadable",
         "pages-entry-unreadable", "path-link", "path-not-folder", "path-folder", "partial-in-the-way", "value-raw-html",
         "value-struck", "value-not-paragraph", "value-image", "value-link-title", "value-empty-link", "value-no-text",
         "value-unseen", "value-code-changed", "value-count", "value-changes-around", "page-differs", "page-holds-more"]
 COMMIT = ["commit-elsewhere", "commit-many-repositories", "commit-no-git", "commit-ambiguous", "commit-not-commit",
-          "commit-shallow", "commit-missing", "commit-unreachable"]
+          "commit-shallow", "commit-missing"]
 KINDS = {code: kind for kind, codes in (("shape", SHAPE), ("rule", RULE), ("page", PAGE), ("commit", COMMIT))
          for code in codes}
 
@@ -70,4 +71,6 @@ ELSEWHERE = ["state-not-read-back", "value-count", "page-differs", "page-holds-m
              # reached by `test_repositories.py`
              "repo-root-twice", "repo-root-undeclared", "proof-repo-root", "proof-repo-inner", "proof-repo-not-named",
              # reached by `test_reach.py`
-             "proof-unreached"]
+             "proof-unreached",
+             # reached by `test_repo_commits.py`
+             "closing-commits"]

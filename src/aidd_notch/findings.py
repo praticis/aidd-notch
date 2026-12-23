@@ -91,6 +91,7 @@ CATALOGUE = {
     "closed-sketch": ("rule", "{where}: closes a sketch"),
     "closed-with-no-card": ("rule", "{where}: was closed with no card, and has one now: take out the card, or the state, "
                                     "which reopens it"),
+    "closing-commits": ("rule", "{where}: has not one commit of each repository of the card ({repos})"),
     "closing-commits-no-card": ("rule", "{where}: a closing with no card has at most one commit of each repository that "
                                         "`notch.toml` declares"),
     "slice-unlisted": ("rule", "{where}: the slice {slice} is not one of the `slices` of `notch.toml`"),
@@ -133,16 +134,15 @@ CATALOGUE = {
                              "changes what stands around it"),
     "page-holds-more": ("page", "{where}: the page holds more than the skeleton and the values"),
     "commit-elsewhere": ("commit", "{commit}: not this card's repository ({repos})"),
-    "commit-many-repositories": ("commit", "{commit}: its repository cannot be reached: a card of more than one "
-                                           "repository is closed by hand until the project says where each one is"),
-    "commit-no-git": ("commit", "{commit}: its repository cannot be reached: git cannot be asked from {root}"),
-    "commit-ambiguous": ("commit", "{commit}: more than one object begins so: give more digits"),
+    "commit-many-repositories": ("commit", "{commit}: its repository cannot be reached: declare each repository of the "
+                                           "card in `notch.toml`"),
+    "commit-no-git": ("commit", "{commit}: its repository cannot be reached: git cannot be asked from {path}"),
+    "commit-ambiguous": ("commit", "{commit}: more than one object, or a branch or a tag, takes this name: give the whole "
+                                   "hash"),
     "commit-not-commit": ("commit", "{commit}: is a {object}, not a commit"),
     "commit-shallow": ("commit", "{commit}: its repository cannot be reached: this clone of it is shallow, and the "
                                  "commit may be older"),
-    "commit-missing": ("commit", "{commit}: no such commit in the root's git"),
-    "commit-unreachable": ("commit", "{commit}: its repository cannot be reached: its path is {path}, and only the root's "
-                                     "is reached until a later release"),
+    "commit-missing": ("commit", "{commit}: no such commit in its repository's git"),
 }
 
 
