@@ -1,5 +1,6 @@
 """The links of a commit, followed inside the folder as the disk follows them: what the disk reads by a path, the commit
-gives by it, and nothing where the disk opens no file. Nor does the tool read more on the disk than the system does."""
+gives by it, and nothing where the disk opens no file. Nor does the tool read more on the disk by these links
+than the system does, but through a chain of them longer than the system follows."""
 import os
 import sys
 

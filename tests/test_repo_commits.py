@@ -67,9 +67,10 @@ def test_a_term_is_asked_of_the_proofs_of_its_own_step(both, capsys):
     assert close(root, capsys, own, f"lib@{lib}")[0] == 0
 
 
-def test_a_term_cut_between_two_proofs_of_a_commit_is_missing(project, capsys):
+@pytest.mark.parametrize("end, start", [("def lis", "ted():"), ("def", "listed():")], ids=["in a word", "at a space"])
+def test_a_term_cut_between_two_proofs_of_a_commit_is_missing(project, capsys, end, start):
     """The end of a file and the start of the next make no term."""
-    cut = f"shelf@{committed(project, {'docs/a.md': 'def lis', 'docs/b.md': 'ted():'})}"
+    cut = f"shelf@{committed(project, {'docs/a.md': end, 'docs/b.md': start})}"
     put(project, "docs/a.md", API)
     ticked(project, capsys, ["shelf"], (["docs/a.md", "docs/b.md"], ["def listed"]))
     assert refused(project, [cut]) == [("commit-without-term", cut, "def listed")]

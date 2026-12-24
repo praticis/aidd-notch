@@ -121,16 +121,23 @@ def test_a_closed_card_keeps_the_repository_it_closed_with(project, capsys):
         ("B3", "readers/model.py"), ("B3", "readers/test_model.py"))]
 
 
-def test_a_closed_card_still_names_the_repository_of_each_proof(project, capsys):
-    """Its folders may change under it, its data may not: a proof written again in a repository that `repos` does not name
-    is a finding, and is not closed again."""
-    declare(project, BESIDE)
-    committed(project.parent / "lib", {"src/api.py": API})
+@pytest.mark.parametrize("places, proof, named, words", [
+    (BESIDE, "lib:src/api.py", "shelf", "that `repos` does not name"), (BESIDE, "src/api.py", "lib", "that `repos` does not name"),
+    (BESIDE, "shelf:src/api.py", "shelf", "give it with no prefix"), (BESIDE, "other:src/api.py", "shelf", "does not declare"),
+    ({}, "lib:src/api.py", "shelf", "does not declare"), ({"lib": "../lib"}, "src/api.py", "shelf", "declare the root's")],
+    ids=["a proof of another", "a card of another", "the root's by its name", "one not declared", "none declared",
+         "the root's not declared"])
+def test_a_closed_card_still_names_the_repository_of_each_proof(project, capsys, places, proof, named, words):
+    """Its folders may change under it, its data may not: written again so that a proof is in no repository that `repos`
+    names and `notch.toml` declares, or says it otherwise, it has a finding, and is not closed again."""
+    lib = committed(project.parent / "lib", {"src/api.py": API})
     put(project, "src/api.py", API)
     ticked(project, capsys, ["shelf"], (["src/api.py"], ["def listed"]))
     assert close(project, capsys, f"shelf@{committed(project)}")[0] == 0 and ops.check(project)[1] == []
-    swap(project, "cards/B3.toml", 'proof = ["src/api.py"]', 'proof = ["lib:src/api.py"]')
-    assert "proof-repo-not-named" in [f.code for f in ops.check(project)[1]]
+    declare(project, places)
+    swap(project, "cards/B3.toml", 'proof = ["src/api.py"]', f'proof = ["{proof}"]')
+    swap(project, "cards/B3.toml", 'repos = ["shelf"]', f'repos = ["{named}"]')
+    assert any(words in say(finding) for finding in ops.check(project)[1])
     kept = written(project)
-    code, out = close(project, capsys, again=True)
-    assert code == 2 and "that `repos` does not name" in out and written(project) == kept, out
+    code, out = close(project, capsys, *([f"lib@{lib}"] if named == "lib" else []), again=True)
+    assert code == 2 and words in out and written(project) == kept, out

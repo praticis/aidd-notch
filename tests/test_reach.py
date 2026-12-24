@@ -168,10 +168,11 @@ def test_check_runs_no_program_for_another_repository(beside, capsys, monkeypatc
         assert ask(beside, capsys, *command)[0] == 0
 
 
-def test_a_term_cut_between_two_proofs_is_missing(project, capsys):
+@pytest.mark.parametrize("end, start", [("def lis", "ted():\n"), ("def", "listed():\n")], ids=["in a word", "at a space"])
+def test_a_term_cut_between_two_proofs_is_missing(project, capsys, end, start):
     """The end of a file and the start of the next make no term."""
-    put(project, "docs/a.md", "def lis")
-    put(project, "docs/b.md", "ted():\n")
+    put(project, "docs/a.md", end)
+    put(project, "docs/b.md", start)
     carded(project, ["shelf"], (["docs/a.md", "docs/b.md"], ["def listed"]))
     kept = written(project)
     code, out = ask(project, capsys, "step", "B3", "1", "--by", "agent")
