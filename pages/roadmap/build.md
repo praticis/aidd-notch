@@ -150,3 +150,13 @@
   - **Verified by:** anyone
   - **Depends on:** N7
   - **State:** a sketch: it has no end yet
+- [ ] N10 A finding for an open item whose steps are all ticked
+  - **Sketch:**
+    - missing what it adds to `status`, which already says that every step is done and that the author has yet to close it
+    - missing where it is judged: among a card's rules, it refuses the last tick itself
+    - missing how `check` passes in a pull request between its last tick and its closing, where the review happens
+  - **First step:** count, in this project's history, the items left open with every step ticked, and what each one cost
+  - **Verified by:** anyone
+  - **Depends on:** N5
+  - **Note:** to be done after every other item, once it is weighed again whether it is worth doing
+  - **State:** a sketch: it has no end yet

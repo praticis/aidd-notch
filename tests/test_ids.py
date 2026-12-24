@@ -9,7 +9,8 @@ from aidd_notch.model import FORMS
 
 TAKEN = ["B1", "F1.29", "C-1", "E4-2", "E4-2-3", "PROJ-123", "FE-UI-3", "RFC-0012", "FE_1", "E4_2-3.1", "COM10", "COM1_2",
          "CONS1"]
-REFUSED = ["c-1", "API", "C-", "C--1", "C-1-", "_1", "FE__1", "FE_1_", "1C", "É1", "C-١", "COM1", "LPT9.2", "CON.1", "NUL.1-3"]
+REFUSED = ["c-1", "API", "C-", "C--1", "C-1-", "_1", "FE__1", "FE_1_", "1C", "É1", "C-١", "COM1", "LPT9.2", "CON.1", "NUL.1-3",
+           "PRN.1", "AUX.2"]
 
 
 def renamed(root, name):
@@ -55,3 +56,15 @@ def test_the_pages_form_is_the_ids_form(project, capsys):
     assert code == 1 and all(f"pages/cards/{name}: " in out for name in kept + gone)
     assert run(project, capsys, "render")[0] == 0
     assert [name for name in gone + kept if (project / "pages" / "cards" / name).exists()] == kept
+
+
+def test_a_page_s_name_is_in_ascii_in_any_case(project, capsys):
+    """A page made by hand stays, though a letter of its name is another case of an ASCII one for Python: the dotless i,
+    the long s and the sign for kelvin."""
+    gone = ["cards/b77.md", "cards/ADR-1.MD", "roadmap/old.md", "roadmap/OLD-2.md"]
+    kept = ["cards/kas\u0131m-2026.md", "cards/\u017f1.md", "cards/\u212a1.md", "roadmap/\u017fpec.md", "STAND\u0131NG.md"]
+    for name in gone + kept:
+        put(project, f"pages/{name}", "by hand\n")
+    assert run(project, capsys, "render")[0] == 0
+    assert [name for name in gone + kept if (project / "pages" / name).exists()] == kept
+    assert run(project, capsys, "check")[0] == 1

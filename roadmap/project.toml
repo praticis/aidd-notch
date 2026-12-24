@@ -192,3 +192,16 @@ verified_by = "author"
 verified_why = "only the author can say that each sentence keeps the rules' sense, and the reviews are in the pull request"
 depends_on = ["P14"]
 not_to_do = "change `src/`, the launcher, `tools/`, `.github/`, the format or the ruleset, or how `close` finds the commit it names"
+
+[[item]]
+id = "P4"
+title = "`./notch close` names the last commit wherever it runs"
+sketch = [
+  "missing what naming `HEAD` on `main` too would let through, that today's launcher refuses by reading the history",
+  "missing what becomes of the merge that completed the card, which a closing on `main` names today, as a closed item promises",
+  "missing what it answers in a partial clone offline, where git cannot read the files of an old commit",
+]
+first_step = "list, by the launcher's tests, each refusal the shorter rule would drop, and what each has caught"
+verified_by = "anyone"
+depends_on = ["P3"]
+note = "to be done after every other item, once it is weighed again whether it is worth doing"

@@ -1,7 +1,7 @@
 """The launcher `notch` before a card that is not of the root's repository alone, or an item with no card: it names no
 commit, and says to give it, whatever the history says."""
 import pytest
-from conftest import git, notch, state, written
+from conftest import git, notch, state, swap, written
 from two import API, BESIDE, carded, committed, declare
 
 
@@ -76,6 +76,34 @@ def test_an_item_with_no_card_asks_for_its_commit(repo, history):
         assert answer.stderr == "notch: B9 has no card at HEAD: give --commit, and --no-card to close an item with none\n"
     answer = notch(repo, "close", "B9", "--no-card", "--commit", f"shelf@{commit}")
     assert answer.returncode == 0 and state(repo, "B9")["closed"]["no_card"] is True, answer.stderr
+
+
+@pytest.mark.parametrize("repos", [["shelf", "shelf"], ["shelf", "lib", "shelf"]], ids=["alone", "beside another"])
+def test_a_repository_the_card_names_twice_is_one(beside, repos):
+    """As the tool, which asks a commit of each repository, takes it."""
+    committed(beside)
+    on_a_branch(beside)
+    commit = done(beside, repos, "src/books/model.py", "src/books/api.py", "src/books/test_api.py")
+    answer = notch(beside, "close", "B2")
+    if "lib" in repos:
+        assert answer.returncode == 2 and "B2's card names 2 repositories" in answer.stderr, answer.stderr
+        return
+    assert answer.returncode == 0, answer.stderr
+    assert state(beside, "B2")["closed"]["commits"] == [f"shelf@{commit}"]
+
+
+@pytest.mark.parametrize("repos", ['[["a"], ["b"]]', '[["shelf"], ["shelf"]]', '[["shelf"]]', "3", '["shelf", 1]'])
+def test_repositories_out_of_form_are_refused_in_words(beside, repos):
+    """What is no list of names is not counted: the launcher says so, with no traceback."""
+    committed(beside)
+    on_a_branch(beside)
+    done(beside, ["shelf"], "src/books/model.py", "src/books/api.py", "src/books/test_api.py")
+    swap(beside, "cards/B2.toml", 'repos = ["shelf"]', f"repos = {repos}")
+    git(beside, "commit", "-q", "-a", "-m", "a slip")
+    kept = written(beside)
+    answer = notch(beside, "close", "B2")
+    assert answer.returncode == 2 and written(beside) == kept
+    assert answer.stderr == "notch: B2's card is not in shape: run `check`\n", answer.stderr
 
 
 def test_a_card_of_the_root_s_repository_closes_as_before(beside):

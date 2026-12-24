@@ -9,6 +9,7 @@ import sys
 from pathlib import Path
 
 import aidd_notch
+import pytest
 from conftest import EXAMPLE, LAUNCHED, git, notch
 
 CHECKOUT = EXAMPLE.parents[1]
@@ -72,12 +73,28 @@ def test_check_in_a_container_quotes_each_option(tmp_path):
     assert done.returncode == 2 and not planted.exists(), done
 
 
+@pytest.mark.parametrize("target, why", [("../out.toml", "it resolves outside the project's root"),
+                                         (None, "No such file or directory")], ids=["outside", "missing"])
+def test_check_in_a_container_reads_no_version_outside_the_root(tmp_path, target, why):
+    """The version of the renderer is what `pyproject.toml` pins: one by a link out of the root is not read, and nothing
+    of it is said, nor is any container run."""
+    root, env = launcher(tmp_path)
+    (tmp_path / "out.toml").write_text('[project]\ndependencies = ["cmarkgfm==0; echo CANARY"]\n', encoding="utf-8")
+    (root / "pyproject.toml").unlink()
+    if target:
+        (root / "pyproject.toml").symlink_to(target)
+    done = subprocess.run([sys.executable, "-S", str(root / "notch"), "check"], env=env, capture_output=True, text=True)
+    assert done.returncode == 2 and done.stderr == f"notch: pyproject.toml cannot be read ({why})\n", done
+    assert not (tmp_path / "docker.log").exists()
+
+
 def test_the_launcher_refuses_other_paths(repo):
     """The launcher reads the folders by today's names on `close`'s route that reads them, and refuses there a
     `notch.toml` that gives other ones, that is no TOML, or that is there and does not read, before it reads a card;
     with `--again`, `--commit` or on `step` it goes to the package as it is, which reads the folders given."""
     alone = notch(repo, "close", "B2")
-    for text in ('[paths]\ncards = "fichas"\n', "not TOML [\n", f"deep = {'[' * 9999}{']' * 9999}\n"):
+    moved = [f'[paths]\n{folder} = "elsewhere"\n' for folder in ("roadmap", "cards", "state", "pages")]
+    for text in (*moved, "not TOML [\n", f"deep = {'[' * 9999}{']' * 9999}\n"):
         (repo / "notch.toml").write_text(text, encoding="utf-8")
         done = notch(repo, "close", "B2")
         assert done.returncode == 2 and "notch.toml" in done.stderr and not (repo / "state" / "B2.toml.partial").exists()

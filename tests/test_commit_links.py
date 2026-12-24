@@ -1,5 +1,6 @@
 """The links of a commit, followed inside the folder as the disk follows them: what the disk reads by a path, the commit
-gives by it, and nothing where the disk opens no file."""
+gives by it, and nothing where the disk opens no file. Nor does the tool read more on the disk by these links
+than the system does, but through a chain of them longer than the system follows."""
 import os
 import sys
 
@@ -7,11 +8,11 @@ import pytest
 from conftest import put
 from two import committed
 
-from aidd_notch import repos
+from aidd_notch import repos, store
 
 # From `docs/`, where `deep` leads to `other/far`, so that a step up from it is not one back to `docs`.
 TARGETS = ["v.md", "./v.md", ".//v.md", "../docs/v.md", ".././docs/./v.md", "deep/x.md", "./deep/./x.md", "deep/../v.md",
-           "deep/../../docs/v.md", "deep/../far/x.md", "../texts/v.md", "../texts/deep/x.md", "./../other/far/x.md",
+           "deep/../../docs/v.md", "deep/../far/x.md", "chain.md/", "deep/./", "../texts/v.md", "../texts/deep/x.md", "./../other/far/x.md",
            "chain.md", "v.md/", "v.md/.", "v.md/../v.md", "v.md/x", "/v.md", "../../docs/v.md", "gone.md",
            "gone/../v.md", "deep", "deep/", "deep/.", ".", "..", "../docs", "round.md", "é.md"]
 
@@ -47,6 +48,7 @@ def test_a_link_leads_where_the_disk_says(linked, below):
     commit = f"shelf@{committed(linked.parent if below else linked)}"
     read = [on_the_disk(linked / way) for way in ways]
     assert dict(zip(ways, repos.blobs(linked, commit, ways))) == dict(zip(ways, read))
+    assert {way: store.opened(linked, way)[0] for way in ways} == dict(zip(ways, read))
     alone = ways[:len(TARGETS)]
     assert {way: repos.blobs(linked, commit, [way])[0] for way in alone} == dict(zip(alone, read))
     assert len({text for text in read if text}) == 4 and None in read

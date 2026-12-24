@@ -3,7 +3,7 @@ what the tool asks of git runs no program that a repository's settings name."""
 import subprocess
 
 import pytest
-from conftest import ask, git, put, state, written
+from conftest import ask, git, put, state, swap, written
 from two import API, BESIDE, carded, close, committed, declare, ticked
 
 from aidd_notch import ops, repos
@@ -140,6 +140,17 @@ def test_a_proof_ignored_after_its_tick_stays_as_it_is(project, capsys):
     assert ops.check(project)[1] == [] and step(project, capsys, 2)[0] == 0
     code, out = close(project, capsys, f"shelf@{committed(project)}")
     assert code == 2 and f"does not hold {BOOKS}, the proof of step 1" in out, out
+
+
+def test_an_edited_step_whose_proof_git_ignores_is_not_ticked_again(project, capsys):
+    put(project, BOOKS, "The shelf.\n")
+    git(project, "init", "-q")
+    ticked(project, capsys, ["shelf"], ([BOOKS], []))
+    swap(project, "cards/B3.toml", 'do = "Step 1."', 'do = "Step 1, in other words."')
+    put(project, ".gitignore", "docs/\n")
+    kept = written(project)
+    code, out = ask(project, capsys, "step", "B3", "1", "--by", "agent", "--again")
+    assert code == 2 and f"git ignores {BOOKS}" in out and written(project) == kept, out
 
 
 # Each key of git's configuration that names a program, for what git does with a file, a commit or a diff.
