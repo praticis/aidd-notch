@@ -267,11 +267,11 @@ there passes.
   promoted to the repository before it.
 - **A change to `.github/CODEOWNERS`** merges only on the word of each maintainer it names on `main`.
 - **A pull request that changes only `state/` and `pages/`** needs no plan and no independent review, only the checks.
-- **To take work from outside into an item's pull request:** `git fetch origin pull/N/head:pr-N`; then, for each step,
-  `git cherry-pick -n` the commits that do it, `./notch step ID N`, `git add state/ pages/`, and
-  `git commit --author "<who wrote it>"` with the step's one-line subject. The commit is then signed under the account
-  of the maintainer who takes the work in, or for whom an agent does, and its git author is who wrote it; others who
-  wrote the step are named in the pull request's description.
+- **To take work from outside into an item's pull request:** `git fetch origin pull/N/head:pr-N`; then, once a
+  maintainer has read `pr-N`, whose code `./notch step` runs, for each step, `git cherry-pick -n` the commits that do
+  it, `./notch step ID N`, `git add state/ pages/`, and `git commit --author "<who wrote it>"` with the step's one-line
+  subject. The commit is then signed under the account of the maintainer who takes the work in, or for whom an agent
+  does, and its git author is who wrote it; others who wrote the step are named in the pull request's description.
 
 ### A pull request from outside
 
