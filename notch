@@ -16,7 +16,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent
 sys.path.insert(0, str(ROOT / "src"))
 from aidd_notch import cli, repos, state, store  # noqa: E402
-from aidd_notch.model import FORMS  # noqa: E402
+from aidd_notch.model import FORMS, fits  # noqa: E402
 from aidd_notch.ops import Refused  # noqa: E402
 
 # What the tool keeps and draws: a fix to a closing changes something outside it.
@@ -111,6 +111,8 @@ def alone(name: str, card: dict) -> str:
     """The repository of a card, refused when it is not one, the root's: this launcher reads the root's history, and
     names no commit of another."""
     repos, places = card.get("repos", []), dict(store.settings(ROOT)[0].repos)
+    if not fits(repos, "strs"):
+        raise Refused(f"{name}'s card is not in shape: run `check`")
     if (many := len(set(repos))) != 1:
         raise Refused(f"{name}'s card names {many} repositories: give --commit, one for each")
     if places.get(repos[0], ".") != ".":

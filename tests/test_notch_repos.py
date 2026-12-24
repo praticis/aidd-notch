@@ -1,7 +1,7 @@
 """The launcher `notch` before a card that is not of the root's repository alone, or an item with no card: it names no
 commit, and says to give it, whatever the history says."""
 import pytest
-from conftest import git, notch, state, written
+from conftest import git, notch, state, swap, written
 from two import API, BESIDE, carded, committed, declare
 
 
@@ -90,6 +90,20 @@ def test_a_repository_the_card_names_twice_is_one(beside, repos):
         return
     assert answer.returncode == 0, answer.stderr
     assert state(beside, "B2")["closed"]["commits"] == [f"shelf@{commit}"]
+
+
+@pytest.mark.parametrize("repos", ['[["a"], ["b"]]', '[["shelf"], ["shelf"]]', '[["shelf"]]', "3", '["shelf", 1]'])
+def test_repositories_out_of_form_are_refused_in_words(beside, repos):
+    """What is no list of names is not counted, and stops the launcher in no way that no one foresaw."""
+    committed(beside)
+    on_a_branch(beside)
+    done(beside, ["shelf"], "src/books/model.py", "src/books/api.py", "src/books/test_api.py")
+    swap(beside, "cards/B2.toml", 'repos = ["shelf"]', f"repos = {repos}")
+    git(beside, "commit", "-q", "-a", "-m", "a slip")
+    kept = written(beside)
+    answer = notch(beside, "close", "B2")
+    assert answer.returncode == 2 and written(beside) == kept
+    assert answer.stderr == "notch: B2's card is not in shape: run `check`\n", answer.stderr
 
 
 def test_a_card_of_the_root_s_repository_closes_as_before(beside):
