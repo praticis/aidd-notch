@@ -168,6 +168,8 @@ What is known to be wrong or missing today:
   before, nor of a file to read;
 - `./notch close` compares only a card's proofs on the disk with `HEAD`, and a closing reads only them in its commits:
   work outside them that git ignores, or that a user's `clean` filter drops, is missing from the commit it names;
+- `./notch close` runs the `clean` or `process` filter that a repository's settings name, to compare its tree and its
+  proofs with `HEAD`;
 - a `[[repo]]` that changes folder under a closed item, and a closing written by hand whose commits lack a proof, are
   found only by the next `close --again`, and by none when the one commit is the root's and stays;
 - `./notch check` in a container sees no repository beside the root: a proof there is said not checked;
@@ -243,6 +245,7 @@ there passes.
 - **One commit for each step of a card,** made when the step is ticked: that step's work and what the tick writes
   (`state/<ID>.toml` and `pages/`), nothing else. A step that writes its tests first may leave them failing:
   `git bisect start --first-parent` on `main` passes over them.
+- **A `stop_if` that fires stops the work until the author decides.**
 - **A fix that is not a step,** one a review asks for or one after a closing, is a commit of its own, made before the
   item closes, with a test when it changes what the code does.
 - **A failing test counts only for the reason you predicted.** Before the first run, write down which tests fail and
@@ -288,6 +291,8 @@ there passes.
 - **It changes nothing in `roadmap/`, `cards/`, `state/`, `.github/CODEOWNERS` or this project's `notch.toml`.** The
   roadmap is the maintainers', and only the tool writes the state, on a maintainer's word. Work that serves an item is
   taken into the item's own pull request, as [a change made inside the project](#a-change-made-inside-the-project) says.
+- **Outside CI and the machine of whoever opened it, code of it that no maintainer has read runs only in a container,**
+  and a review checks its commits with `main`'s copy of `tools/check_pull_request.py`.
 - **Its independent review** is by an agent or a person that did not write what it reviews and is not the maintainer who
   evaluates it, at that maintainer's request: it contrasts the description with the diff and tries its failure cases,
   and its outcome is a comment on the pull request. Or the maintainer waives it by name. Before it merges, a maintainer
