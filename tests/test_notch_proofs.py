@@ -8,6 +8,7 @@ import sys
 import pytest
 from conftest import LAUNCHED, git, notch, put, state, swap
 from test_notch import merged
+from test_notch_fixes import fix_after_closing
 from test_notch_routes import HIDDEN, grown_by, ticked
 from two import carded
 
@@ -88,13 +89,19 @@ def the_file_changed(root):
     put(root, REAL, f"# Mended.\n{TERM}")
 
 
+def the_file_changed_in_as_many_bytes(root):
+    git(root, "update-index", "--assume-unchanged", REAL)
+    put(root, REAL, TERM.replace("pass", "exit"))
+
+
 def the_link_changed(root):
     git(root, "update-index", "--assume-unchanged", GUARD)
     (root / GUARD).unlink()
     (root / GUARD).symlink_to("other.py")
 
 
-@pytest.mark.parametrize("hidden", [the_file_changed, the_link_changed], ids=lambda one: one.__name__)
+@pytest.mark.parametrize("hidden", [the_file_changed, the_file_changed_in_as_many_bytes, the_link_changed],
+                         ids=lambda one: one.__name__)
 def test_close_refuses_a_link_that_leads_to_another_text_on_the_disk(repo, hidden):
     """Behind `assume-unchanged`, which hides it from `status`: the closing would judge a text the commit lacks."""
     done(repo, GUARD, by_a_link)
@@ -153,9 +160,10 @@ def on_main(root):
     merged(root, "B2:3", "B2:4")
 
 
-@pytest.mark.parametrize("where", [on_the_branch, on_main], ids=lambda one: one.__name__)
-def test_close_runs_no_monitor_and_no_hook_of_the_index(repo, tmp_path, where):
-    """`git status` runs both, the hook when it writes what it learned of a file whose times changed."""
+@pytest.mark.parametrize("where", [on_the_branch, on_main, fix_after_closing], ids=lambda one: one.__name__)
+def test_close_runs_no_monitor_no_hook_of_the_index_and_no_diff_of_a_user(repo, tmp_path, where):
+    """`git status` runs the first two, the hook when it writes what it learned of a file whose times changed; `git diff`
+    runs the third, on the route of a fix."""
     where(repo)
     ran, spy = tmp_path / "ran", tmp_path / "spy"
     put(tmp_path, "spy", f'#!/bin/sh\necho "$0" >> {ran}\n')
@@ -163,6 +171,7 @@ def test_close_runs_no_monitor_and_no_hook_of_the_index(repo, tmp_path, where):
     for program in (spy, repo / ".git" / "hooks" / "post-index-change"):
         program.chmod(0o755)
     git(repo, "config", "core.fsmonitor", str(spy))
+    git(repo, "config", "diff.external", str(spy))
     os.utime(repo / "src" / "books" / "model.py", (1, 1))
     git(repo, "status", "--porcelain")
     assert {os.path.basename(line) for line in ran.read_text(encoding="utf-8").splitlines()} == {"spy", "post-index-change"}

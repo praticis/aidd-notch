@@ -93,7 +93,8 @@ def test_the_launcher_refuses_other_paths(repo):
     `notch.toml` that gives other ones, that is no TOML, or that is there and does not read, before it reads a card;
     with `--again`, `--commit` or on `step` it goes to the package as it is, which reads the folders given."""
     alone = notch(repo, "close", "B2")
-    for text in ('[paths]\ncards = "fichas"\n', "not TOML [\n", f"deep = {'[' * 9999}{']' * 9999}\n"):
+    moved = [f'[paths]\n{folder} = "elsewhere"\n' for folder in ("roadmap", "cards", "state", "pages")]
+    for text in (*moved, "not TOML [\n", f"deep = {'[' * 9999}{']' * 9999}\n"):
         (repo / "notch.toml").write_text(text, encoding="utf-8")
         done = notch(repo, "close", "B2")
         assert done.returncode == 2 and "notch.toml" in done.stderr and not (repo / "state" / "B2.toml.partial").exists()

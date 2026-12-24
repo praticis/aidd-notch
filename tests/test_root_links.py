@@ -68,13 +68,15 @@ def test_a_step_up_from_what_is_no_folder_reads_nothing(project, capsys, target,
 
 
 @links
+@pytest.mark.parametrize("beside", ["out", "{root}-old"], ids=["another name", "a name that begins with the root's"])
 @pytest.mark.parametrize("there", ["nothing", "a file", "a folder"])
-def test_a_way_out_and_back_answers_the_same_whatever_it_steps_up_from_outside(project, capsys, tmp_path, there):
+def test_a_way_out_and_back_answers_the_same_whatever_it_steps_up_from_outside(project, capsys, tmp_path, there, beside):
+    beside = beside.format(root=project.name)
     if there == "a file":
-        (tmp_path / "out").write_text(CANARY, encoding="utf-8")
+        (tmp_path / beside).write_text(CANARY, encoding="utf-8")
     elif there == "a folder":
-        (tmp_path / "out").mkdir()
-    proof_at(project, f"../../../out/../{project.name}/src/books/real.py")
+        (tmp_path / beside).mkdir()
+    proof_at(project, f"../../../{beside}/../{project.name}/src/books/real.py")
     assert found(project, capsys) == []
 
 

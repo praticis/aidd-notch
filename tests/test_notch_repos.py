@@ -94,7 +94,7 @@ def test_a_repository_the_card_names_twice_is_one(beside, repos):
 
 @pytest.mark.parametrize("repos", ['[["a"], ["b"]]', '[["shelf"], ["shelf"]]', '[["shelf"]]', "3", '["shelf", 1]'])
 def test_repositories_out_of_form_are_refused_in_words(beside, repos):
-    """What is no list of names is not counted, and stops the launcher in no way that no one foresaw."""
+    """What is no list of names is not counted: the launcher says so, with no traceback."""
     committed(beside)
     on_a_branch(beside)
     done(beside, ["shelf"], "src/books/model.py", "src/books/api.py", "src/books/test_api.py")
