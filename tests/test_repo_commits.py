@@ -153,13 +153,20 @@ def branch(root):
     return place, commit[:7], "commit-ambiguous"
 
 
+def tag(root):
+    """A tag with a message is an object of its own, and has the start of the hash for its name."""
+    place, commit, _ = beside(root)
+    git(root.parent / "lib", "tag", "-a", "-m", "a release", commit[:7], commit)
+    return place, commit[:7], "commit-ambiguous"
+
+
 def whole(root):
     place, _, _ = branch(root)
     return place, git(root.parent / "lib", "rev-parse", "HEAD~1").strip(), None
 
 
 PLACES = [beside, inside, around, worktree, submodule, submodule_not_begun, folder, hollow, absent, other, shallow, branch,
-          whole]
+          tag, whole]
 
 
 @pytest.mark.parametrize("made", PLACES, ids=[made.__name__ for made in PLACES])

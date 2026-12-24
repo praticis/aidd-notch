@@ -117,6 +117,13 @@ def through_a_folder_that_is_a_link(root):
     return committed(root)
 
 
+def replaced(root):
+    """This clone alone puts a commit that has the file in the place of the one given."""
+    commit = before_the_file(root)
+    git(root, "replace", commit, "HEAD")
+    return commit
+
+
 HELD = [
     ("the whole work", whole, BOOKS, []), ("a commit before the file", before_the_file, BOOKS, LACKS),
     ("a commit before the term", before_the_term, BOOKS, LACKS[1:]), ("a file not added", not_added, BOOKS, LACKS),
@@ -127,6 +134,7 @@ HELD = [
     ("a link to what the commit has not", linked_to_what_is_not_there, BOOKS, LACKS),
     ("a loop", once_linked("books.md"), BOOKS, LACKS),
     ("a link to a folder on the way", through_a_folder_that_is_a_link, BOOKS, []),
+    ("a commit that this clone replaces", replaced, BOOKS, LACKS),
     ("a root below the top of its git", below, BOOKS, []), ("a root the commit has not", not_in_it, BOOKS, LACKS),
     ("a file that is no text", binary, BOOKS, []), ("a proof written loosely", whole, "./docs//books.md", []),
     ("a proof with a slash at its end", whole, "docs/books.md/.", []),

@@ -24,9 +24,10 @@ FOLLOWED = (b"symlink", b"dangling", b"loop", b"notdir")
 def git(where: Path, *args: str, given: str = "") -> subprocess.CompletedProcess | None:
     """Git run on a folder, its answer in bytes, or none when it cannot run: not installed, past its time, or given a
     name that the system does not take, as one the locale's encoding cannot write."""
+    # A commit is what its hash names, not what this clone alone puts in its place.
+    env = {key: value for key, value in os.environ.items() if key not in ELSEWHERE} | {"GIT_NO_REPLACE_OBJECTS": "1"}
     # A path of a commit is in UTF-8 whatever the system's encoding, which may not have its letters.
     words = [arg.encode("utf-8", "surrogateescape") for arg in args]
-    env = {key: value for key, value in os.environ.items() if key not in ELSEWHERE}
     try:
         # Its complaints are in the system's encoding, which Python may not take for its own: no one reads them.
         return subprocess.run(["git", "-C", str(where), *words], input=given.encode("utf-8"), stdout=subprocess.PIPE,
@@ -65,11 +66,11 @@ def one(root: Path, place: str, commit: str) -> Finding | None:
 def judged(where: Path, commit: str, answer: str) -> Finding | None:
     """One line of `cat-file --batch-check`: `<sha> commit` passes; any other answer is why it does not."""
     kind = answer.rsplit(" ", 1)[-1]
-    if kind == "commit" and answer.startswith(commit.split("@", 1)[1]):
-        return None
     # Git takes a branch or a tag of that name before the commit: it moves, and what a closing names does not.
-    if kind in ("commit", "ambiguous"):
+    if kind == "ambiguous" or not answer.startswith(commit.split("@", 1)[1]):
         return Finding("commit-ambiguous", params={"commit": commit})
+    if kind == "commit":
+        return None
     if kind != "missing":
         return Finding("commit-not-commit", params={"commit": commit, "object": kind})
     if said(git(where, "rev-parse", "--is-shallow-repository")).strip() != "false":
