@@ -6,6 +6,7 @@ or on `main` with the merge that completed the card; `./notch close ID --again`,
 given wins, and a card of another repository than the root's, or an item with none, asks for `--commit`. It never fetches, commits or pushes; in a partial clone, git fetches the objects it reads."""
 import importlib.util
 import os
+import re
 import shlex
 import subprocess
 import sys
@@ -14,7 +15,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
 sys.path.insert(0, str(ROOT / "src"))
-from aidd_notch import cli, state, store  # noqa: E402
+from aidd_notch import cli, repos, state, store  # noqa: E402
+from aidd_notch.model import FORMS  # noqa: E402
 from aidd_notch.ops import Refused  # noqa: E402
 
 # What the tool keeps and draws: a fix to a closing changes something outside it.
@@ -84,13 +86,18 @@ def known(ref: str) -> bool:
 
 
 def unheld(name: str) -> list[str]:
-    """The proofs of the card at `HEAD` that `HEAD` does not hold as the disk has them, by the blob `git add` would
-    store, with the user's filters and line ends: a clean `status` misses a file a user's settings have git ignore, or
-    one marked unchanged, and the commit named would lack what the closing judged."""
+    """The proofs of the card at `HEAD` that `HEAD` does not hold as the disk has them, each where its links lead, in the
+    commit and on the disk, by the blob `git add` would store, with the user's filters and line ends: a clean `status`
+    misses a file a user's settings have git ignore, or one marked unchanged, and the commit named would lack what the
+    closing judged. A proof out of form is left to the tool, which refuses it."""
     card = shown("HEAD", f"cards/{name}.toml") or {}
-    paths = sorted({path for step in card.get("step", []) for path in step.get("proof", [])})
-    return [path for path in paths if (where := store.resolved(ROOT, path)[0]) and os.path.isfile(where) and not (
-        known(f"HEAD:{path}") and git("hash-object", "--path", path, path) == git("rev-parse", f"HEAD:{path}"))]
+    paths = sorted({path for step in card.get("step", []) for path in step.get("proof", [])
+                    if isinstance(path, str) and re.fullmatch(FORMS["proof"], path)})
+    ends = {path: Path(where).relative_to(ROOT).as_posix() for path in paths
+            if (where := store.resolved(ROOT, path)[0]) and os.path.isfile(where)}
+    if (held := repos.found(ROOT, "HEAD", list(ends))) is None:
+        raise Refused("git does not say what HEAD holds of the card's proofs: try again")
+    return [path for path, end in ends.items() if held.get(path) != git("hash-object", f"--path={end}", "--", end)]
 
 
 def alone(name: str, card: dict) -> str:
@@ -119,7 +126,7 @@ def closing(name: str) -> str:
     alone(name, card)
     if hidden := unheld(name):
         raise Refused(f"HEAD does not hold {', '.join(hidden)} as the disk has it: "
-                      "commit it, or see what git hides or converts")
+                      "commit it, or see what git hides or converts, or where its links lead")
     here = git("branch", "--show-current")
     if here == "main":
         return merge(name)
