@@ -138,6 +138,13 @@ def test_a_repository_whose_name_the_locale_cannot_write_is_a_finding(project, c
         assert done == code and says in (out + err).decode() and written(project) == kept, (args, out, err)
 
 
+def test_a_repository_no_longer_declared_is_a_finding(beside, capsys):
+    """Of the card, and of the step that has a proof there: no one looks for it in the root's folder instead."""
+    done(beside, capsys, (["lib:src/api.py"], ["def listed"]))
+    declare(beside, {"shelf": "."})
+    assert [f.code for f in ops.check(beside)[1]] == ["repo-undeclared"] * 2
+
+
 def test_a_step_not_ticked_asks_for_no_repository(beside, capsys):
     """With no tick on it, the step is only what is to be done: `check` is clean without its repository, and the other
     steps are ticked; its own tick is refused."""

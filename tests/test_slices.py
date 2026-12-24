@@ -3,7 +3,7 @@ mark, so that a slice given, changed or taken out makes no card stale and no clo
 import re
 
 import pytest
-from conftest import ask, put, swap
+from conftest import ask, put, swap, written
 
 from aidd_notch import ops
 
@@ -60,6 +60,15 @@ def test_a_slice_out_of_form_stops_the_pages(project, capsys, listed, item, said
     code, out = ask(project, capsys, "check")
     assert code == 1 and re.search(rf"^- {re.escape(said)}$", out, re.MULTILINE), out
     assert ask(project, capsys, "render")[0] == 2
+
+
+def test_an_item_of_an_unlisted_slice_takes_no_closing(project, capsys):
+    """As with any finding of the item itself."""
+    sliced(project, "desk", "site")
+    kept = written(project)
+    code, out = ask(project, capsys, "close", "B1", "--again")
+    assert code == 2 and "B1 would be left with a finding" in out and "the slice desk is not one of" in out, out
+    assert written(project) == kept
 
 
 def test_an_empty_list_is_as_none(project):

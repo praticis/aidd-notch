@@ -105,6 +105,7 @@ REFUSED = [
     ("a sketch", [], ("close", "B5", *CLOSE[2:]), "- state/B5.toml: B5: closes a sketch\n"),
     ("a dependency still open", [], ("close", "B10", *CLOSE[2:]), "- state/B10.toml: B10: closed before B9\n"),
     ("an item with a card", [], ("close", "B3", *CLOSE[2:]), "B3 has a card: close it without --no-card"),
+    ("an item with a card and no tick", [], ("close", "B3", "--by", "author", "--commit", "shelf@1234567"), f"B3 {NO_CARD}\n"),
     ("an item with a card, closed", [], ("close", "B1", *CLOSE[2:]), "B1 is closed"),
     ("the ticks of a card taken out", [lambda root: (root / "cards" / "B2.toml").unlink()], ("close", "B2", *CLOSE[2:]),
      f"B2 {NO_CARD}\n"),
@@ -112,6 +113,7 @@ REFUSED = [
     ("no one", [], ("close", "B9", "--no-card", "--commit", "shelf@1234567"), "needs --by"),
     ("no commit", [], ("close", "B9", "--no-card", "--by", "author"), "needs a --commit"),
     ("two commits of one repository", [], ("close", "B9", "--no-card", *TWO), f"- state/B9.toml: B9: {HAS}\n"),
+    ("two repositories, none declared", [], (*CLOSE, "--commit", "site@7654321"), f"- state/B9.toml: B9: {HAS}\n"),
     ("a commit of a repository not declared",
      [lambda root: put(root, "notch.toml", '[[repo]]\nname = "main"\npath = "."\n')], CLOSE, HAS),
 ]
@@ -152,8 +154,9 @@ def test_repositories_declared_each_have_one_commit(project, capsys):
     put(project, "notch.toml", '[[repo]]\nname = "shelf"\npath = "."\n\n[[repo]]\nname = "site"\npath = "../site"\n')
     record(project, capsys, "B9", commits='["shelf@1234567", "site@7654321"]')
     assert judged(project, capsys) == []
-    record(project, capsys, "B9", commits='["other@1234567"]')
-    assert judged(project, capsys) == [f"state/B9.toml: B9: {HAS}"]
+    for commits in ('["other@1234567"]', '["site@1234567", "site@7654321"]'):
+        record(project, capsys, "B9", commits=commits)
+        assert judged(project, capsys) == [f"state/B9.toml: B9: {HAS}"]
 
 
 def test_a_sketch_closed_frees_no_one(project, capsys):
@@ -162,6 +165,12 @@ def test_a_sketch_closed_frees_no_one(project, capsys):
     record(project, capsys, "B5")
     said = ask(project, capsys, "status")[1]
     assert "Done: B1\n" in said and "B10 ← B5" in said and "Sketches (no `done_when`): B5" in said
+
+
+def test_the_closing_of_no_item_is_one_finding(project, capsys):
+    record(project, capsys, "B9", no_card="true  ")
+    (project / "state" / "B9.toml").rename(project / "state" / "B99.toml")
+    assert judged(project, capsys) == ["state/B99.toml: is the state of an item that does not exist"]
 
 
 def test_a_closed_card_taken_out_is_found(project, capsys):
@@ -178,6 +187,7 @@ def test_a_card_that_comes_after_is_one_finding(project, capsys, known):
     """The item stays closed until someone takes out the card, or the state, which opens it."""
     assert ask(project, capsys, *CLOSE)[0] == 0
     put(project, "cards/B9.toml", B9_CARD.format(mark="00000000"))
+    swap(project, "roadmap/base.toml", "the sign is on the door", "the sign is on the door, in print")
     after = ("cards/B9.toml: was closed with no card, and has one now: take out the card, or the state, which reopens it")
     assert judged(project, capsys) == [after]
     assert "Done: B1, B9\n" in ask(project, capsys, "status")[1]
@@ -186,6 +196,7 @@ def test_a_card_that_comes_after_is_one_finding(project, capsys, known):
         code, out = ask(project, capsys, *args)
         assert code == 2 and why in out, out
     shut = (project / "state" / "B9.toml").read_text(encoding="utf-8")
+    swap(project, "roadmap/base.toml", "the sign is on the door, in print", "the sign is on the door")
     (project / "cards" / "B9.toml").unlink()
     assert judged(project, capsys) == []
     put(project, "cards/B9.toml", B9_CARD.format(mark=mark(project, capsys, "B9")))

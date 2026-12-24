@@ -79,6 +79,8 @@ def test_a_card_of_two_repositories_asks_that_each_be_declared(both, capsys):
     line = "its repository cannot be reached: declare each repository of the card in `notch.toml`"
     code, out = close(root, capsys, f"shelf@{own}", f"lib@{lib}")
     assert code == 2 and out.splitlines()[1:] == [f"- shelf@{own}: {line}", f"- lib@{lib}: {line}"], out
+    code, out = close(root, capsys, f"shelf@{own}", f"site@{lib}")
+    assert code == 2 and out.splitlines()[1:] == [f"- site@{lib}: not this card's repository (shelf, lib)"], out
     declare(root, BESIDE)
     assert close(root, capsys, f"shelf@{own}", f"lib@{lib}")[0] == 0
     put(root, "notch.toml", "")

@@ -238,7 +238,11 @@ def test_a_closing_again_over_two_repositories_asks_both(both, capsys):
     """With no edit of a step and no commit given too, each proof is read again, in a repository on the disk; the commit
     of one with no proof in it is kept, and not asked for."""
     root, own, lib = both
-    assert close(root, capsys, own, lib)[0] == 0
+    none = f"shelf@{'0' * 40}"
+    by_hand(root, [none, lib])
+    assert refused(root, [], again=True) == [("commit-missing", none, None)]
+    by_hand(root, [own, lib])
+    assert close(root, capsys, again=True)[0] == 0
     (root.parent / "lib").rename(root.parent / "away")
     assert refused(root, [], again=True) == [("commit-no-git", lib, str(root / "../lib"))]
     swap(root, "cards/B3.toml", ', "lib:src/api.py"]', "]")
@@ -293,6 +297,22 @@ def test_one_commit_kept_answers_only_for_the_root_s_repository(project, capsys)
         swap(project, f"cards/{name}.toml", 'repos = ["shelf"]', 'repos = ["main"]')
     swap(project, "cards/B3.toml", f'"{BOOKS}"', f'"shelf:{BOOKS}"')
     assert [code for code, *_ in refused(project, [], again=True)] == LACKS
+
+
+def test_one_commit_kept_of_another_repository_is_read_again(project, capsys):
+    """The record is of one commit, left as it was, and not of the root's repository: which folder that one has is what
+    `notch.toml` says today, so its proofs are read with no step written again."""
+    declare(project, BESIDE)
+    early, lib = (f"lib@{committed(project.parent / 'lib', {'src/api.py': text})}" for text in ("def shown():\n", API))
+    ticked(project, capsys, ["lib"], (["lib:src/api.py"], ["def listed"]))
+    by_hand(project, [lib])
+    assert close(project, capsys, again=True)[0] == 0
+    by_hand(project, [early])
+    assert refused(project, [], again=True) == [("commit-without-term", early, "def listed")]
+    by_hand(project, [lib])
+    committed(project.parent / "fork", {"src/api.py": "Another repository.\n"})
+    declare(project, {**BESIDE, "lib": "../fork"})
+    assert refused(project, [], again=True) == [("commit-missing", lib, None)]
 
 
 def test_a_card_of_two_closed_by_hand_is_settled_with_its_commits(both, capsys):
