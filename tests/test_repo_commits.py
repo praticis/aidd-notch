@@ -1,12 +1,13 @@
 """The commits of a closing: one of each repository of the card, by the data, and each found by the git of its own
 repository, never by the one around it."""
 import os
+import subprocess
 
 import pytest
 from conftest import ask, git, put, state, swap, written
 from two import API, BESIDE, carded, close, committed, declare, refused, ticked
 
-from aidd_notch import ops
+from aidd_notch import ops, repos
 
 NOT_EACH = "has not one commit of each repository of the card (shelf, lib): give a `--commit` for each"
 
@@ -64,6 +65,14 @@ def test_a_term_is_asked_of_the_proofs_of_its_own_step(both, capsys):
     put(where, "src/api.py", API)
     assert refused(root, [own, without]) == [("commit-without-term", without, "def listed")]
     assert close(root, capsys, own, f"lib@{lib}")[0] == 0
+
+
+def test_a_term_cut_between_two_proofs_of_a_commit_is_missing(project, capsys):
+    """The end of a file and the start of the next make no term."""
+    cut = f"shelf@{committed(project, {'docs/a.md': 'def lis', 'docs/b.md': 'ted():'})}"
+    put(project, "docs/a.md", API)
+    ticked(project, capsys, ["shelf"], (["docs/a.md", "docs/b.md"], ["def listed"]))
+    assert refused(project, [cut]) == [("commit-without-term", cut, "def listed")]
 
 
 def test_a_repository_the_card_names_twice_asks_one_commit(project, capsys):
@@ -207,3 +216,24 @@ def test_each_commit_is_asked_of_its_own_git(project, capsys, monkeypatch, made,
     assert [(f.code, f.params["commit"]) for f in refusal.value.found] == [(code, f"lib@{commit}")]
     assert code != "commit-no-git" or refusal.value.found[0].params["path"] == os.path.join(project, place)
     assert written(project) == kept
+
+
+@pytest.mark.parametrize("name, held", [("GIT_COMMON_DIR", ""), ("GIT_OBJECT_DIRECTORY", "objects"),
+                                        ("GIT_ALTERNATE_OBJECT_DIRECTORIES", "objects")])
+def test_no_variable_lends_a_closing_the_commit_of_another_git(project, capsys, monkeypatch, name, held):
+    """The other one has the proof too: only its commit is not the project's."""
+    done(project, capsys, ["shelf"], (["docs/books.md"], []))
+    lent = f"shelf@{committed(project.parent / 'other', {'docs/books.md': 'The shelf.'})}"
+    monkeypatch.setenv(name, str(project.parent / "other" / ".git" / held))
+    assert refused(project, [lent]) == [("commit-missing", lent, None)]
+
+
+def test_git_is_waited_for_10_seconds(project, monkeypatch):
+    """Past them it gave no answer, and a command that asked it goes on, or says so: `docs/state.md` promises it."""
+    waited = []
+
+    def slow(*args, timeout, **kwargs):
+        waited.append(timeout)
+        raise subprocess.TimeoutExpired("git", timeout)
+    monkeypatch.setattr(repos.subprocess, "run", slow)
+    assert repos.git(project, "status") is None and waited == [10]

@@ -9,7 +9,8 @@ from aidd_notch.model import FORMS
 
 TAKEN = ["B1", "F1.29", "C-1", "E4-2", "E4-2-3", "PROJ-123", "FE-UI-3", "RFC-0012", "FE_1", "E4_2-3.1", "COM10", "COM1_2",
          "CONS1"]
-REFUSED = ["c-1", "API", "C-", "C--1", "C-1-", "_1", "FE__1", "FE_1_", "1C", "É1", "C-١", "COM1", "LPT9.2", "CON.1", "NUL.1-3"]
+REFUSED = ["c-1", "API", "C-", "C--1", "C-1-", "_1", "FE__1", "FE_1_", "1C", "É1", "C-١", "COM1", "LPT9.2", "CON.1", "NUL.1-3",
+           "PRN.1", "AUX.2"]
 
 
 def renamed(root, name):

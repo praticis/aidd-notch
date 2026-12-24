@@ -1,8 +1,8 @@
 """The repository of each proof, by the data alone: the form of a proof and of a repository's path, the one a card names
 for each proof, and the one way to write a proof that is in the folder of another."""
 import pytest
-from conftest import ask, put
-from two import BESIDE, carded, declare
+from conftest import ask, put, swap, written
+from two import API, BESIDE, carded, close, committed, declare, ticked
 
 from aidd_notch import ops
 from aidd_notch.findings import say
@@ -119,3 +119,18 @@ def test_a_closed_card_keeps_the_repository_it_closed_with(project, capsys):
     assert said == [("proof-repo-inner", f"cards/{name}.toml", f"code:{path}") for name, path in (
         ("B2", "books/model.py"), ("B2", "books/api.py"), ("B2", "books/api.py"), ("B2", "books/test_api.py"),
         ("B3", "readers/model.py"), ("B3", "readers/test_model.py"))]
+
+
+def test_a_closed_card_still_names_the_repository_of_each_proof(project, capsys):
+    """Its folders may change under it, its data may not: a proof written again in a repository that `repos` does not name
+    is a finding, and is not closed again."""
+    declare(project, BESIDE)
+    committed(project.parent / "lib", {"src/api.py": API})
+    put(project, "src/api.py", API)
+    ticked(project, capsys, ["shelf"], (["src/api.py"], ["def listed"]))
+    assert close(project, capsys, f"shelf@{committed(project)}")[0] == 0 and ops.check(project)[1] == []
+    swap(project, "cards/B3.toml", 'proof = ["src/api.py"]', 'proof = ["lib:src/api.py"]')
+    assert "proof-repo-not-named" in [f.code for f in ops.check(project)[1]]
+    kept = written(project)
+    code, out = close(project, capsys, again=True)
+    assert code == 2 and "that `repos` does not name" in out and written(project) == kept, out
