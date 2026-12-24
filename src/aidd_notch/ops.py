@@ -179,8 +179,17 @@ def step(root: Path, name: str, n: int, by: str, on: str | None = None, found_re
         tick = {"on": today() if on is None else on, "by": by, "mark": step_mark(card["step"][n - 1])}
         own.setdefault("done", {})[str(n)] = tick | ({"found_ready": True} if found_ready else {})
         judged(rm, name, own, n if again else None, on)
+        kept_out(rm, name, n, card["step"][n - 1]["proof"])
         save(rm, name, own)
         return card["step"][n - 1]["proof"]
+
+
+def kept_out(rm: Roadmap, name: str, n: int, proofs: list[str]) -> None:
+    """Refused for a proof that git ignores: no commit would hold it, and the step would stop its item's closing."""
+    places = dict(rm.settings.repos)
+    if why := [Finding("proof-ignored", params={"path": proof}) for proof, (repo, path) in zip(proofs, map(split, proofs))
+               if repos.ignored(rm.root, places.get(repo, "."), path)]:
+        raise Refused(f"step {n} of {name} is not ticked:", why)
 
 
 def unclosable(name: str, card: dict | None, rec: dict, asked: tuple) -> str | None:

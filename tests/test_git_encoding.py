@@ -35,20 +35,22 @@ def asked(command, env):
 
 def begun(root, hidden=""):
     """A branch, its name and the card with accents, that does all of an item `origin/main` has no state of; with a
-    proof that git is told to ignore, when one is given."""
+    proof that git is told to ignore once it is ticked, when one is given."""
     ticks = (root / "state" / "B2.toml").read_text(encoding="utf-8")
     git(root, "rm", "-q", "state/B2.toml")
     swap(root, "cards/B2.toml", "Do not store the book's cover", "Do not store the book's cover, the índice")
     if hidden:
         swap(root, "cards/B2.toml", '"src/books/test_api.py"', f'"src/books/test_api.py", "{hidden}"')
-        put(root, hidden, "what the work left\n")
-        (root / ".git" / "info" / "exclude").write_text(f"{hidden}\n", encoding="utf-8")
     git(root, "commit", "-q", "-a", "-m", "an item not begun")
     git(root, "update-ref", "refs/remotes/origin/main", "main")
     git(root, "switch", "-q", "-c", "correção")
     put(root, "state/B2.toml", ticks)
+    if hidden:
+        put(root, hidden, "what the work left\n")
     for n in ("3", "4"):
         assert notch(root, "step", "B2", n).returncode == 0
+    if hidden:
+        put(root, ".git/info/exclude", f"{hidden}\n")
     git(root, "add", "-A")
     git(root, "commit", "-q", "-m", "the item's work")
 

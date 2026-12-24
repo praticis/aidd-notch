@@ -118,11 +118,13 @@ def grown_by(root, proof):
 
 
 def proof_ignored(root):
-    """The new proof ignored by the repository's own exclude file: `git add -A` leaves it out, and `status` is clean."""
+    """The new proof ignored, since its tick, by the repository's own exclude file: `git add -A` leaves it out, and
+    `status` is clean."""
     grown_by(root, "src/books/guard.py")
-    (root / ".git" / "info" / "exclude").write_text("guard.py\n", encoding="utf-8")
     (root / "src" / "books" / "guard.py").write_text("def guard():\n    pass\n", encoding="utf-8")
-    ticked(root, "B2:5")
+    assert notch(root, "step", "B2", "5").returncode == 0
+    (root / ".git" / "info" / "exclude").write_text("guard.py\n", encoding="utf-8")
+    ticked(root)
 
 
 def proof_unchanged(root):

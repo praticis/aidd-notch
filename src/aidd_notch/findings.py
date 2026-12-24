@@ -143,6 +143,7 @@ CATALOGUE = {
     "commit-shallow": ("commit", "{commit}: its repository cannot be reached: this clone of it is shallow, and the "
                                  "commit may be older"),
     "commit-missing": ("commit", "{commit}: no such commit in its repository's git"),
+    "proof-ignored": ("commit", "git ignores {path}: add it to its repository, or give the step another proof"),
     "commit-unread": ("commit", "{commit}: git found it and did not give each proof in it: in a partial clone, reach its "
                                 "origin and try again"),
     "commit-without-proof": ("commit", "{commit}: does not hold {path}, the proof of step {step}"),

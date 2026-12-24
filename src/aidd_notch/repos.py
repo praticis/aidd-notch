@@ -1,6 +1,6 @@
-"""What the tool asks of git, and only asks: whether each commit of a closing exists in its repository, and holds the
-proofs, by the git of the folder `notch.toml` gives it; with none declared, by the one that holds the project's root.
-`check` never runs git: CI's clone is shallow, and the example's commits are made up."""
+"""What the tool asks of git, and only asks: whether it ignores a proof, whether each commit of a closing exists in its
+repository, and whether it holds the proofs, by the git of the folder `notch.toml` gives it; with none declared, by the
+one that holds the project's root. `check` never runs git: CI's clone is shallow, and the example's commits are made up."""
 from __future__ import annotations
 
 import os
@@ -12,7 +12,8 @@ from aidd_notch.reach import split
 from aidd_notch.state import owners
 
 # What would send `git -C` to another repository than its folder's, as inside a hook.
-ELSEWHERE = ("GIT_DIR", "GIT_WORK_TREE", "GIT_COMMON_DIR", "GIT_OBJECT_DIRECTORY", "GIT_ALTERNATE_OBJECT_DIRECTORIES")
+ELSEWHERE = ("GIT_DIR", "GIT_WORK_TREE", "GIT_COMMON_DIR", "GIT_OBJECT_DIRECTORY", "GIT_ALTERNATE_OBJECT_DIRECTORIES",
+             "GIT_INDEX_FILE")
 
 # What a commit has at a path that is no file: a folder, or a link to what the commit does not hold in its folder.
 OTHER = object()
@@ -71,6 +72,17 @@ def judged(where: Path, commit: str, answer: str) -> Finding | None:
     if said(git(where, "rev-parse", "--is-shallow-repository")).strip() != "false":
         return Finding("commit-shallow", params={"commit": commit})
     return Finding("commit-missing", params={"commit": commit})
+
+
+def ignored(root: Path, place: str, path: str) -> bool:
+    """Whether git ignores a file, which a commit of its repository would then lack: one it holds already is not ignored.
+    With no answer, as with no git, the file is not said ignored: a closing looks for it in the commit."""
+    where = root / place
+    if foreign(where, place):
+        return False
+    # The program that a repository's settings may name to watch its files is never run.
+    done = git(where, "-c", "core.fsmonitor=false", "check-ignore", "-q", "--", f"./{PurePosixPath(path)}")
+    return done is not None and done.returncode == 0
 
 
 def lacking(root: Path, places: dict[str, str], first: str | None, steps: dict[int, dict],
