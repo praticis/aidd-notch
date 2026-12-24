@@ -1,16 +1,23 @@
-"""What the tool asks of git, and only asks: whether each closing commit given exists in its repository, by the git of the
-folder `notch.toml` gives it; with none declared, by the one that holds the project's root. `check` never runs git: CI's
-clone is shallow, and the example's commits are made up."""
+"""What the tool asks of git, and only asks: whether each commit of a closing exists in its repository, and holds the
+proofs, by the git of the folder `notch.toml` gives it; with none declared, by the one that holds the project's root.
+`check` never runs git: CI's clone is shallow, and the example's commits are made up."""
 from __future__ import annotations
 
 import os
 import subprocess
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 
 from aidd_notch.findings import Finding
+from aidd_notch.reach import split
+from aidd_notch.state import owners
 
 # What would send `git -C` to another repository than its folder's, as inside a hook.
 ELSEWHERE = ("GIT_DIR", "GIT_WORK_TREE", "GIT_COMMON_DIR", "GIT_OBJECT_DIRECTORY", "GIT_ALTERNATE_OBJECT_DIRECTORIES")
+
+# What a commit has at a path that is no file: a folder, or a link to what the commit does not hold in its folder.
+OTHER = object()
+# What `cat-file --follow-symlinks` says of a link it does not follow to a file, before the length of its answer.
+FOLLOWED = (b"symlink", b"dangling", b"loop", b"notdir")
 
 
 def git(where: Path, *args: str, given: str = "") -> subprocess.CompletedProcess | None:
@@ -64,3 +71,74 @@ def judged(where: Path, commit: str, answer: str) -> Finding | None:
     if said(git(where, "rev-parse", "--is-shallow-repository")).strip() != "false":
         return Finding("commit-shallow", params={"commit": commit})
     return Finding("commit-missing", params={"commit": commit})
+
+
+def lacking(root: Path, places: dict[str, str], first: str | None, steps: dict[int, dict],
+            commits: list[str]) -> list[Finding]:
+    """What the commits of a closing lack of the proofs of the steps given, by number, each proof read in the commit of
+    its repository; `first` is the name of the root's. A commit git does not give whole says nothing of a proof."""
+    of = dict(zip(owners(commits), commits))
+    whose = {proof: of.get(split(proof)[0] or first, commits[0]) for step in steps.values() for proof in step["proof"]}
+    texts: dict[str, str | None] = {}
+    for repo, commit in of.items():
+        proofs = [proof for proof in whose if whose[proof] == commit]
+        held = blobs(root / places.get(repo, "."), commit, [split(proof)[1] for proof in proofs]) if proofs else []
+        if held is None:
+            return [Finding("commit-unread", params={"commit": commit})]
+        texts.update(zip(proofs, held))
+    return [why for n, step in steps.items() for why in unheld(n, step, texts, whose)]
+
+
+def unheld(n: int, step: dict, texts: dict[str, str | None], whose: dict[str, str]) -> list[Finding]:
+    """Each proof of a step that its commit does not hold, and each term that none of them holds there."""
+    found = [Finding("commit-without-proof", params={"commit": whose[proof], "path": proof, "step": str(n)})
+             for proof in step["proof"] if texts[proof] is None]
+    held = "\n".join(texts[proof] or "" for proof in step["proof"])
+    commits = ", ".join(dict.fromkeys(whose[proof] for proof in step["proof"]))
+    return found + [Finding("commit-without-term", params={"commit": commits, "step": str(n), "term": term})
+                    for term in step.get("proof_has", []) if term not in held]
+
+
+def blobs(where: Path, commit: str, paths: list[str]) -> list[str | None] | None:
+    """The text of each file as a commit holds it, its links followed inside the folder alone; none for one it does not
+    hold, and none at all when git does not give what the commit lists. It is asked of the folder's own tree: the root
+    may be below the top of its git, and a link that leaves the folder is no file of it."""
+    name, files = commit.split("@", 1)[1], [str(PurePosixPath(path)) for path in paths]
+    texts: list | None = [None] * len(files)
+    if tree := said(git(where, "rev-parse", "--quiet", "--verify", f"{name}:./")).strip():
+        done = git(where, "cat-file", "--batch", "--follow-symlinks", given="".join(f"{tree}:{file}\n" for file in files))
+        texts = answered(done.stdout, len(files)) if done is not None and done.returncode == 0 else None
+    if texts is None:
+        return None
+    gone = [file for file, text in zip(files, texts) if text is None]
+    return None if gone and lost(where, name, gone) else [None if text is OTHER else text for text in texts]
+
+
+def lost(where: Path, name: str, files: list[str]) -> bool:
+    """Whether what git calls missing may be missing only here, as in a partial clone: the commit lists the file, or a
+    link on the way to it, since git says otherwise that a link leads to what the commit does not hold."""
+    ways = {str(way) for file in files for way in (PurePosixPath(file), *PurePosixPath(file).parents)} - {"."}
+    done = git(where, "ls-tree", "-z", name, "--", *(f"./{way}" for way in sorted(ways)))
+    if done is None or done.returncode:
+        return True
+    # Asked for a folder and for a file in it, git lists the folder's other files too.
+    held = (line.partition("\t") for line in done.stdout.decode("utf-8", "surrogateescape").split("\0") if line)
+    return any(way in ways and what.split(" ")[1] == "blob" for what, _, way in held)
+
+
+def answered(out: bytes, count: int) -> list | None:
+    """The answers of `cat-file --batch`: a text, none for what is missing, `OTHER` for what is there and is no file; none
+    at all when they are not so many."""
+    texts: list = []
+    for _ in range(count):
+        head, _, out = out.partition(b"\n")
+        words = head.split(b" ")
+        if words[-1] == b"missing":
+            texts.append(None)
+        elif words[-1].isdigit() and (words[0] in FOLLOWED or len(words) == 3):
+            size = int(words[-1])
+            texts.append(out[:size].decode("utf-8", "replace") if words[1] == b"blob" else OTHER)
+            out = out[size + 1:]
+        else:
+            return None
+    return texts

@@ -5,7 +5,7 @@ import subprocess
 
 import pytest
 from conftest import ask, put, written
-from two import BESIDE, carded, declare
+from two import BESIDE, carded, declare, ticked
 
 from aidd_notch import ops
 from aidd_notch.findings import say
@@ -24,11 +24,8 @@ def beside(project):
     return project
 
 
-def ticked(root, capsys, *steps):
-    carded(root, ["shelf", "lib"], *steps)
-    for n in range(1, len(steps) + 1):
-        code, out = ask(root, capsys, "step", "B3", str(n), "--by", "agent")
-        assert code == 0, out
+def done(root, capsys, *steps):
+    ticked(root, capsys, ["shelf", "lib"], *steps)
 
 
 def said(root):
@@ -40,7 +37,7 @@ def test_a_proof_is_read_in_its_repository(beside, capsys):
     """The file and the terms are looked for in the folder of the proof's repository, and the terms of a step in the
     proofs of both."""
     put(beside, "docs/books.md", "The shelf.\n")
-    ticked(beside, capsys, (["lib:src/api.py"], ["def listed"]),
+    done(beside, capsys, (["lib:src/api.py"], ["def listed"]),
            (["docs/books.md", "lib:./src//api.py"], ["The shelf", "def listed"]))
     assert ops.check(beside)[1] == [] and "`lib:src/api.py`" in (beside / "pages/cards/B3.md").read_text(encoding="utf-8")
     put(beside.parent, "lib/src/api.py", "def shown():\n")
@@ -59,7 +56,7 @@ def test_a_link_out_of_its_repository_is_not_read(beside, capsys, target, why):
     answer, and nothing of it either."""
     put(beside, "docs/books.md", "The shelf.\n")
     put(beside.parent, "secret", "The shelf.\n")
-    ticked(beside, capsys, (["lib:src/api.py"], []))
+    done(beside, capsys, (["lib:src/api.py"], []))
     (beside.parent / "lib" / "src" / "api.py").unlink()
     (beside.parent / "lib" / "src" / "api.py").symlink_to(target.format(top=beside.parent)
                                                           if target.startswith("{") else f"../{target}")
@@ -74,7 +71,7 @@ def test_a_link_inside_its_repository_is_followed(beside, capsys, target):
     put(beside.parent, "lib/src/other.py", "def listed():\n")
     (beside.parent / "lib" / "src" / "api.py").unlink()
     (beside.parent / "lib" / "src" / "api.py").symlink_to(target.format(top=beside.parent))
-    ticked(beside, capsys, (["lib:src/api.py"], ["def listed"]))
+    done(beside, capsys, (["lib:src/api.py"], ["def listed"]))
     assert ops.check(beside)[1] == []
 
 
@@ -88,7 +85,7 @@ def test_a_repository_may_be_around_the_root_or_in_it_or_a_link(project, capsys,
         (project.parent / "linked").symlink_to("real")
     (where / "src" / "api.py").symlink_to(os.path.realpath(where / "src" / "other.py"))
     (where / "src" / "up.py").symlink_to("../../" * 12 + "etc/passwd")
-    ticked(project, capsys, (["lib:src/api.py"], ["def listed"]))
+    done(project, capsys, (["lib:src/api.py"], ["def listed"]))
     assert ops.check(project)[1] == []
     carded(project, ["shelf", "lib"], (["lib:src/up.py"], []))
     code, out = ask(project, capsys, "step", "B3", "1", "--by", "agent")
@@ -111,7 +108,7 @@ def test_a_repository_out_of_reach_is_said(beside, capsys, gone):
     """A ticked step with a proof there is a finding of its own, with no other of that step: no one looked for the terms.
     No step of that item is ticked, as with a proof missing, and those of another item are."""
     put(beside, "docs/books.md", "The shelf.\n")
-    ticked(beside, capsys, (["docs/books.md"], []), (["docs/books.md", "lib:src/api.py"], ["def listed"]))
+    done(beside, capsys, (["docs/books.md"], []), (["docs/books.md", "lib:src/api.py"], ["def listed"]))
     gone(beside)
     assert said(beside) == [f"the proof lib:src/api.py {AWAY}"] and ask(beside, capsys, "check")[0] == 1
     kept = written(beside)
@@ -136,7 +133,7 @@ def test_a_step_not_ticked_asks_for_no_repository(beside, capsys):
 
 
 def test_check_runs_no_program_for_another_repository(beside, capsys, monkeypatch):
-    ticked(beside, capsys, (["lib:src/api.py"], ["def listed"]))
+    done(beside, capsys, (["lib:src/api.py"], ["def listed"]))
 
     def none(*args, **kwargs):
         raise AssertionError("a program was run")

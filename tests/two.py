@@ -2,8 +2,10 @@
 example with the repositories and the steps a case gives, in the place of the open B3's."""
 import tomllib
 
-from conftest import git, put
+import pytest
+from conftest import ask, git, put, written
 
+from aidd_notch import ops
 from aidd_notch.marks import mark
 
 API = "def listed():\n"
@@ -31,6 +33,28 @@ def carded(root, repos, *steps, name="B3"):
         lines += [f"proof_has = {quoted(terms)}"] if terms else []
     put(root, f"cards/{name}.toml", "\n".join(lines) + "\n")
     (root / "state" / f"{name}.toml").unlink(missing_ok=True)
+
+
+def ticked(root, capsys, repos, *steps):
+    """The card of B3 with each step given ticked."""
+    carded(root, repos, *steps)
+    for n in range(1, len(steps) + 1):
+        code, out = ask(root, capsys, "step", "B3", str(n), "--by", "agent")
+        assert code == 0, out
+
+
+def close(root, capsys, *commits, name="B3", again=False):
+    flags = ["--again"] if again else ["--by", "author"]
+    return ask(root, capsys, "close", name, *flags, *(word for commit in commits for word in ("--commit", commit)))
+
+
+def refused(root, commits, again=False):
+    """The codes of a closing refused, each with its commit and what it says is not there; nothing is written."""
+    kept = written(root)
+    with pytest.raises(ops.Refused) as refusal:
+        ops.close(root, "B3", None if again else "author", None, commits, again)
+    assert written(root) == kept
+    return [(f.code, f.params["commit"], f.params.get("path", f.params.get("term"))) for f in refusal.value.found]
 
 
 def committed(where, files=None):

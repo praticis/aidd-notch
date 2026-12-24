@@ -1,5 +1,6 @@
 """What a project written for the version before has to change, once each: what `check` says of it now, and the change
-that leaves it with no finding. What is not here answers as before, byte by byte on the pages of the first example."""
+that leaves it with no finding. What is not here answers as before, byte by byte on the pages of the first example. What
+a closing asks more of its commits is in `test_commit_proofs.py`."""
 import pytest
 from conftest import ask, swap
 from two import declare

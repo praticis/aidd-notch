@@ -4,7 +4,7 @@ import os
 
 import pytest
 from conftest import ask, git, put, state, swap, written
-from two import API, BESIDE, carded, committed, declare
+from two import API, BESIDE, carded, close, committed, declare, ticked
 
 from aidd_notch import ops
 
@@ -14,10 +14,7 @@ NOT_EACH = "has not one commit of each repository of the card (shelf, lib)"
 def done(root, capsys, repos, *steps):
     """B3 with each step given ticked, and the root committed: its hash."""
     put(root, "docs/books.md", "The shelf.\n")
-    carded(root, repos, *steps)
-    for n in range(1, len(steps) + 1):
-        code, out = ask(root, capsys, "step", "B3", str(n), "--by", "agent")
-        assert code == 0, out
+    ticked(root, capsys, repos, *steps)
     return committed(root)
 
 
@@ -28,11 +25,6 @@ def both(project, capsys):
     lib = committed(project.parent / "lib", {"src/api.py": API})
     steps = (["docs/books.md"], []), (["lib:src/api.py"], ["def listed"])
     return project, done(project, capsys, ["shelf", "lib"], *steps), lib
-
-
-def close(root, capsys, *commits, name="B3", again=False):
-    flags = ["--again"] if again else ["--by", "author"]
-    return ask(root, capsys, "close", name, *flags, *(word for commit in commits for word in ("--commit", commit)))
 
 
 def codes(root):

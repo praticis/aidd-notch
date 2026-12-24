@@ -12,6 +12,7 @@ from aidd_notch.pages import build, markdown, stale
 from aidd_notch.state import bare, owners, progress, record, shifted, standing
 from aidd_notch.findings import Finding
 from aidd_notch.lock import locked
+from aidd_notch.reach import rooted, split
 from aidd_notch.store import Refused, Roadmap, formed, opened, state_text, unwritten, write
 
 
@@ -87,8 +88,7 @@ def marks(root: Path) -> list[str]:
     return lines
 
 
-def judged(rm: Roadmap, name: str, own: dict, only: int | None = None, on: str | None = None,
-           opened: frozenset[int] = frozenset()) -> None:
+def judged(rm: Roadmap, name: str, own: dict, only: int | None = None, on: str | None = None) -> None:
     """The change, made in memory, judged before the disk: refused when the state would not be in shape or would not
     read back the same, when the date given is after today, and when the item would be left with a finding. The date is
     judged only here, by the machine's clock: `check` answers the same in every time zone."""
@@ -97,7 +97,7 @@ def judged(rm: Roadmap, name: str, own: dict, only: int | None = None, on: str |
     if on is not None and on > today():
         raise Refused(f"the date {on} is in the future: today is {today()}")
     rm.states[name] = own
-    refuse(name, rules.item_findings(rm, name, only, opened))
+    refuse(name, rules.item_findings(rm, name, only))
 
 
 def refuse(name: str, found: list) -> None:
@@ -116,10 +116,24 @@ def named(rm: Roadmap, name: str, card: dict | None, commits: list[str], kept: l
     unwritable(name, why)
 
 
-def asked(rm: Roadmap, name: str, commits: list[str]) -> None:
-    """The commits given to a closing, last: each found by its repository's git. A data error comes before an error of
-    the machine."""
-    unwritable(name, repos.unfound(rm.root, dict(rm.settings.repos), commits))
+def asked(rm: Roadmap, name: str, card: dict | None, now: list[str], given: list[str], before: list[str],
+          renewed: frozenset[int]) -> None:
+    """Git, last, as a data error comes before an error of the machine: of the commits a closing leaves in the record,
+    each one given is found by its repository's git, and so is each one a proof is read in; and they hold the proofs."""
+    places, first = dict(rm.settings.repos), rooted(rm.settings.repos)
+    # One commit of the root's repository, left as it was, still attests the steps left as they were. Of any other, and
+    # of more than one, which tree answers for a proof is what `notch.toml` says today: each step is read again.
+    kept = len(now) == 1 and hashes(now) == hashes(before) and (not places or owners(now) == [first])
+    steps = {n: step for n, step in enumerate(card["step"], 1) if n in renewed or not kept} if card else {}
+    read = {split(proof)[0] or first for step in steps.values() for proof in step["proof"]}
+    sought = [commit for commit, repo in zip(now, owners(now))
+              if commit in given or read and (not places or repo in read)]
+    unwritable(name, repos.unfound(rm.root, places, sought) or
+               (repos.lacking(rm.root, places, first, steps, now) if steps else []))
+
+
+def hashes(commits: list[str]) -> list[str]:
+    return [commit.split("@", 1)[1] for commit in commits]
 
 
 def unwritable(name: str, why: list[Finding]) -> None:
@@ -193,7 +207,7 @@ def unclosable(name: str, card: dict | None, rec: dict, asked: tuple) -> str | N
 
 
 def remarked(card: dict | None, own: dict) -> frozenset[int]:
-    """Gives each tick the mark of what its step says now; the steps whose mark changed, whose proof is opened again."""
+    """Gives each tick the mark of what its step says now; the steps whose mark changed, whose proof is read again."""
     renewed = set()
     for n, tick in own.get("done", {}).items():
         if card and int(n) <= len(card["step"]) and tick["mark"] != (now := step_mark(card["step"][int(n) - 1])):
@@ -206,8 +220,8 @@ def close(root: Path, name: str, by: str | None, on: str | None, commits: list[s
           no_card: bool = False) -> None:
     """Closes an item whose card has every step ticked, or, when it is asked so, one with no card. Closing again records
     the item and its steps as they are now, and keeps when and by whom it was closed, and its commits unless new ones
-    are given. A first closing judges the item as it stands, open; a closing again judges only the record it leaves, so
-    that it can settle an edit."""
+    are given. A first closing judges the item as it stands, open, by the files on the disk too; a closing again judges
+    only the record it leaves, by its commits, so that it can settle an edit after those files moved on."""
     with locked(root):
         rm = sound(root)
         guard(rm, build(rm))
@@ -218,12 +232,13 @@ def close(root: Path, name: str, by: str | None, on: str | None, commits: list[s
             refuse(name, rules.item_findings(rm, name))
         if name not in rm.items:
             raise Refused(f"{name} is no item: a closing records its item's mark")
-        named(rm, name, card, commits, rec["closed"]["commits"] if again else [])
+        before = rec["closed"]["commits"] if again else []
+        named(rm, name, card, commits, before)
         own = formed(rm.states.get(name, {}))
         renewed = remarked(card, own) if again else frozenset()
         kept = rec["closed"] if again else {"on": today() if on is None else on, "by": by}
         own["closed"] = {"on": kept["on"], "by": kept["by"], "item_mark": mark(rm.items[name]),
-                         "commits": commits or kept["commits"]} | ({"no_card": True} if no_card or bare(rec) else {})
-        judged(rm, name, own, on=on, opened=renewed)
-        asked(rm, name, commits)
+                         "commits": commits or before} | ({"no_card": True} if no_card or bare(rec) else {})
+        judged(rm, name, own, on=on)
+        asked(rm, name, card, own["closed"]["commits"], commits, before, renewed)
         save(rm, name, own)

@@ -147,9 +147,11 @@ def proven(root):
 
 @pytest.fixture
 def known(monkeypatch):
-    """Every commit given to a closing taken as found: the copy has no git, and what a test asks is not git's answer."""
+    """Every commit of a closing taken as found, with the proofs in it: the copy has no git, and what a test asks is not
+    git's answer."""
     from aidd_notch import repos
     monkeypatch.setattr(repos, "unfound", lambda root, places, commits: [])
+    monkeypatch.setattr(repos, "lacking", lambda root, places, first, steps, commits: [])
 
 
 def as_json(root, capsys, *env):

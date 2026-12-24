@@ -20,7 +20,7 @@ PAGE = ["page-missing", "page-stale", "page-extra", "file-not-page", "pages-fold
         "value-struck", "value-not-paragraph", "value-image", "value-link-title", "value-empty-link", "value-no-text",
         "value-unseen", "value-code-changed", "value-count", "value-changes-around", "page-differs", "page-holds-more"]
 COMMIT = ["commit-elsewhere", "commit-many-repositories", "commit-no-git", "commit-ambiguous", "commit-not-commit",
-          "commit-shallow", "commit-missing"]
+          "commit-shallow", "commit-missing", "commit-unread", "commit-without-proof", "commit-without-term"]
 KINDS = {code: kind for kind, codes in (("shape", SHAPE), ("rule", RULE), ("page", PAGE), ("commit", COMMIT))
          for code in codes}
 
