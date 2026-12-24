@@ -1,4 +1,4 @@
-<!-- translation of docs/pieces.md, git blob 3a08da20b7862518162a98aa8d250724a5cbc19f -->
+<!-- translation of docs/pieces.md, git blob 2d97da27dda775b57b7993b2b9305777aa69a94e -->
 
 # Las piezas
 
@@ -13,6 +13,11 @@
 | **El estado:** los pasos marcados, y el cierre | `state/<ID>.toml` | solo la herramienta, mediante `step` y `close` |
 | **Las páginas** | `pages/` | nadie: se generan |
 
+El id de un ítem se forma con mayúsculas y dígitos ASCII, en partes unidas por `-`, `.` o `_`; empieza por una letra y
+termina en un dígito: `B1`, `E4-2`, `FE_1`. Como da nombre a archivos, no puede ser un nombre que Windows reserve para
+un dispositivo (`COM1`).
+
 Un ítem no guarda estado, y su ficha tampoco: el archivo de estado dice qué pasos están marcados y si el ítem está
-cerrado. Las personas escriben los ítems y las fichas; solo la herramienta escribe el estado. Las carpetas son estas,
-salvo que el `notch.toml` del proyecto dé otras (véase [El `notch.toml` de un proyecto](notch-toml.md)).
+cerrado. Un ítem que no necesita ficha se cierra sin ella, con `close ID --no-card`: su estado es solo el cierre. Las
+personas escriben los ítems y las fichas; solo la herramienta escribe el estado. Las carpetas son estas, salvo que el
+`notch.toml` del proyecto dé otras (véase [El `notch.toml` de un proyecto](notch-toml.md)).

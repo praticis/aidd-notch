@@ -14,7 +14,7 @@
   <a href="README.zh-CN.md">简体中文</a>
 </p>
 
-<!-- translation of README.md, git blob 3d772bdc08cc941d14342e9f162db9a93d0507b7 -->
+<!-- translation of README.md, git blob b151e6eb76f4acb000f97c1613f5dc3e80a62d4a -->
 
 > Esta página es una traducción del [original en inglés](README.md); donde los dos difieran, vale el inglés.
 
@@ -36,7 +36,7 @@ está el trabajo y lo que viene después están en [`pages/STANDING.md`](pages/S
 - [Cómo se ve](docs/es/example.md): un ítem y un paso de una ficha, del proyecto de ejemplo.
 - [Las piezas](docs/es/pieces.md): el ítem, la ficha, el estado y las páginas, y quién escribe cada uno.
 - [Comandos](docs/es/commands.md): qué hace cada comando, y qué dice su código de salida.
-- [El `notch.toml` de un proyecto](docs/es/notch-toml.md): sus carpetas, su idioma, sus etiquetas y sus repositorios.
+- [El `notch.toml` de un proyecto](docs/es/notch-toml.md): sus carpetas, su idioma, sus etiquetas, sus franjas y sus repositorios.
 - [Lo que encuentra `check`](docs/es/check.md): cada tipo de hallazgo, desde la forma de los datos hasta lo que impide una escritura.
 - [El estado](docs/es/state.md): lo que escriben `step` y `close`, el bloqueo, y lo que se promete.
 - [La carpeta de las páginas](docs/es/pages-folder.md): lo que `render` borra, lo que conserva, y lo que impide una escritura.
@@ -79,8 +79,10 @@ No card: B4, E1, E2
 
 `examples/shelf` es un proyecto inventado: ocho ítems en dos familias, y tres fichas (una cerrada, una en curso y una
 escrita y sin empezar). Su carpeta `pages/` guarda lo que genera `render`. `examples/estante` es su gemelo en español,
-con carpetas de otros nombres y sus propias etiquetas, dadas en su `notch.toml`. En un checkout de este repositorio,
-`./notch status` ejecuta la herramienta del checkout sobre la hoja de ruta de este proyecto, sin nada instalado.
+con carpetas de otros nombres y sus propias etiquetas, dadas en su `notch.toml`, que además enumera sus franjas y
+declara un segundo repositorio; uno de sus ítems se cerró sin ficha, y otro, con un commit de cada repositorio. En un
+checkout de este repositorio, `./notch status` ejecuta la herramienta del checkout sobre la hoja de ruta de este
+proyecto, sin nada instalado.
 
 ## Cómo funciona
 

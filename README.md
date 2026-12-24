@@ -32,7 +32,7 @@ and what comes next.
 - [What it looks like](docs/example.md): an item and a step of a card, from the example project.
 - [The pieces](docs/pieces.md): the item, the card, the state and the pages, and who writes each.
 - [Commands](docs/commands.md): what each command does, and what its exit code says.
-- [A project's `notch.toml`](docs/notch-toml.md): its folders, language, labels and repositories.
+- [A project's `notch.toml`](docs/notch-toml.md): its folders, language, labels, slices and repositories.
 - [What `check` finds](docs/check.md): each kind of finding, from the shape of the data to what stands in a write's way.
 - [The state](docs/state.md): what `step` and `close` write, the lock, and what is promised.
 - [The pages' folder](docs/pages-folder.md): what `render` deletes, what it keeps, and what stands in a write's way.
@@ -75,8 +75,9 @@ No card: B4, E1, E2
 
 `examples/shelf` is a made-up project: eight items in two families, and three cards (one closed, one in progress, one
 written and not started). Its `pages/` folder holds what `render` generates. `examples/estante` is its twin in Spanish,
-with folders of other names and its own labels, given in its `notch.toml`. In a checkout of this repository,
-`./notch status` runs the checkout's tool on this project's own roadmap, with nothing installed.
+with folders of other names and its own labels, given in its `notch.toml`, which also lists its slices and declares a
+second repository; one of its items closed with no card, and one with a commit of each repository. In a checkout of this
+repository, `./notch status` runs the checkout's tool on this project's own roadmap, with nothing installed.
 
 ## How it works
 

@@ -1,4 +1,4 @@
-<!-- translation of docs/pages-folder.md, git blob 57537c821bdc4ee38fe8e52d066a9d861818f718 -->
+<!-- translation of docs/pages-folder.md, git blob 1f647499cb1819523331ce2c6e523887202475c3 -->
 
 # A pasta das páginas
 
@@ -14,8 +14,9 @@ um arquivo, como um link circular, um que leva a uma pasta sem permissão de ace
 projeto, e cujo alvo nunca é lido nem muda a resposta, é um achado no lugar onde está, e
 `render`, `step` e `close` se recusam enquanto houver uma entrada assim em uma pasta que o `render` lista. Um nome que
 começa com ponto (um `.DS_Store`) fica e não é nomeado. **Um arquivo escrito à mão com a forma de uma página é
-apagado:** um `pages/roadmap/README.md` é a página de uma família `readme`. Mesmo sem `notch.toml`, o `render` não apaga
-mais um arquivo que não é página, e o `check` não nomeia mais um oculto.
+apagado:** um `pages/roadmap/README.md` é a página de uma família `readme`, e um `pages/cards/adr-0001.md` é a de um
+item `ADR-0001` ([a forma de um id](pieces.md)). Mesmo sem `notch.toml`, o `render` não apaga mais um arquivo que não é
+página, e o `check` não nomeia mais um oculto.
 
 `render`, `step` e `close` não escrevem nada, nem o estado, e saem com o código 2 nomeando o caminho quando algo impede
 a escrita deles, o que o `check` diz antes: um link simbólico em qualquer ponto do caminho de uma página ou de um

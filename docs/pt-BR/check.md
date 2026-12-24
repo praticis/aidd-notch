@@ -1,4 +1,4 @@
-<!-- translation of docs/check.md, git blob d0323beb9645e2807a596c91ce4d902728c3df97 -->
+<!-- translation of docs/check.md, git blob 7fa281e790b10c2fbe76a2cb26472067d54cd603 -->
 
 # O que o `check` encontra
 
@@ -10,12 +10,13 @@
   lista fora dos limites ([O que um valor pode conter](values.md)).
 - **As regras:** um único modo de um item terminar; dependências que existem e não fecham ciclo; a ficha de um item
   aberto em dia com o item e com o que ela manda ler; passos em ordem; em um item aberto, cada passo marcado com a sua
-  prova: o arquivo no lugar, contendo o que o passo pede. Uma prova só mostra que os seus arquivos estão no
-  lugar e contêm os seus termos: o que já estava lá antes do passo não prova nada.
+  prova: o arquivo no lugar, contendo o que o passo pede; cada prova em um repositório que a ficha nomeia. Uma prova só
+  mostra que os seus arquivos estão no lugar e contêm os seus termos: o que já estava lá antes do passo não prova nada.
 - **O estado:** uma marcação que não corresponde mais ao seu passo (editado, ou deslocado por um passo posto antes dele
-  ou retirado); um item fechado e editado depois do fechamento; um arquivo de estado sem item ou sem ficha, o registro
-  de um passo que a ficha não tem, uma data que não existe no calendário (`2026-02-30`) e um arquivo fora da única forma
-  que a ferramenta escreve.
+  ou retirado); um item fechado e editado depois do fechamento; um fechamento cujos commits não sejam exatamente um
+  de cada repositório da ficha; um arquivo de estado sem item, ou sem ficha, salvo o de um item que fechou sem ela; o
+  registro de um passo que a ficha não tem, uma data que não existe no calendário (`2026-02-30`) e um arquivo fora da
+  única forma que a ferramenta escreve.
 - **As páginas:** uma página que não é o que os dados geram agora e uma página que não mostraria o que os dados dizem.
   Cada página passa pelo renderizador do GitHub e tem de ser o texto do gerador com cada valor no seu lugar, e mais
   nada. O achado de uma página aponta onde ela começa a divergir, não o que a quebrou: quando um valor muda, é o valor
@@ -33,6 +34,23 @@
   conferido; o Windows, uma pasta trocada por um link enquanto é lida e um nome que só o disco conhece são melhor
   esforço; um hard link, um bind mount e um arquivo do projeto que o git ignora parecem um arquivo qualquer e ficam fora
   de alcance.
+- **A exceção é uma prova em outro repositório,** que é lida na pasta que o `notch.toml` dá a esse repositório, e em
+  nenhuma outra: uma prova que, por um link, leva para fora dessa pasta é um achado, com o motivo "it resolves outside
+  its repository". O `check` diz se um arquivo de lá contém um termo, sem mostrar nada do arquivo. Sem um clone nessa
+  pasta, o achado é `proof-unreached`, já que ninguém leu a prova, e o `check` sai com o código 1; um passo não marcado
+  e um item fechado não precisam de um clone ali. Portanto, configure o CI para fazer o checkout dos
+  repositórios lado a lado, nos lugares que o `notch.toml` dá a eles:
+
+  ```yaml
+  - uses: actions/checkout@v4
+    with: {path: app}
+  - uses: actions/checkout@v4
+    with: {repository: owner/lib, path: lib}
+  - run: aidd-notch --root app check
+  ```
+
+  O checkout traz a branch padrão do outro repositório: uma prova que está em um pull request de lá só é encontrada
+  depois do merge desse pull request.
 - **O que impede uma escrita:** veja [A pasta das páginas](pages-folder.md).
 - **Como dados:** `check --json` imprime `{"format": 1, "title", "items", "families", "cards", "pages", "findings"}`,
   cada achado com um `code` estável, seu `file`, seu `place` e seus `params`, na ordem do texto, em ASCII. Cada valor

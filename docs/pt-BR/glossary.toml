@@ -225,3 +225,8 @@ why = "a 1.ª linha de um commit, como a documentação do Git em português a c
 en = "push"
 use = "dar push"
 why = "enviar commits a um remote, como quem desenvolve diz"
+
+[[term]]
+en = "slice"
+use = "fatia"
+why = "uma parte em que um projeto divide o roadmap, listada em `slices` do `notch.toml`; um item diz qual é a dele com `slice`"

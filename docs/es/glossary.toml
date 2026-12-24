@@ -244,3 +244,9 @@ why = "The first line of a commit's message, the Subject of the email format git
 en = "push"
 use = "hacer push"
 why = "The verb stays in English, as Spanish-speaking developers say it, with hacer (hacer push a una rama); the word of the commands and of GitHub."
+
+[[term]]
+en = "slice"
+use = "franja"
+avoid = ["rebanada"]
+why = "The label of the Spanish example (Franja) for a part a project cuts its roadmap into; rebanada is literal, a slice of bread."

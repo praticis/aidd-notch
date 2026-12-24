@@ -242,3 +242,9 @@ why = "The first line of a commit message; Chinese git tools call it the commit'
 en = "push"
 use = "推送"
 why = "The usual word for git push; the English word stays only in code and commands."
+
+[[term]]
+en = "slice"
+use = "切片"
+avoid = ["分片"]
+why = "A part a project cuts its roadmap into; 分片 is sharding, the splitting of data across machines."

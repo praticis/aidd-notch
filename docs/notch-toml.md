@@ -16,9 +16,19 @@ project names no key, code, slot or page of its own.
   comes: a release that adds a label names it. A slot is filled with a count, a date or ids, never with a text a person
   wrote. A label does not agree with its count: `{n} items` says `1 items`, and a label in another language is best
   worded so as not to need it (`ítems: {n}`).
-- `[[repo]]`: each repository a card may name, with its `name` and its `path` from the root (`.` for the root's own).
-  With them declared, a card naming another one is a finding, and `close` refuses a commit of one whose path is not
-  `.`, until a later release reaches it.
+- `slices`: the list of the parts a project cuts its roadmap into, each a name of letters, digits, `.`, `_` and `-`. An
+  item says its own with `slice = "…"`, which its family's page shows; a slice not in the list is a finding.
+- `[[repo]]`: each repository a card may name, with its `name` and its `path` from the root: `.`, which only one
+  repository may have, for the root's own; `../lib` or `vendor/lib` for one beside the root or inside it; `..` for one
+  around it. A path has one form: it neither starts with `./` nor ends with `/`. Each repository is a clone of its own:
+  a folder of the root's repository is not declared, and its files are the root's. With any repository declared, a card
+  naming another one is a finding.
+
+A proof in the root's repository is a path, with no prefix; one in another repository is `repo:path`, the path from the
+folder `notch.toml` gives it: `lib:src/api.py`. With any `[[repo]]` declared, the card names in `repos` the repository
+of each proof, the root's too, which is then declared at `.`. In an open card, a proof in the folder of a repository
+inside another takes the inner one's prefix: with `lib` at `vendor/lib`, `vendor/lib/a.py` is written `lib:a.py`. A file
+to read is always inside the project's root.
 
 A label is the generator's text, not a value: it is checked when it is read, against a form, and never drawn by
 `check`.

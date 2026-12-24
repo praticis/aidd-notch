@@ -1,4 +1,4 @@
-<!-- translation of SECURITY.md, git blob 03ed508e66d065b021185b0470fa06d76f4e08ae -->
+<!-- translation of SECURITY.md, git blob 39cbc93efe33479caaff66cd4d315780b00d35b7 -->
 
 # Política de segurança
 
@@ -25,7 +25,8 @@ Ela lê o git, e nunca faz commit, push ou fetch por conta própria; em um clone
 lê, como diz [Como rodar e testar](../../AGENTS.md#how-to-run-and-test) (em inglês). Um relato é bem-vindo quando a
 ferramenta:
 
-- lê ou escreve fora da raiz do projeto, ou escreve através de um link;
+- lê fora da raiz do projeto e dos repositórios que o `notch.toml` dele declara, escreve fora da raiz ou escreve através
+  de um link;
 - roda algo que os dados de um projeto nomeiam;
 - deixa uma página mostrar o que os dados dela não dizem.
 

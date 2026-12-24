@@ -1,4 +1,4 @@
-<!-- translation of docs/commands.md, git blob d3fef2d8262714d24750646d7c4c2ed0ded156de -->
+<!-- translation of docs/commands.md, git blob 0725ff6597eef22fa33310e5cc2c54f9370be6fb -->
 
 # Comandos
 
@@ -12,9 +12,13 @@
 | `status` | en qué punto está el trabajo: lo hecho, lo que está en curso con su siguiente paso, lo que puede empezar, lo que espera |
 | `render` | vuelve a escribir las páginas a partir de los datos |
 | `watch` | vuelve a escribir las páginas cada vez que se guarda un archivo TOML |
-| `step ID N --by WHO` | marca un paso en `state/<ID>.toml`, y vuelve a escribir las páginas; `--again` vuelve a marcar, en un ítem abierto, un paso editado después de su marca |
-| `close ID --by WHO --commit REPO@HASH` | cierra un ítem, una vez que git tiene cada commit dado; `close ID --again` registra una corrección hecha después del cierre |
+| `step ID N --by WHO` | marca un paso en `state/<ID>.toml`, salvo que git ignore su prueba, y vuelve a escribir las páginas; `--again` vuelve a marcar, en un ítem abierto, un paso editado después de su marca |
+| `close ID --by WHO --commit REPO@HASH` | cierra un ítem, una vez que git tiene cada commit dado, uno por cada repositorio de su ficha, y esos commits contienen las pruebas de la ficha; `--no-card` cierra un ítem que no tiene ficha; `close ID --again` registra una corrección hecha después del cierre |
 | `marks` | la huella de cada ítem y de cada archivo que una ficha manda leer |
+
+Solo `step` y `close` preguntan a git; `check`, nunca. Para el repositorio de la raíz, el git al que preguntan es aquel
+en el que está la carpeta del proyecto: si el proyecto no tiene git propio y está dentro de una carpeta de otro git,
+responde ese otro. Si ese git ignora el proyecto, tienes que ejecutar `git init` en la raíz del proyecto.
 
 Cada comando sale con 0 cuando no tiene nada que decir, con 1 ante un hallazgo, con 2 cuando lo pedido no se puede hacer
 (no se escribe nada), y con 3 cuando lo detuvo un fallo inesperado: puede haber quedado una escritura a medias, y

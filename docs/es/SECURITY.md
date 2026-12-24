@@ -1,4 +1,4 @@
-<!-- translation of SECURITY.md, git blob 03ed508e66d065b021185b0470fa06d76f4e08ae -->
+<!-- translation of SECURITY.md, git blob 39cbc93efe33479caaff66cd4d315780b00d35b7 -->
 
 # Política de seguridad
 
@@ -24,7 +24,8 @@ temporal de cada escritura), y no ejecuta nada de lo que diga una ficha, según 
 clon parcial, git trae los objetos que la herramienta lee, como dice [Cómo ejecutar y
 probar](../../AGENTS.md#how-to-run-and-test) (en inglés). Un informe es bienvenido cuando la herramienta:
 
-- lee o escribe fuera de la raíz del proyecto, o escribe a través de un enlace;
+- lee fuera de la raíz del proyecto y de los repositorios que declara su `notch.toml`, escribe fuera de la raíz, o
+  escribe a través de un enlace;
 - ejecuta algo que nombran los datos de un proyecto;
 - deja que una página muestre lo que sus datos no dicen.
 

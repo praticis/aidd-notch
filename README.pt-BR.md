@@ -14,7 +14,7 @@
   <a href="README.zh-CN.md">简体中文</a>
 </p>
 
-<!-- translation of README.md, git blob 3d772bdc08cc941d14342e9f162db9a93d0507b7 -->
+<!-- translation of README.md, git blob b151e6eb76f4acb000f97c1613f5dc3e80a62d4a -->
 
 > Esta página é uma tradução do [original em inglês](README.md); onde os dois divergirem, vale o inglês.
 
@@ -36,7 +36,8 @@ seguir estão em [`pages/STANDING.md`](pages/STANDING.md) (em inglês).
 - [Como é](docs/pt-BR/example.md): um item e um passo de uma ficha, do projeto de exemplo.
 - [As peças](docs/pt-BR/pieces.md): o item, a ficha, o estado e as páginas, e quem escreve cada um.
 - [Comandos](docs/pt-BR/commands.md): o que cada comando faz, e o que o código de saída dele diz.
-- [O `notch.toml` de um projeto](docs/pt-BR/notch-toml.md): as pastas, o idioma, os rótulos e os repositórios dele.
+- [O `notch.toml` de um projeto](docs/pt-BR/notch-toml.md): as pastas, o idioma, os rótulos, as fatias e os
+  repositórios dele.
 - [O que o `check` encontra](docs/pt-BR/check.md): cada tipo de achado, da forma dos dados ao que impede uma escrita.
 - [O estado](docs/pt-BR/state.md): o que `step` e `close` escrevem, a trava, e o que é prometido.
 - [A pasta das páginas](docs/pt-BR/pages-folder.md): o que `render` apaga, o que mantém, e o que impede uma escrita.
@@ -80,8 +81,10 @@ No card: B4, E1, E2
 
 `examples/shelf` é um projeto fictício: oito itens em duas famílias, e três fichas (uma fechada, uma em andamento e uma
 escrita e não começada). A pasta `pages/` dele guarda o que `render` gera. `examples/estante` é o gêmeo dele em
-espanhol, com pastas de outros nomes e rótulos próprios, dados no `notch.toml` dele. Em um checkout deste repositório,
-`./notch status` roda a ferramenta do checkout sobre o próprio roadmap deste projeto, sem nada instalado.
+espanhol, com pastas de outros nomes e rótulos próprios, dados no `notch.toml` dele, que também lista as fatias e
+declara um segundo repositório; um dos itens dele fechou sem ficha, e outro fechou com um commit de cada repositório. Em
+um checkout deste repositório, `./notch status` roda a ferramenta do checkout sobre o próprio roadmap deste projeto, sem
+nada instalado.
 
 ## Como funciona
 

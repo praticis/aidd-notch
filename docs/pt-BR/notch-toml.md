@@ -1,4 +1,4 @@
-<!-- translation of docs/notch-toml.md, git blob c35de773079a0a68ce95e29c2bb4a8f546f667b2 -->
+<!-- translation of docs/notch-toml.md, git blob 60b36047fe02b03b5ef1de4486a4c72f0bf77f16 -->
 
 # O `notch.toml` de um projeto
 
@@ -20,9 +20,21 @@ chaves dele são fechadas: um projeto não nomeia nenhuma chave, código, lacuna
   uma versão publicada que acrescenta um rótulo o nomeia. Uma lacuna é preenchida com uma contagem, uma data ou ids,
   nunca com um texto que uma pessoa escreveu. Um rótulo não concorda com a contagem: `{n} items` diz `1 items`, e um
   rótulo em outro idioma fica melhor redigido de modo a não precisar disso (`ítems: {n}`).
-- `[[repo]]`: cada repositório que uma ficha pode nomear, com o `name` e o `path` dele a partir da raiz (`.` para o da
-  própria raiz). Com eles declarados, uma ficha que nomeia outro é um achado, e o `close` recusa um commit de um
-  repositório cujo caminho não é `.`, até que uma versão publicada posterior chegue a ele.
+- `slices`: a lista das fatias em que um projeto divide o roadmap, cada uma com um nome feito de letras, dígitos, `.`,
+  `_` e `-`. Um item diz qual é a dele com `slice = "…"`, que a página da família dele mostra; uma fatia fora da lista é
+  um achado.
+- `[[repo]]`: cada repositório que uma ficha pode nomear, com o `name` e o `path` dele a partir da raiz: `.`, que só um
+  repositório pode ter, para o da própria raiz; `../lib` ou `vendor/lib` para um ao lado da raiz ou dentro dela; `..`
+  para um que a envolve. Um caminho tem uma única forma: não começa com `./` nem termina com `/`. Cada repositório é um
+  clone à parte: uma pasta do repositório da raiz não se declara, e os arquivos dela são do repositório da raiz. Com
+  algum repositório declarado, uma ficha que nomeia outro é um achado.
+
+Uma prova no repositório da raiz é um caminho, sem prefixo; uma em outro repositório é `repo:path`, com o caminho
+contado a partir da pasta que o `notch.toml` dá a esse repositório: `lib:src/api.py`. Com algum `[[repo]]` declarado, a
+ficha nomeia em `repos` o repositório de cada prova, inclusive o da raiz, que então é declarado com o caminho `.`. Em
+uma ficha aberta, uma prova na pasta de um repositório que fica dentro de outro leva o prefixo do de dentro: com `lib`
+em `vendor/lib`, `vendor/lib/a.py` se escreve `lib:a.py`. Um arquivo que a ficha manda ler está sempre dentro da raiz do
+projeto.
 
 Um rótulo é texto do gerador, não um valor: ele é conferido quando é lido, contra uma forma, e o `check` nunca o passa
 pelo renderizador.

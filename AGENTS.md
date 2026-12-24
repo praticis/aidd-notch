@@ -26,8 +26,8 @@ two clients differ on purpose, one written in English and one in another languag
 - **Only the tool writes the state** (`step`, `close`, in `state/<ID>.toml`), in one form, so that a tick is a one-line
   diff after the first, which also writes the file's `[done]`; a person takes a closing out by hand, as
   [the state](docs/state.md) says, to reopen an item. Nothing writes a card but a person.
-- **A closed card's proof is not opened again.** Its closing attests it, since a closing with a proof missing is
-  refused, and today's files may move on.
+- **A closed card's proof is not opened again.** Its closing attests it, since a closing whose commits lack a proof is
+  refused, and today's files may move on; only `close --again` reads it, in those commits.
 - **The tool reads files and runs nothing a card says.**
 - **Who does what:** only `render` imports the renderer, only `ops` writes (each write under the project's lock), only
   `cli` prints.
@@ -43,7 +43,7 @@ two clients differ on purpose, one written in English and one in another languag
 |---|---|
 | `README.md`, `CONTRIBUTING.md`, `SECURITY.md` | the front door: what the tool is, an index, a quick start and how it works, and its translations, `README.<lang>.md`; where to start a contribution, which points to the rules for a pull request; how to report a vulnerability |
 | `docs/` | the reference, a page per subject, each linked from the README's index: the example, the pieces, the commands, a project's `notch.toml`, what `check` finds, the state, the pages' folder and what a value may hold; and, in `docs/<lang>/`, each language's translation of it and of the guides, with the language's glossary |
-| `src/aidd_notch/` | the package: `model` (the shape of the data), `store` (reading TOML and `notch.toml`, writing the state), `inside` (where a path resolves, and whether that is in the project's root), `lock` (the lock a write holds, which only `ops` takes: it makes and deletes `.aidd-notch.lock`), `findings` (a finding as data, and its sentence), `labels` (the words of the pages, and their form), `marks`, `rules`, `state`, `repos` (what is asked of git), `pages` (the generator), `paths` (what stands in a write's way), `render` and `page_check` (the page against GitHub's renderer), `ops` (what can be asked), `cli` |
+| `src/aidd_notch/` | the package: `model` (the shape of the data), `store` (reading TOML and `notch.toml`, writing the state), `inside` (where a path resolves, and whether that is in the project's root), `lock` (the lock a write holds, which only `ops` takes: it makes and deletes `.aidd-notch.lock`), `findings` (a finding as data, and its sentence), `labels` (the words of the pages, and their form), `marks`, `rules`, `state`, `reach` (which repository a proof is in, and its text there), `repos` (what is asked of git), `pages` (the generator), `paths` (what stands in a write's way), `render` and `page_check` (the page against GitHub's renderer), `ops` (what can be asked), `cli` |
 | `examples/shelf/`, `examples/estante/` | made-up projects, the second in Spanish with its own folders and labels, with the pages `render` generates from them |
 | `roadmap/`, `cards/`, `state/`, `pages/` | this project's own roadmap, kept by the tool: its items, their cards, their state, and the pages generated from them |
 | `notch` | runs this checkout's tool with nothing installed, and fills in who ticked a step and which commit a closing names |
@@ -67,7 +67,7 @@ aidd-notch check
 ```
 
 The tests run against the installed package, which is what a client installs: after a change, install again. The
-launcher's tests, and those of a closing's commits, need git.
+launcher's tests, and those of what `step` and `close` ask of git, need git.
 
 CI runs the suite on each Python from the oldest the package takes to the newest released; while working, one is enough.
 The check `commits` and the launcher's container use 3.12: the container has no C compiler, so its version is one with a
@@ -101,6 +101,9 @@ it reads.
   `./notch close ID`, which names the branch's last commit. The closing is a commit of its own,
   `chore: close <the capability>`, with only `state/<ID>.toml` and `pages/`, pushed. A refusal that names no finding
   says the route is wrong: `--commit` is given only on the author's word, and the author checks the commit it names.
+- **An item with no card closes only on the author's word,** as above, but by
+  `./notch close ID --no-card --commit aidd-notch@HASH`, with the branch's last commit. Deleting its state file reopens
+  it.
 - **After every merge of `main`,** run `./notch render` and commit `pages/` if it changed. A merge that conflicts is
   made locally, by the first of these that fits:
   1. In `state/`, `cards/` or `roadmap/`, or where one side's change would have to go, as in a file one side deleted,
@@ -158,11 +161,18 @@ What is known to be wrong or missing today:
 - with no change of the data, `watch` tries again only a write refused because another write held the lock: not one
   refused because the lock cannot be made or something is in the way of the pages, nor data unreadable for a moment;
 - a page that cannot be written, as in a folder closed to writes, stops `watch` with exit 3;
-- a proof or a file to read may be any file inside the root but one in `.git`, one that git ignores included: `check`
-  says whether a proof holds a term the card names, and shows, as `marks` does, the mark of a file to read;
-- a card that names two repositories cannot close through the tool yet;
-- `./notch close` compares only a card's proofs on the disk with `HEAD`, and trusts what git stores: work outside them
-  that git ignores, or a user's `clean` filter that drops a proof's term, is missing from the commit it names;
+- a proof or a file to read may be any file inside the root but one in `.git`, and a proof also one inside a repository
+  `notch.toml` declares: `check` says whether a proof holds a term the card names, and shows, as `marks` does, the mark
+  of a file to read;
+- `step` and `close` refuse a proof that git ignores, and `check`, which asks git nothing, says nothing of one ticked
+  before, nor of a file to read;
+- `./notch close` compares only a card's proofs on the disk with `HEAD`, and a closing reads only them in its commits:
+  work outside them that git ignores, or that a user's `clean` filter drops, is missing from the commit it names;
+- a `[[repo]]` that changes folder under a closed item, and a closing written by hand whose commits lack a proof, are
+  found only by the next `close --again`, and by none when the one commit is the root's and stays;
+- `./notch check` in a container sees no repository beside the root: a proof there is said not checked;
+- the examples' commits are made up, so `close --again` refuses an edited step of a closed card there, and its mark is
+  changed by hand;
 - after an early merge, a fix merged before its closing, with no step or by a step rewritten, is in no closing;
 - work committed after a closing, or a conflict resolved over it, is missing from the commit the closing names, and
   neither `check` nor CI finds it;
@@ -170,7 +180,10 @@ What is known to be wrong or missing today:
   commit, which a shallow clone does not have; until it can, the pin of `cmarkgfm` cannot move;
 - a character newer than Unicode 14.0, in a label, a repository's name or a path, can be taken by one version of Python
   and refused by another;
-- in a partial clone, git fetches the objects `./notch close` reads, and offline it may close what it should refuse;
+- in a partial clone, git fetches the objects a closing reads; offline, a proof not there is refused, but `./notch
+  close` may misread the history, and close what it should refuse;
+- in a repository of git's SHA-256 format, a commit's whole hash, of 64 digits, is refused, and `./notch close` with it:
+  `close` takes its first 40;
 - a closing's `by` is what was declared: a pull request can write one, and only a maintainer's reading finds it.
 
 ## For contributors (people or agents)
