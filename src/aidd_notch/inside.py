@@ -36,7 +36,9 @@ def followed(base_at: Path, rel: str) -> tuple[Path | None, str | None]:
     """Where a path ends, its links followed one at a time, or none when they never end or one cannot be read; and the
     reason of its first step that is not the project's, so that what lies past it does not change the answer, or else
     the system's word for what stopped it. A link is walked once, and only where each ends is kept. A step up from what
-    is no folder, before any step out of the project, is an error at the end: the system opens nothing by it."""
+    is no folder, or a link that asks a folder there by the `/` it ends in, before any step out of the project, is an
+    error at the end: the system opens nothing by it. A path through more than 40 links is still followed to its end,
+    past where Linux and a commit's reader stop: a closing refuses such a proof."""
     at, ahead, ends, why, lost = str(base_at), [*reversed(Path(rel).parts)], {}, None, None
     names, above = [at], set()
     while ahead:
@@ -45,8 +47,9 @@ def followed(base_at: Path, rel: str) -> tuple[Path | None, str | None]:
             ends[part[0]] = at
             continue
         # `pathlib` keeps a `//` that a name begins with, which the system reads as `/`.
-        here = os.path.dirname(at) if part == ".." else os.path.join(at, "/" if part == "//" else part)
-        lost = lost or (no_folder(at) if part == ".." and not why else None)
+        here = at if part == "." else (
+            os.path.dirname(at) if part == ".." else os.path.join(at, "/" if part == "//" else part))
+        lost = lost or (no_folder(at) if part in (".", "..") and not why else None)
         why = why or strayed(base_at, names, above, here)
         if here in ends:
             if ends[here] is None:
@@ -54,7 +57,7 @@ def followed(base_at: Path, rel: str) -> tuple[Path | None, str | None]:
             at = ends[here]
             continue
         try:
-            target = None if part == ".." else pointed(here)
+            target = None if part in (".", "..") else pointed(here)
         except UnicodeError:
             return None, why or UNWRITTEN
         except OSError as error:
@@ -63,10 +66,15 @@ def followed(base_at: Path, rel: str) -> tuple[Path | None, str | None]:
             at = here
         else:
             ends[here] = None
-            ahead += [(here,), *reversed(Path(target).parts)]
+            ahead += [(here,), *reversed(told(target))]
     if lost and not why:
         raise OSError(lost, os.strerror(lost))
     return None if lost else Path(at), why
+
+
+def told(target: str) -> tuple[str, ...]:
+    """The parts of what a link says: `pathlib` drops a `/` or a `/.` at its end, which asks that a folder be there."""
+    return (*Path(target).parts, *(["."] if target.endswith(("/", "/.")) else []))
 
 
 def no_folder(path: str) -> int | None:
