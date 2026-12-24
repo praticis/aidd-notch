@@ -105,8 +105,8 @@ def alone(name: str, card: dict) -> str:
     """The repository of a card, refused when it is not one, the root's: this launcher reads the root's history, and
     names no commit of another."""
     repos, places = card.get("repos", []), dict(store.settings(ROOT)[0].repos)
-    if len(repos) != 1:
-        raise Refused(f"{name}'s card names {len(repos)} repositories: give --commit, one for each")
+    if (many := len(set(repos))) != 1:
+        raise Refused(f"{name}'s card names {many} repositories: give --commit, one for each")
     if places.get(repos[0], ".") != ".":
         raise Refused(f"{name}'s card is of {repos[0]}, not of the root's repository: give --commit")
     return repos[0]

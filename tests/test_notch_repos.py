@@ -78,6 +78,20 @@ def test_an_item_with_no_card_asks_for_its_commit(repo, history):
     assert answer.returncode == 0 and state(repo, "B9")["closed"]["no_card"] is True, answer.stderr
 
 
+@pytest.mark.parametrize("repos", [["shelf", "shelf"], ["shelf", "lib", "shelf"]], ids=["alone", "beside another"])
+def test_a_repository_the_card_names_twice_is_one(beside, repos):
+    """As the tool, which asks a commit of each repository, takes it."""
+    committed(beside)
+    on_a_branch(beside)
+    commit = done(beside, repos, "src/books/model.py", "src/books/api.py", "src/books/test_api.py")
+    answer = notch(beside, "close", "B2")
+    if "lib" in repos:
+        assert answer.returncode == 2 and "B2's card names 2 repositories" in answer.stderr, answer.stderr
+        return
+    assert answer.returncode == 0, answer.stderr
+    assert state(beside, "B2")["closed"]["commits"] == [f"shelf@{commit}"]
+
+
 def test_a_card_of_the_root_s_repository_closes_as_before(beside):
     """With another repository declared, and by the name `notch.toml` gives the root's."""
     committed(beside)
