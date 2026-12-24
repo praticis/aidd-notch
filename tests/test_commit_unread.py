@@ -6,6 +6,8 @@ import pytest
 from conftest import git, put
 from two import close, committed, refused, ticked
 
+from aidd_notch import repos
+
 BOOKS, TERM = "docs/books.md", "The shelf"
 
 
@@ -46,12 +48,23 @@ def test_a_partial_clone_with_no_origin_says_so(project, capsys, monkeypatch, le
     assert code == 0, out
 
 
+@pytest.mark.parametrize("last", ["ls-tree", "--batch"], ids=["with what it lists", "with a file"])
+def test_a_git_that_stops_answering_leaves_the_commit_unread(project, capsys, monkeypatch, last):
+    """Git is past its time, or gone, after it said that the commit is there."""
+    put(project, BOOKS, f"{TERM}.\n")
+    ticked(project, capsys, ["shelf"], ([BOOKS], [TERM]))
+    commit, asked = f"shelf@{committed(project)}", repos.git
+    monkeypatch.setattr(repos, "git", lambda where, *args, **given: None if last in args else asked(where, *args, **given))
+    assert refused(project, [commit]) == [("commit-unread", commit, None)]
+
+
 @pytest.mark.parametrize("proof, lost, code", [
     (BOOKS, BOOKS, "commit-unread"), ("texts/books.md", BOOKS, "commit-unread"), ("docs/link.md", BOOKS, "commit-unread"),
+    ("docs/link.md", "docs/link.md", "commit-unread"), ("texts/books.md", "texts", "commit-unread"),
     (BOOKS, "docs/never.md", None), ("docs/new.md", BOOKS, "commit-without-proof"),
     ("texts/new.md", BOOKS, "commit-without-proof")],
-    ids=["a file", "a file by a folder that is a link", "a file by a link", "the file beside it", "a file it never had",
-         "a file it never had, by a link"])
+    ids=["a file", "a file by a folder that is a link", "a file by a link", "a link", "a link on the way",
+         "the file beside it", "a file it never had", "a file it never had, by a link"])
 def test_a_file_whose_object_is_lost_is_not_said_missing(project, capsys, proof, lost, code):
     """A commit lists what it has: a file git lists and does not give is unread, and one it does not list is missing."""
     put(project, BOOKS, f"{TERM}.\n")

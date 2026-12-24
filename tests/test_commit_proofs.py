@@ -111,10 +111,12 @@ def binary(root):
     return committed(root)
 
 
-def through_a_folder_that_is_a_link(root):
-    (root / "docs").rename(root / "texts")
-    (root / "docs").symlink_to("texts")
-    return committed(root)
+def through_a_folder_that_is_a_link(target):
+    def link(root):
+        (root / "docs").rename(root / "texts")
+        (root / "docs").symlink_to(target)
+        return committed(root)
+    return link
 
 
 def replaced(root):
@@ -129,11 +131,13 @@ HELD = [
     ("a commit before the term", before_the_term, BOOKS, LACKS[1:]), ("a file not added", not_added, BOOKS, LACKS),
     ("a file of a git inside", nested, BOOKS, LACKS), ("a term a filter drops", filtered, BOOKS, LACKS[1:]),
     ("a folder", a_folder, BOOKS, LACKS), ("a link that ends in the folder", linked("other.md"), BOOKS, []),
+    ("a link written from its folder", linked("./other.md"), BOOKS, []),
     ("a link out of the project", once_linked("../../outside.md"), BOOKS, LACKS),
     ("a link out of the project, and back", linked("../../shelf/docs/other.md"), BOOKS, LACKS),
     ("a link to what the commit has not", linked_to_what_is_not_there, BOOKS, LACKS),
     ("a loop", once_linked("books.md"), BOOKS, LACKS),
-    ("a link to a folder on the way", through_a_folder_that_is_a_link, BOOKS, []),
+    ("a link to a folder on the way", through_a_folder_that_is_a_link("texts"), BOOKS, []),
+    ("a link to a folder, from its folder", through_a_folder_that_is_a_link("./texts"), BOOKS, []),
     ("a commit that this clone replaces", replaced, BOOKS, LACKS),
     ("a root below the top of its git", below, BOOKS, []), ("a root the commit has not", not_in_it, BOOKS, LACKS),
     ("a file that is no text", binary, BOOKS, []), ("a proof written loosely", whole, "./docs//books.md", []),

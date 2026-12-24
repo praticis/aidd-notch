@@ -5,20 +5,18 @@ from __future__ import annotations
 
 import os
 import subprocess
+from collections.abc import Iterable
 from pathlib import Path, PurePosixPath
 
 from aidd_notch.findings import Finding
 from aidd_notch.reach import split
 from aidd_notch.state import owners
 
-# What would send `git -C` to another repository than its folder's, as inside a hook.
+# What would send `git -C` to another repository than its folder's, as inside a hook, or change how it takes a path.
 ELSEWHERE = ("GIT_DIR", "GIT_WORK_TREE", "GIT_COMMON_DIR", "GIT_OBJECT_DIRECTORY", "GIT_ALTERNATE_OBJECT_DIRECTORIES",
-             "GIT_INDEX_FILE")
-
-# What a commit has at a path that is no file: a folder, or a link to what the commit does not hold in its folder.
-OTHER = object()
-# What `cat-file --follow-symlinks` says of a link it does not follow to a file, before the length of its answer.
-FOLLOWED = (b"symlink", b"dangling", b"loop", b"notdir")
+             "GIT_INDEX_FILE", "GIT_LITERAL_PATHSPECS", "GIT_GLOB_PATHSPECS", "GIT_NOGLOB_PATHSPECS", "GIT_ICASE_PATHSPECS")
+# How many links a path may go through, as on Linux: one that goes round leads to no file.
+LINKS = 40
 
 
 def git(where: Path, *args: str, given: str = "") -> subprocess.CompletedProcess | None:
@@ -32,7 +30,7 @@ def git(where: Path, *args: str, given: str = "") -> subprocess.CompletedProcess
         # Its complaints are in the system's encoding, which Python may not take for its own: no one reads them.
         return subprocess.run(["git", "-C", str(where), *words], input=given.encode("utf-8"), stdout=subprocess.PIPE,
                               stderr=subprocess.DEVNULL, timeout=10, env=env)
-    except (OSError, UnicodeError, subprocess.TimeoutExpired):
+    except (OSError, ValueError, subprocess.TimeoutExpired):
         return None
 
 
@@ -98,7 +96,7 @@ def lacking(root: Path, places: dict[str, str], first: str | None, steps: dict[i
     texts: dict[str, str | None] = {}
     for repo, commit in of.items():
         proofs = [proof for proof in whose if whose[proof] == commit]
-        held = blobs(root / places.get(repo, "."), commit, [split(proof)[1] for proof in proofs]) if proofs else []
+        held = blobs(root / places.get(repo, "."), commit, [split(proof)[1] for proof in proofs])
         if held is None:
             return [Finding("commit-unread", params={"commit": commit})]
         texts.update(zip(proofs, held))
@@ -117,44 +115,83 @@ def unheld(n: int, step: dict, texts: dict[str, str | None], whose: dict[str, st
 
 def blobs(where: Path, commit: str, paths: list[str]) -> list[str | None] | None:
     """The text of each file as a commit holds it, its links followed inside the folder alone; none for one it does not
-    hold, and none at all when git does not give what the commit lists. It is asked of the folder's own tree: the root
-    may be below the top of its git, and a link that leaves the folder is no file of it."""
-    name, files = commit.split("@", 1)[1], [str(PurePosixPath(path)) for path in paths]
-    texts: list | None = [None] * len(files)
-    if tree := said(git(where, "rev-parse", "--quiet", "--verify", f"{name}:./")).strip():
-        done = git(where, "cat-file", "--batch", "--follow-symlinks", given="".join(f"{tree}:{file}\n" for file in files))
-        texts = answered(done.stdout, len(files)) if done is not None and done.returncode == 0 else None
+    hold, and none at all when git does not give what the commit lists, as in a partial clone."""
+    files = found(where, commit.split("@", 1)[1], paths)
+    texts = None if files is None else objects(where, set(files.values()))
     if texts is None:
         return None
-    gone = [file for file, text in zip(files, texts) if text is None]
-    return None if gone and lost(where, name, gone) else [None if text is OTHER else text for text in texts]
+    return [texts[files[path]].decode("utf-8", "replace") if path in files else None for path in paths]
 
 
-def lost(where: Path, name: str, files: list[str]) -> bool:
-    """Whether what git calls missing may be missing only here, as in a partial clone: the commit lists the file, or a
-    link on the way to it, since git says otherwise that a link leads to what the commit does not hold."""
-    ways = {str(way) for file in files for way in (PurePosixPath(file), *PurePosixPath(file).parents)} - {"."}
-    done = git(where, "ls-tree", "-z", name, "--", *(f"./{way}" for way in sorted(ways)))
+def found(where: Path, name: str, paths: list[str]) -> dict[str, str] | None:
+    """The object of the file that each path leads to in a commit; a path that leads to no file has none. The links are
+    followed here, one of each path at a time: git's own way of following them takes the `.` of `./x` for a name."""
+    files: dict[str, str] = {}
+    left = {path: PurePosixPath(path).parts for path in paths}
+    for _ in range(LINKS + 1):
+        if not left:
+            break
+        if (held := listed(where, name, left.values())) is None:
+            return None
+        ends = {path: walked(parts, held) for path, parts in left.items()}
+        files |= {path: end[0] for path, end in ends.items() if len(end) == 1}
+        if (left := beyond(where, {path: end for path, end in ends.items() if len(end) == 3})) is None:
+            return None
+    return files
+
+
+def beyond(where: Path, links: dict[str, tuple]) -> dict[str, tuple[str, ...]] | None:
+    """The path that goes on from each link, by its target; none for a link to a path from the disk's root. No answer
+    when git does not give one of the links."""
+    if (targets := objects(where, {link for link, _, _ in links.values()})) is None:
+        return None
+    return {path: (*before, *targets[link].decode("utf-8", "surrogateescape").split("/"), *after)
+            for path, (link, before, after) in links.items() if not targets[link].startswith(b"/")}
+
+
+def listed(where: Path, name: str, paths: Iterable[tuple[str, ...]]) -> dict[str, list[str]] | None:
+    """What a commit lists, in the folder's own tree, since the root may be below the top of its git, at each path that
+    the paths given go through, were none a link: its mode, its kind and its object. None when git does not say."""
+    ways = set()
+    for parts in paths:
+        way: tuple[str, ...] = ()
+        for part in parts:
+            way = way[:-1] if part == ".." else way if part in ("", ".") else (*way, part)
+            ways.add("/".join(way))
+    done = git(where, "ls-tree", "-t", "-z", name, "--", *(f"./{way}" for way in sorted(ways - {""})))
     if done is None or done.returncode:
-        return True
-    # Asked for a folder and for a file in it, git lists the folder's other files too.
-    held = (line.partition("\t") for line in done.stdout.decode("utf-8", "surrogateescape").split("\0") if line)
-    return any(way in ways and what.split(" ")[1] == "blob" for what, _, way in held)
+        return None
+    lines = (line.partition("\t") for line in done.stdout.decode("utf-8", "surrogateescape").split("\0"))
+    return {way: what.split(" ") for what, _, way in lines}
 
 
-def answered(out: bytes, count: int) -> list | None:
-    """The answers of `cat-file --batch`: a text, none for what is missing, `OTHER` for what is there and is no file; none
-    at all when they are not so many."""
-    texts: list = []
-    for _ in range(count):
+def walked(parts: tuple[str, ...], held: dict[str, list[str]]) -> tuple:
+    """Where a path leads in what a commit lists, up to its first link: to a file, its object alone; to a link, its
+    object, the folder it is in and the parts after it; to no file of the folder, nothing."""
+    way: tuple[str, ...] = ()
+    kind, end = "tree", ()
+    for n, part in enumerate(parts):
+        if kind != "tree" or (part == ".." and not way):
+            return ()
+        if part in ("", "."):
+            continue
+        before, way = way, way[:-1] if part == ".." else (*way, part)
+        mode, kind, one = held.get("/".join(way), ("", "", "")) if part != ".." else ("", "tree", "")
+        if mode == "120000":
+            return one, before, parts[n + 1:]
+        end = (one,) if kind == "blob" else ()
+    return end
+
+
+def objects(where: Path, names: set[str]) -> dict[str, bytes] | None:
+    """What git holds of each object, by its name; no answer when it does not give one."""
+    asked = sorted(names)
+    done = git(where, "cat-file", "--batch", given="".join(f"{name}\n" for name in asked)) if asked else None
+    out, held = done.stdout if done is not None and done.returncode == 0 else b"", {}
+    for name in asked:
         head, _, out = out.partition(b"\n")
         words = head.split(b" ")
-        if words[-1] == b"missing":
-            texts.append(None)
-        elif words[-1].isdigit() and (words[0] in FOLLOWED or len(words) == 3):
-            size = int(words[-1])
-            texts.append(out[:size].decode("utf-8", "replace") if words[1] == b"blob" else OTHER)
-            out = out[size + 1:]
-        else:
+        if len(words) != 3:
             return None
-    return texts
+        held[name], out = out[:int(words[2])], out[int(words[2]) + 1:]
+    return held
