@@ -88,9 +88,9 @@ def known(ref: str) -> bool:
 
 def unheld(name: str) -> list[str]:
     """The proofs of the card at `HEAD` that `HEAD` does not hold as the disk has them, each where its links lead, in the
-    commit and on the disk, by the blob `git add` would store, with the user's filters and line ends: a clean `status`
-    misses a file a user's settings have git ignore, or one marked unchanged, and the commit named would lack what the
-    closing judged. A proof out of form is left to the tool, which refuses it."""
+    commit and on the disk, by its bytes, or else by the blob `git add` would store, with the user's filters and line
+    ends: a clean `status` misses a file a user's settings have git ignore, or one marked unchanged, and the commit
+    named would lack what the closing judged. A proof out of form is left to the tool, which refuses it."""
     card = shown("HEAD", f"cards/{name}.toml") or {}
     paths = sorted({path for step in card.get("step", []) for path in step.get("proof", [])
                     if isinstance(path, str) and re.fullmatch(FORMS["proof"], path)})
@@ -98,7 +98,13 @@ def unheld(name: str) -> list[str]:
             if (where := store.resolved(ROOT, path)[0]) and os.path.isfile(where)}
     if (held := repos.found(ROOT, "HEAD", list(ends))) is None:
         raise Refused("git does not say what HEAD holds of the card's proofs: try again")
-    return [path for path, end in ends.items() if held.get(path) != git("hash-object", f"--path={end}", "--", end)]
+    return [path for path, end in ends.items() if not same(held.get(path), end)]
+
+
+def same(blob: str | None, end: str) -> bool:
+    """Whether a blob of `HEAD` is the file the disk has at a path: byte for byte, as one committed with the line ends that
+    git converts now, which `git add` leaves as it is; or else as `git add` would store it."""
+    return blob == git("hash-object", "--no-filters", "--", end) or blob == git("hash-object", f"--path={end}", "--", end)
 
 
 def alone(name: str, card: dict) -> str:

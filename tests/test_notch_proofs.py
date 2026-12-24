@@ -63,6 +63,26 @@ def test_close_takes_a_proof_that_the_commit_holds(repo, proof, made):
     assert state(repo, "B2")["closed"]["commits"] == [f"shelf@{commit}"]
 
 
+def by_a_setting(root):
+    git(root, "config", "core.autocrlf", "true")
+
+
+def by_an_attribute(root):
+    put(root, ".gitattributes", "* text=auto\n")
+    git(root, "add", "-A")
+    git(root, "commit", "-q", "-m", "attributes")
+
+
+@pytest.mark.parametrize("converted", [by_a_setting, by_an_attribute], ids=lambda one: one.__name__)
+def test_close_takes_a_proof_whose_bytes_the_commit_holds(repo, converted):
+    """Committed before git converted its line ends: `git add` leaves such a file as it is."""
+    done(repo, GUARD, lambda root: put(root, GUARD, TERM.replace("\n", "\r\n")))
+    converted(repo)
+    answer = notch(repo, "close", "B2")
+    assert answer.returncode == 0, answer.stderr
+    assert state(repo, "B2")["closed"]["commits"] == [f"shelf@{git(repo, 'rev-parse', 'HEAD').strip()}"]
+
+
 def the_file_changed(root):
     git(root, "update-index", "--assume-unchanged", REAL)
     put(root, REAL, f"# Mended.\n{TERM}")
