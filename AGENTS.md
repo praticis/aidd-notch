@@ -164,8 +164,9 @@ What is known to be wrong or missing today:
 - a proof or a file to read may be any file inside the root but one in `.git`, and a proof also one inside a repository
   `notch.toml` declares: `check` says whether a proof holds a term the card names, and shows, as `marks` does, the mark
   of a file to read;
-- `step` and `close` refuse a proof that git ignores, and `check`, which asks git nothing, says nothing of one ticked
-  before, nor of a file to read;
+- `step` and `close` refuse a proof that git ignores, but `step` ticks one that is a link to a file git ignores, which
+  only the closing refuses; and `check`, which asks git nothing, says nothing of one ticked before, nor of a file to
+  read;
 - `./notch close` compares only a card's proofs on the disk with `HEAD`, and a closing reads only them in its commits:
   work outside them that git ignores, or that a user's `clean` filter drops, is missing from the commit it names;
 - `./notch close` runs the `clean` or `process` filter that a repository's settings name, to compare its tree and its
