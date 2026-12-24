@@ -69,7 +69,7 @@
   - **Depends on:** N1
   - **Not to do:** change the renderer or its version: the pinned one is what the pages are compared with
   - **State:** done on 2026-12-06 ([card](../cards/N6.md))
-- [ ] N7 What the first client cannot do without
+- [x] N7 What the first client cannot do without
   - **Done when:**
     1. a proof and a commit may be in a second repository, declared in `notch.toml`
     2. an item closes with no card: a state file with only `closed`, and its commits
@@ -78,7 +78,7 @@
   - **Verified by:** anyone
   - **Depends on:** N5
   - **Not to do:** add a field that a project names: a new field enters the core, in a release
-  - **State:** can start (no card)
+  - **State:** done on 2026-12-23 ([card](../cards/N7.md))
 - [ ] N8 A release pinned by hash, and the contract written
   - **Done when:**
     1. a throwaway repository installs the wheel with `--require-hashes` and runs `check` in its CI
@@ -89,7 +89,7 @@
     6. the package index draws the README's logo and links by absolute URL, and the README and `SECURITY.md` name the release that is supported
   - **Verified by:** the author (the tag and the release are the maintainers')
   - **Depends on:** N6, N7, N16
-  - **State:** waits for N7, N16 (no card)
+  - **State:** waits for N16 (no card)
 - [ ] N9 One item executed from its card and `AGENTS.md`
   - **Done when:**
     1. `check` of the released tool, pinned by hash, passes on this roadmap in CI

@@ -1,10 +1,14 @@
 item = "B6"
 item_mark = "eab728ef"
 executes = "un modelo mediano"
-repos = ["estante"]
+repos = ["estante", "sitio"]
 ordered = true
 
 [[step]]
 do = "Imprimir una etiqueta por estante, con su número y su tema."
 proof = ["src/etiquetas.py"]
 proof_has = ["def imprimir"]
+
+[[step]]
+do = "Mostrar los temas en el sitio."
+proof = ["sitio:paginas/temas.html"]

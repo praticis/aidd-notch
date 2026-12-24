@@ -8,6 +8,8 @@ from pathlib import Path
 import pytest
 from conftest import B1_STATE, B1_STEP_1, B2_STATE, ask, cards, proven, put, state, swap, written
 
+from two import committed
+
 from aidd_notch import cli, marks, model, store
 
 
@@ -19,7 +21,7 @@ def project(project):
 def test_the_state_holds_its_keys_and_no_other():
     assert set(model.STATE) == {"done", "closed"}
     assert set(model.TICK) == {"on", "by", "mark", "found_ready"}
-    assert set(model.CLOSING) == {"on", "by", "item_mark", "commits"}
+    assert set(model.CLOSING) == {"on", "by", "item_mark", "commits", "no_card"}
 
 
 def test_who_is_one_lowercase_word():
@@ -184,6 +186,9 @@ def test_a_tick_adds_one_line_to_the_state(project, capsys):
 
 
 def test_a_step_of_a_closed_card_edited_is_settled_by_closing_again(project, capsys):
+    """Its proof is read in the commit the closing names, whatever the files say today."""
+    swap(project, "state/B1.toml", "3f9c2ab", committed(project))
+    (project / "src" / "test_example.py").unlink()
     swap(project, "cards/B1.toml", "Write an example test that passes.", "Write one example test that passes.")
     out = ask(project, capsys, "check")[1]
     assert "cards/B1.toml: step 2: STEP CHANGED" in out and "`close B1 --again`" in out, out

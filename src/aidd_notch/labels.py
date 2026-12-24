@@ -35,6 +35,7 @@ LABELS = {
     "output": "Output",
     "not_to_do": "Not to do",
     "note": "Note",
+    "slice": "Slice",
     "state": "State",
     # an item's state, in words
     "done_on": "done on {date}",

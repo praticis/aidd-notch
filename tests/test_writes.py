@@ -9,6 +9,8 @@ from pathlib import Path
 import pytest
 from conftest import B1_STATE, B2_STATE, ask, git, prove, put, state, swap, written
 
+from two import committed
+
 from aidd_notch import cli, lock, ops
 
 LOCK = ".aidd-notch.lock"
@@ -193,12 +195,16 @@ def test_a_closing_over_a_finding_is_refused(project, capsys, spoil, finding):
     assert written(project) == before
 
 
-def test_a_closing_again_opens_the_proof_of_a_step_it_marks_again(project, capsys):
-    swap(project, "cards/B1.toml", "Write an example test that passes.", "Write one example test that passes.")
+def test_a_closing_again_reads_the_proof_of_a_step_it_marks_again(project, capsys):
+    """In its commit, not on the disk."""
     swap(project, "src/test_example.py", "def test_", "def check_")
+    commit = committed(project)
+    swap(project, "src/test_example.py", "def check_", "def test_")
+    swap(project, "state/B1.toml", "3f9c2ab", commit)
+    swap(project, "cards/B1.toml", "Write an example test that passes.", "Write one example test that passes.")
     code, out = ask(project, capsys, "close", "B1", "--again")
-    assert code == 2 and "no proof holds `def test_`" in out, out
-    assert (project / "state" / "B1.toml").read_text(encoding="utf-8") == B1_STATE
+    assert code == 2 and f"- shelf@{commit}: no proof of step 2 holds `def test_`" in out, out
+    assert (project / "state" / "B1.toml").read_text(encoding="utf-8") == B1_STATE.replace("3f9c2ab", commit)
 
 
 def test_a_date_in_the_future_is_refused(project, capsys, monkeypatch):

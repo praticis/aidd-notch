@@ -11,11 +11,18 @@ from aidd_notch.findings import Finding
 # A date and a step number in ASCII digits only: `\d` would also take the digits of other scripts.
 # A path a card gives is one of the project: never absolute, never up with `..`, never into git's own `.git`, in any
 # case of letters and with dots after it, as a disk that does not tell them apart, or Windows, would read it.
-FORMS ={"id": r"[A-Z]{1,2}[0-9]+(?:\.[0-9]+)*", "name": r"[\w.-]+", "mark": r"[0-9a-f]{8}",
-        "path": r"(?!/)(?!(?:.*/)?\.\.(?:/|$))(?!(?i:(?:.*/)?\.git\.*(?:/|$)))[\w./-]+",
+PATH = r"(?!/)(?!(?:.*/)?\.\.(?:/|$))(?!(?i:(?:.*/)?\.git\.*(?:/|$)))[\w./-]+"
+# A repository's path has one form for each folder, as folders are compared by it: up first, then down, and no part of
+# dots only, empty, or git's own.
+PART = r"(?!\.+(?:/|$))(?!(?i:\.git\.*)(?:/|$))[\w.-]+"
+# An id is capitals and digits in ASCII, in parts that a `-`, a `.` or a `_` joins, from a letter to a digit; it names
+# files, so it is no name Windows keeps for a device, which it takes for one before a dot too (`COM1`, `NUL.1`).
+FORMS = {"id": r"(?!(?:CON|PRN|AUX|NUL|COM[0-9]|LPT[0-9])(?![A-Z0-9_-]))[A-Z][A-Z0-9]*(?:[._-][A-Z0-9]+)*(?<=[0-9])",
+         "name": r"[\w.-]+", "mark": r"[0-9a-f]{8}",
+         "path": PATH, "proof": rf"(?:[\w.-]+:)?{PATH}", "repo-path": rf"\.|\.\.(?:/\.\.)*|(?:\.\./)*{PART}(?:/{PART})*",
          "date": r"[0-9]{4}-[0-9]{2}-[0-9]{2}", "commit": r"[\w.-]+@[0-9a-f]{7,40}", "who": r"[a-z][a-z0-9-]{0,31}",
          "number": r"[1-9][0-9]?", "family": r"[a-z0-9][a-z0-9_.-]*", "folder": r"[A-Za-z0-9_-]+(?:/[A-Za-z0-9_-]+)*",
-         "language": r"[A-Za-z]{2,3}(?:-[A-Za-z0-9]{1,8})*", "within": r"[\w.-]+(?:/[\w.-]+)*"}
+         "language": r"[A-Za-z]{2,3}(?:-[A-Za-z0-9]{1,8})*"}
 # what the data calls who verifies an item, and the key of the label a page shows for it
 VERIFIERS = {"anyone": "anyone", "author": "the_author"}
 # key: (kind, required, form of its text)
@@ -28,17 +35,19 @@ LEFT = {"id": ("str", True, "id"), "was": ("str", True, None), "went": ("str", T
 ITEM = {"id": ("str", True, "id"), "title": ("str", True, None), "done_when": ("strs", False, None),
         "sketch": ("strs", False, None), "first_step": ("str", False, None), "verified_by": ("str", True, None),
         "verified_why": ("str", False, None), "depends_on": ("strs", True, "id"), "output": ("str", False, None),
-        "not_to_do": ("str", False, None), "note": ("str", False, None)}
+        "not_to_do": ("str", False, None), "note": ("str", False, None), "slice": ("str", False, "name")}
 CARD = {"item": ("str", True, "id"), "item_mark": ("str", True, "mark"), "executes": ("str", True, None),
         "repos": ("strs", True, "name"), "ordered": ("bool", True, None), "do_not": ("strs", False, None),
         "stop_if": ("strs", False, None), "read": ("tables", False, None), "step": ("tables", True, None)}
 READ = {"path": ("str", True, "path"), "mark": ("str", True, "mark")}
-STEP = {"do": ("str", True, None), "proof": ("strs", True, "path"), "proof_has": ("strs", False, None)}
+# A proof of a repository that is not the root's takes its name before it: `repo:path`.
+STEP = {"do": ("str", True, None), "proof": ("strs", True, "proof"), "proof_has": ("strs", False, None)}
 # A project's `notch.toml`, at its root, optional: the folders it gives, each relative, in ASCII, no part of it hidden.
 NOTCH = {"paths": ("table", False, None), "language": ("str", False, "language"), "labels": ("table", False, None),
-         "repo": ("tables", False, None)}
-# A repository a card may name, and its path from the root: `.` for the root's own, `..` for one beside it.
-REPO = {"name": ("str", True, "name"), "path": ("str", True, "within")}
+         "repo": ("tables", False, None), "slices": ("strs", False, "name")}
+# A repository a card may name, and its path from the root: `.` for the root's own, `..` for one around it, `../x` for one
+# beside it, `x` for one inside it.
+REPO = {"name": ("str", True, "name"), "path": ("str", True, "repo-path")}
 PATHS = {key: ("str", False, "folder") for key in ("roadmap", "cards", "state", "pages")}
 # The state of an item, in state/<ID>.toml, written only by the tool and holding no sentence: a tick for each step, keyed
 # by its number, and the closing. Who is one word, and git keeps the rest of who and when.
@@ -46,7 +55,7 @@ STATE = {"done": ("table", False, None), "closed": ("table", False, None)}
 TICK = {"on": ("str", True, "date"), "by": ("str", True, "who"), "mark": ("str", True, "mark"),
         "found_ready": ("bool", False, None)}
 CLOSING = {"on": ("str", True, "date"), "by": ("str", True, "who"), "item_mark": ("str", True, "mark"),
-           "commits": ("strs", True, "commit")}
+           "commits": ("strs", True, "commit"), "no_card": ("bool", False, None)}
 
 # A text is one line: a page reader sees a short value, and a value of two lines is how a page hid text before.
 BREAKS = "\n\r  "

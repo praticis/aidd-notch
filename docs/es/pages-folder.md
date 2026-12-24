@@ -1,4 +1,4 @@
-<!-- translation of docs/pages-folder.md, git blob 57537c821bdc4ee38fe8e52d066a9d861818f718 -->
+<!-- translation of docs/pages-folder.md, git blob 1f647499cb1819523331ce2c6e523887202475c3 -->
 
 # La carpeta de las páginas
 
@@ -14,8 +14,9 @@ carpeta de la que no se puede saber si es un archivo o no (un enlace en bucle, u
 apunta fuera de la raíz del proyecto, cuyo destino nunca se lee y no cambia la respuesta) es un
 hallazgo en su sitio, y `render`, `step` y `close` se niegan mientras haya una en una carpeta que `render` lista. Un
 nombre que empieza con un punto (un `.DS_Store`) se queda y no se nombra. **Un archivo escrito a mano con la forma de
-una página se borra:** un `pages/roadmap/README.md` es la página de una familia `readme`. Incluso sin `notch.toml`,
-`render` ya no borra un archivo que no es una página, y `check` ya no nombra uno oculto.
+una página se borra:** un `pages/roadmap/README.md` es la página de una familia `readme`, y un `pages/cards/adr-0001.md`
+es la de un ítem `ADR-0001` ([la forma de un id](pieces.md)). Incluso sin `notch.toml`, `render` ya no borra un archivo
+que no es una página, y `check` ya no nombra uno oculto.
 
 `render`, `step` y `close` no escriben nada, ni siquiera el estado, y salen con 2 nombrando la ruta, cuando algo impide
 su escritura, algo que `check` dice antes: un enlace simbólico en cualquier punto de la ruta de una página o de un

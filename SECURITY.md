@@ -19,7 +19,8 @@ write), and runs nothing a card says ([Principles](AGENTS.md#principles)). It re
 fetches by itself; in a partial clone, git fetches the objects it reads
 ([How to run and test](AGENTS.md#how-to-run-and-test)). A report is welcome when the tool:
 
-- reads or writes outside the project's root, or writes through a link;
+- reads outside the project's root and the repositories its `notch.toml` declares, writes outside the root, or writes
+  through a link;
 - runs something that a project's data names;
 - lets a page show what its data does not say.
 

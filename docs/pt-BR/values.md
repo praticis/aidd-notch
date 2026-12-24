@@ -1,4 +1,4 @@
-<!-- translation of docs/values.md, git blob 33ecd4f9262ea1be6da462635182c1c7a7f88afc -->
+<!-- translation of docs/values.md, git blob ab2de9a664eb85fca3fffd53c3396d1876d15b7d -->
 
 # O que um valor pode conter
 
@@ -23,6 +23,8 @@
   contém exatamente o termo.
 - Uma `note` é parte do item dela: editá-la deixa defasada a ficha de um item aberto, e o fechamento de um item fechado,
   como qualquer outra edição.
+- A marca de um item vem do que o item diz, não de onde ele está: o `slice` dele não faz parte dela, e passar um item
+  para outra fatia não deixa nenhuma ficha defasada.
 - Em um arquivo de estado, quem (`by`) é uma palavra em minúsculas, como `agent` ou `author`; uma data é escrita
   `YYYY-MM-DD` em dígitos ASCII; um passo é o número dele como a ficha o conta (`1`, nunca `01`); uma marca tem 8
   dígitos hexadecimais.

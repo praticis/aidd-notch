@@ -189,22 +189,25 @@ def test_another_language_gives_every_label(project, capsys, language):
 REPOS = '[[repo]]\nname = "shelf"\npath = "."\n\n[[repo]]\nname = "my.repo"\npath = "../my.repo"\n'
 
 
-def test_repos_are_declared_and_only_the_root_is_reached(project, capsys, monkeypatch):
-    """With `[[repo]]`, a card names only a repository it declares, a name with a dot included; `close` reaches only
-    the root's, and refuses a commit of one at another path; `check` runs no git."""
+def test_repos_are_declared_and_each_is_reached(project, capsys, monkeypatch):
+    """With `[[repo]]`, a card names only a repository it declares, a name with a dot included; `close` asks each one's
+    git, in its folder, and refuses a commit when it does not answer; `check` runs no git."""
     monkeypatch.setattr(repos, "git", lambda *args, **kwargs: pytest.fail("check ran git"))
     put(project, "notch.toml", REPOS)
     assert ops.check(project)[1] == []
-    swap(project, "cards/B3.toml", 'repos = ["shelf"]', 'repos = ["my.repo", "elsewhere"]')
+    swap(project, "cards/B3.toml", 'repos = ["shelf"]', 'repos = ["shelf", "my.repo", "elsewhere"]')
     assert ask(project, capsys, "render")[0] == 0
     found = [(f.code, f.file, f.params) for f in ops.check(project)[1]]
     assert found == [("repo-undeclared", "cards/B3.toml", {"repo": "elsewhere"})], found
-    swap(project, "cards/B3.toml", 'repos = ["my.repo", "elsewhere"]', 'repos = ["my.repo"]')
+    swap(project, "cards/B3.toml", 'repos = ["shelf", "my.repo", "elsewhere"]', 'repos = ["shelf", "my.repo"]')
+    monkeypatch.undo()
     for n in (1, 2, 3):
         prove(project, "B3", n)
         assert ask(project, capsys, "step", "B3", str(n), "--by", "agent")[0] == 0
-    code, out = ask(project, capsys, "close", "B3", "--by", "author", "--commit", "my.repo@1234567")
-    assert code == 2 and "- my.repo@1234567: its repository cannot be reached: its path is ../my.repo" in out, out
+    code, out = ask(project, capsys, "close", "B3", "--by", "author", "--commit", "shelf@1234567", "--commit",
+                    "my.repo@1234567")
+    for name, place in (("shelf", project), ("my.repo", project / "../my.repo")):
+        assert code == 2 and f"- {name}@1234567: its repository cannot be reached: git cannot be asked from {place}" in out, out
 
 
 

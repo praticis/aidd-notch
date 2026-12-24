@@ -14,7 +14,7 @@
   <a href="README.zh-CN.md">简体中文</a>
 </p>
 
-<!-- translation of README.md, git blob 3d772bdc08cc941d14342e9f162db9a93d0507b7 -->
+<!-- translation of README.md, git blob b151e6eb76f4acb000f97c1613f5dc3e80a62d4a -->
 
 > 本页译自[英文原文](README.md)；两者不一致时，以英文为准。
 
@@ -31,7 +31,7 @@
 - [它的样子](docs/zh-CN/example.md)：示例项目中的一个条目，以及一张执行卡中的一个步骤。
 - [组成部分](docs/zh-CN/pieces.md)：条目、执行卡、状态和页面，以及它们各由谁来写。
 - [命令](docs/zh-CN/commands.md)：每条命令做什么，以及它的退出码说明什么。
-- [项目的 `notch.toml`](docs/zh-CN/notch-toml.md)：它的文件夹、语言、标签和仓库。
+- [项目的 `notch.toml`](docs/zh-CN/notch-toml.md)：它的文件夹、语言、标签、切片和仓库。
 - [`check` 能发现什么](docs/zh-CN/check.md)：每一类问题，从数据的结构到妨碍写入的情形。
 - [状态](docs/zh-CN/state.md)：`step` 和 `close` 写入什么、锁，以及承诺了什么。
 - [页面文件夹](docs/zh-CN/pages-folder.md)：`render` 删除什么、保留什么，以及什么会妨碍写入。
@@ -69,7 +69,7 @@ Sketches (no `done_when`): B5, E3
 No card: B4, E1, E2
 ```
 
-`examples/shelf` 是一个虚构的项目：两个系列中的八个条目，以及三张执行卡（一张已关闭，一张进行中，一张已写好但尚未开始）。它的 `pages/` 文件夹保存 `render` 生成的内容。`examples/estante` 是它的西班牙语孪生项目，文件夹名称不同，也有自己的标签，都在它的 `notch.toml` 中给出。在本仓库的检出中，`./notch status` 无需安装任何东西，就会用检出中的工具对本项目自己的路线图执行。
+`examples/shelf` 是一个虚构的项目：两个系列中的八个条目，以及三张执行卡（一张已关闭，一张进行中，一张已写好但尚未开始）。它的 `pages/` 文件夹保存 `render` 生成的内容。`examples/estante` 是它的西班牙语孪生项目，文件夹名称不同，也有自己的标签，都在它的 `notch.toml` 中给出；这个文件还列出了它的切片，并声明了第二个仓库。这个示例的条目中，有一个是在没有执行卡的情况下关闭的，还有一个关闭时每个仓库各记了一个提交。在本仓库的检出中，`./notch status` 无需安装任何东西，就会用检出中的工具对本项目自己的路线图执行。
 
 ## 工作原理
 

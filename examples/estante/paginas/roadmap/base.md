@@ -56,3 +56,17 @@
   - **Verificado por:** cualquiera
   - **Depende de:** B1
   - **Estado:** puede empezar (sin ficha)
+- [x] C-1 El cartel de la entrada, con el horario
+  - **Hecho cuando:**
+    1. el cartel está en la puerta
+  - **Verificado por:** cualquiera
+  - **Depende de:** B1
+  - **Franja:** `mostrador`
+  - **Estado:** hecho el 2026-11-20 (sin ficha; commits: `estante@5b1e7d0`)
+- [x] E4-2 El catálogo en el sitio
+  - **Hecho cuando:**
+    1. el sitio muestra la lista de libros
+  - **Verificado por:** cualquiera
+  - **Depende de:** B1
+  - **Franja:** `sitio`
+  - **Estado:** hecho el 2026-11-22 ([ficha](../cards/E4-2.md))

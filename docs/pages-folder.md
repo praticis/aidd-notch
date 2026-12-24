@@ -10,8 +10,8 @@ file or not, a link that loops, one into a folder locked away, or one that resol
 target is never read and does not change the answer, is a finding in its place, and `render`, `step` and `close`
 refuse while one is in a folder `render` lists. A name that starts with a dot (a `.DS_Store`) stays and is not
 named. **A file written by hand with a page's form is deleted:** a `pages/roadmap/README.md` is the page of a family
-`readme`. Even with no `notch.toml`, `render` no longer deletes a file that is no page, and `check` no longer names a
-hidden one.
+`readme`, and a `pages/cards/adr-0001.md` is that of an item `ADR-0001` ([an id's form](pieces.md)). Even with no
+`notch.toml`, `render` no longer deletes a file that is no page, and `check` no longer names a hidden one.
 
 `render`, `step` and `close` write nothing, the state included, and exit 2 naming the path, when something stands in
 their way, which `check` says first: a symbolic link anywhere in the path of a page or of a state, from the root in; a

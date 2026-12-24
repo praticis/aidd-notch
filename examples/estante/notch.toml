@@ -1,5 +1,6 @@
 # Estante, the shelf's twin in Spanish: its own folders and labels, and its repository.
 language = "es"
+slices = ["mostrador", "sitio"]
 
 [paths]
 roadmap = "hoja-de-ruta"
@@ -31,6 +32,7 @@ nothing = "nada"
 output = "Resultado"
 not_to_do = "Qué no hacer"
 note = "Nota"
+slice = "Franja"
 state = "Estado"
 done_on = "hecho el {date}"
 in_progress = "en curso, pasos: {done} de {total}"
@@ -75,3 +77,7 @@ no_card_title = "Sin ficha"
 [[repo]]
 name = "estante"
 path = "."
+
+[[repo]]
+name = "sitio"
+path = "../sitio"

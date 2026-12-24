@@ -1,6 +1,6 @@
 """Where each item stands. An item holds no state of its own: its state file says which steps of its card are ticked and
-whether it is closed. It is done when closed, in progress when a step is ticked, and otherwise a sketch, waiting for its
-dependencies, or ready to start."""
+whether it is closed, with its card or with none. It is done when closed, in progress when a step is ticked, and
+otherwise a sketch, waiting for its dependencies, or ready to start."""
 from __future__ import annotations
 
 from aidd_notch.marks import step_mark
@@ -23,7 +23,22 @@ def progress(card: dict, rec: dict) -> tuple[int, int]:
     return sum(str(n) in rec["done"] for n in range(1, len(steps) + 1)), len(steps)
 
 
-def closed(card: dict | None, rec: dict) -> bool:
+def owners(commits: list[str]) -> list[str]:
+    """The repository each commit of a closing is of, by the name before its hash."""
+    return [commit.split("@", 1)[0] for commit in commits]
+
+
+def bare(rec: dict) -> bool:
+    """Whether a record is of an item closed with no card: it says so, and has no tick."""
+    return bool(rec.get("closed", {}).get("no_card")) and not rec["done"]
+
+
+def closed(rm: Roadmap, name: str) -> bool:
+    """Whether an item is done: closed with every step of its card ticked; or with no card, when it has an end, whether a
+    card came after or not."""
+    card, rec = rm.cards.get(name), record(rm, name)
+    if bare(rec):
+        return "done_when" in rm.items.get(name, {})
     return bool(card) and "closed" in rec and progress(card, rec)[0] == progress(card, rec)[1]
 
 
@@ -44,7 +59,7 @@ def shifted(card: dict, rec: dict) -> tuple[int, int] | None:
 
 def states(rm: Roadmap) -> dict[str, tuple[str, list[str]]]:
     """Each item's state and the dependencies it still waits for: done, progress, sketch, waiting or ready."""
-    done = {name for name in rm.items if closed(rm.cards.get(name), record(rm, name))}
+    done = {name for name in rm.items if closed(rm, name)}
     out = {}
     for name, item in rm.items.items():
         waits = [dep for dep in item["depends_on"] if dep not in done]

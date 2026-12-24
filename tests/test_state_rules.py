@@ -164,6 +164,17 @@ def test_a_record_past_the_last_step_that_fits_another_step_says_where(project, 
     assert "state/B1.toml: done 2: the card has no step 2; its tick fits step 1 now" in out, out
 
 
+@pytest.mark.parametrize("rel, line, key", [
+    ("cards/B1.toml", 'proof = ["ci/pipeline.yml"]', "step 1: `proof`"), ("cards/B1.toml", "do = ", "step 1: `do`"),
+    ("state/B1.toml", "commits = ", "closed: `commits`")], ids=["a proof", "what to do", "the commits"])
+def test_a_step_and_a_closing_lack_no_key(project, capsys, rel, line, key):
+    text = (project / rel).read_text(encoding="utf-8")
+    at = text.index(line)
+    put(project, rel, text[:at] + text[text.index("\n", at) + 1:])
+    code, out = ask(project, capsys, "check")
+    assert code == 1 and out.endswith(f"\n1 finding(s):\n- {rel}: {key} is missing\n"), out
+
+
 def test_a_closing_on_open_steps_is_a_finding(project, capsys):
     put(project, "state/B3.toml", '[done]\n1 = { on = "2026-12-01", by = "agent", mark = "d91954a3" }\n\n[closed]\n'
                                   'on = "2026-12-01"\nby = "author"\nitem_mark = "f1d2bf2a"\ncommits = ["shelf@1234567"]\n')

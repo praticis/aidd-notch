@@ -1,4 +1,4 @@
-<!-- translation of docs/values.md, git blob 33ecd4f9262ea1be6da462635182c1c7a7f88afc -->
+<!-- translation of docs/values.md, git blob ab2de9a664eb85fca3fffd53c3396d1876d15b7d -->
 
 # Lo que puede contener un valor
 
@@ -23,6 +23,8 @@
   `proof_has` se dibuja como código que contiene exactamente el término.
 - Una `note` es parte de su ítem: editarla, como cualquier otra edición, deja desfasados la ficha de un ítem abierto y
   el cierre de uno cerrado.
+- La huella de un ítem recoge lo que el ítem dice, no dónde está: su `slice` no forma parte de ella, y mover un ítem a
+  otra franja no deja desfasada ninguna ficha.
 - En un archivo de estado, quién (`by`) es una sola palabra en minúsculas, como `agent` o `author`; una fecha se
   escribe `YYYY-MM-DD` en dígitos ASCII; un paso es su número tal como lo cuenta la ficha (`1`, nunca `01`); una huella
   son 8 dígitos hexadecimales.

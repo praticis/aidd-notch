@@ -1,0 +1,14 @@
+item = "E4-2"
+item_mark = "b291aa9b"
+executes = "un modelo mediano"
+repos = ["estante", "sitio"]
+ordered = true
+
+[[step]]
+do = "Dar la lista de libros en una dirección propia."
+proof = ["src/libros/api.py"]
+proof_has = ["def listar_libros"]
+
+[[step]]
+do = "Mostrar la lista en el sitio."
+proof = ["sitio:paginas/catalogo.html"]

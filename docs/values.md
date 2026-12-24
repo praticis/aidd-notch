@@ -18,6 +18,8 @@
   as a reference such as `&#8203;`. A `proof_has` term is drawn as code that holds exactly the term.
 - A `note` is part of its item: editing it makes an open item's card stale, and a closed item's closing, as any other
   edit does.
+- The mark of an item is what the item says, not where it stands: its `slice` is no part of it, and moving an item to
+  another slice makes no card stale.
 - In a state file, who (`by`) is one lowercase word, such as `agent` or `author`; a date is written `YYYY-MM-DD` in
   ASCII digits; a step is its number as the card counts it (`1`, never `01`); a mark is 8 hex digits.
 - The Python that runs the tool reads the TOML, so write TOML 1.0, which every Python reads. Python 3.15 also takes TOML

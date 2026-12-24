@@ -56,6 +56,7 @@ class Settings:
     language: str = "en"
     labels: tuple = ()
     repos: tuple = ()
+    slices: tuple = ()
 
 
 def settings(root: Path) -> tuple[Settings, list[Finding]]:
@@ -81,7 +82,7 @@ def settings(root: Path) -> tuple[Settings, list[Finding]]:
     if found:
         return Settings(), found
     return Settings(Layout(**given), table.get("language", "en"), tuple(labels.items()),
-                    tuple((row["name"], row["path"]) for row in rows)), []
+                    tuple((row["name"], row["path"]) for row in rows), tuple(table.get("slices", ()))), []
 
 
 def labelled(labels: dict) -> list[Finding]:
@@ -102,9 +103,11 @@ def labelled(labels: dict) -> list[Finding]:
 
 
 def declared(rows: list[dict]) -> list[Finding]:
-    """The repositories a project declares: each with its name, once, and its path, never absolute. A finding says which
-    by its number among them, from 1, since a row without its name has nothing else to be told by."""
-    found, names = [], set()
+    """The repositories a project declares: each with its name, once, and its path, never absolute, and one at most at
+    the root's. A finding says which by its number among them, from 1, since a row without its name has nothing else to
+    be told by."""
+    names, roots = set(), {str(row.get("name")) for row in rows if row.get("path") == "."}
+    found = [Finding("repo-root-twice", SETTINGS)] if len(roots) > 1 else []
     for n, row in enumerate(rows, 1):
         found += shape(row, REPO, SETTINGS, {"repo": str(n)})
         if isinstance(row.get("name"), str):
@@ -323,6 +326,7 @@ def state_text(state: dict) -> str:
         out += [""] if out else []
         out += ["[closed]", f"on = {text(shut['on'])}", f"by = {text(shut['by'])}",
                 f"item_mark = {text(shut['item_mark'])}", f"commits = {texts(shut['commits'])}"]
+        out += ["no_card = true"] if shut.get("no_card") and not done else []
     return "\n".join(out) + "\n"
 
 

@@ -46,6 +46,7 @@ CATALOGUE = {
     "label-www": ("shape", "{where}: {label}: holds `www`, which a page may turn into a link"),
     "label-ignorable": ("shape", "{where}: {label}: holds a character a page does not show (U+{char})"),
     "label-list": ("shape", "{where}: {label}: opens with a number and `.` or `)`, which a page draws as a list"),
+    "repo-root-twice": ("shape", "{where}: two repositories have the path `.`: only one is the root's"),
     "repo-twice": ("shape", "{where}: the repository {name} is declared twice"),
     "folders-overlap": ("shape", "{where}: `{key}` and `{other}` are one folder, or one is inside the other"),
     "family-twice": ("shape", "{where}: another family has the same `file`, and its page would be this one's"),
@@ -86,7 +87,22 @@ CATALOGUE = {
     "proof-without-term": ("rule", "{where}: no proof holds `{term}`"),
     "label-missing": ("rule", "{where}: {label}: missing for the language {language}: the pages draw the English, "
                               "{english!r}, until it is given"),
+    "closed-before": ("rule", "{where}: closed before {dep}"),
+    "closed-sketch": ("rule", "{where}: closes a sketch"),
+    "closed-with-no-card": ("rule", "{where}: was closed with no card, and has one now: take out the card, or the state, "
+                                    "which reopens it"),
+    "closing-commits": ("rule", "{where}: has not one commit of each repository of the card ({repos}): give a "
+                                "`--commit` for each"),
+    "closing-commits-no-card": ("rule", "{where}: a closing with no card has one commit or, when `notch.toml` declares "
+                                        "repositories, at most one of each of those"),
+    "slice-unlisted": ("rule", "{where}: the slice {slice} is not one of the `slices` of `notch.toml`"),
     "repo-undeclared": ("rule", "{where}: names the repository {repo}, which `notch.toml` does not declare"),
+    "repo-root-undeclared": ("rule", "{where}: gives a proof with no repository, and no `[[repo]]` of `notch.toml` has "
+                                     "the path `.`: declare the root's"),
+    "proof-unreached": ("rule", "{where}: the proof {proof} is not checked: the repository {repo} is not at {path}"),
+    "proof-repo-root": ("rule", "{where}: the proof {proof} names the root's repository: give it with no prefix"),
+    "proof-repo-inner": ("rule", "{where}: the proof {proof} is in the folder of another repository: write it {form}"),
+    "proof-repo-not-named": ("rule", "{where}: the proof {proof} is in a repository that `repos` does not name ({repo})"),
     "read-unreadable": ("rule", "{where}: tells to read {path}, which cannot be read as text: {detail}"),
     "proof-unreadable": ("rule", "{where}: the proof {path} cannot be read: {detail}"),
     "page-missing": ("page", "{where}: MISSING PAGE: run `render`"),
@@ -119,16 +135,20 @@ CATALOGUE = {
                              "changes what stands around it"),
     "page-holds-more": ("page", "{where}: the page holds more than the skeleton and the values"),
     "commit-elsewhere": ("commit", "{commit}: not this card's repository ({repos})"),
-    "commit-many-repositories": ("commit", "{commit}: its repository cannot be reached: a card of more than one "
-                                           "repository is closed by hand until the project says where each one is"),
-    "commit-no-git": ("commit", "{commit}: its repository cannot be reached: git cannot be asked from {root}"),
-    "commit-ambiguous": ("commit", "{commit}: more than one object begins so: give more digits"),
+    "commit-many-repositories": ("commit", "{commit}: its repository cannot be reached: declare each repository of the "
+                                           "card in `notch.toml`"),
+    "commit-no-git": ("commit", "{commit}: its repository cannot be reached: git cannot be asked from {path}"),
+    "commit-ambiguous": ("commit", "{commit}: more than one object, or a branch or a tag, takes this name: give the whole "
+                                   "hash"),
     "commit-not-commit": ("commit", "{commit}: is a {object}, not a commit"),
     "commit-shallow": ("commit", "{commit}: its repository cannot be reached: this clone of it is shallow, and the "
                                  "commit may be older"),
-    "commit-missing": ("commit", "{commit}: no such commit in the root's git"),
-    "commit-unreachable": ("commit", "{commit}: its repository cannot be reached: its path is {path}, and only the root's "
-                                     "is reached until a later release"),
+    "commit-missing": ("commit", "{commit}: no such commit in its repository's git"),
+    "proof-ignored": ("commit", "git ignores {path}: add it to its repository, or give the step another proof"),
+    "commit-unread": ("commit", "{commit}: git found it and did not give each proof in it: in a partial clone, reach its "
+                                "origin and try again"),
+    "commit-without-proof": ("commit", "{commit}: does not hold {path}, the proof of step {step}"),
+    "commit-without-term": ("commit", "{commit}: no proof of step {step} holds `{term}`"),
 }
 
 

@@ -3,7 +3,7 @@
 `marks`; `./notch step ID N [--author]`, by `agent` or `author`; `./notch close ID`, by `author`, with the last commit
 of the item's branch, once it holds the tip of `origin/main`, unless the card is complete, or the item closed, there,
 or on `main` with the merge that completed the card; `./notch close ID --again`, as given. A `--by` or a `--commit`
-given wins. It never fetches, commits or pushes; in a partial clone, git fetches the objects it reads."""
+given wins, and a card of another repository than the root's, or an item with none, asks for `--commit`. It never fetches, commits or pushes; in a partial clone, git fetches the objects it reads."""
 import importlib.util
 import os
 import shlex
@@ -93,16 +93,30 @@ def unheld(name: str) -> list[str]:
         known(f"HEAD:{path}") and git("hash-object", "--path", path, path) == git("rev-parse", f"HEAD:{path}"))]
 
 
+def alone(name: str, card: dict) -> str:
+    """The repository of a card, refused when it is not one, the root's: this launcher reads the root's history, and
+    names no commit of another."""
+    repos, places = card.get("repos", []), dict(store.settings(ROOT)[0].repos)
+    if len(repos) != 1:
+        raise Refused(f"{name}'s card names {len(repos)} repositories: give --commit, one for each")
+    if places.get(repos[0], ".") != ".":
+        raise Refused(f"{name}'s card is of {repos[0]}, not of the root's repository: give --commit")
+    return repos[0]
+
+
 def closing(name: str) -> str:
     """The commit a closing names: on the item's branch, its last commit, unless `left()` refuses the branch; on
     `main`, the merge that completed the card."""
     # A user's `status.showUntrackedFiles=no` would hide a proof never added: the commit named would lack it.
     if git("status", "--porcelain", "--untracked-files=all"):
         raise Refused("the tree has changes: commit or drop them first")
+    if (card := shown("HEAD", f"cards/{name}.toml")) is None:
+        raise Refused(f"{name} has no card at HEAD: give --commit, and --no-card to close an item with none")
     if not complete("HEAD", name):
         raise Refused(f"{name}'s card at HEAD has a step not ticked")
     if "closed" in recorded("HEAD", name):
         raise Refused(f"{name} is closed: a fix takes the closing out first; `close --again` records only an edit")
+    alone(name, card)
     if hidden := unheld(name):
         raise Refused(f"HEAD does not hold {', '.join(hidden)} as the disk has it: "
                       "commit it, or see what git hides or converts")
@@ -170,10 +184,7 @@ def close(rest: list[str]) -> list[str]:
         text, why = store.opened(ROOT, f"cards/{rest[0]}.toml")
         if text is None:
             raise Refused(f"cards/{rest[0]}.toml cannot be read ({why or 'No such file or directory'})")
-        repos = tomllib.loads(text).get("repos", [])
-        if len(repos) != 1:
-            raise Refused(f"{rest[0]}'s card names {len(repos)} repositories: give --commit")
-        rest = [*rest, "--commit", f"{repos[0]}@{commit}"]
+        rest = [*rest, "--commit", f"{alone(rest[0], tomllib.loads(text))}@{commit}"]
     return ["close", *rest, *([] if given(rest, "--by") else ["--by", "author"])]
 
 

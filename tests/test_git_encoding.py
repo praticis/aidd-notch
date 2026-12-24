@@ -6,7 +6,8 @@ import subprocess
 import sys
 
 import pytest
-from conftest import ASCII, LAUNCHED, git, notch, put, state, swap
+from conftest import ASCII, LAUNCHED, git, notch, put, said_in, state, swap
+from two import close, committed, ticked
 
 # A `git` that complains at each answer, a sound one too, as one in French does on a Latin-1 system.
 GIT = """#!/bin/sh
@@ -35,20 +36,22 @@ def asked(command, env):
 
 def begun(root, hidden=""):
     """A branch, its name and the card with accents, that does all of an item `origin/main` has no state of; with a
-    proof that git is told to ignore, when one is given."""
+    proof that git is told to ignore once it is ticked, when one is given."""
     ticks = (root / "state" / "B2.toml").read_text(encoding="utf-8")
     git(root, "rm", "-q", "state/B2.toml")
     swap(root, "cards/B2.toml", "Do not store the book's cover", "Do not store the book's cover, the índice")
     if hidden:
         swap(root, "cards/B2.toml", '"src/books/test_api.py"', f'"src/books/test_api.py", "{hidden}"')
-        put(root, hidden, "what the work left\n")
-        (root / ".git" / "info" / "exclude").write_text(f"{hidden}\n", encoding="utf-8")
     git(root, "commit", "-q", "-a", "-m", "an item not begun")
     git(root, "update-ref", "refs/remotes/origin/main", "main")
     git(root, "switch", "-q", "-c", "correção")
     put(root, "state/B2.toml", ticks)
+    if hidden:
+        put(root, hidden, "what the work left\n")
     for n in ("3", "4"):
         assert notch(root, "step", "B2", n).returncode == 0
+    if hidden:
+        put(root, ".git/info/exclude", f"{hidden}\n")
     git(root, "add", "-A")
     git(root, "commit", "-q", "-m", "the item's work")
 
@@ -58,6 +61,16 @@ def test_what_git_keeps_is_read_as_utf_8_on_an_ascii_system(repo):
     done = asked([repo / "notch", "close", "B2"], ASCII)
     assert done.returncode == 0, done.stderr
     assert state(repo, "B2")["closed"]["commits"] == [f"shelf@{git(repo, 'rev-parse', 'HEAD').strip()}"]
+
+
+def test_a_commit_is_asked_for_a_name_the_system_cannot_write(project, capsys):
+    put(project, "docs/índice.md", "The shelf.\n")
+    ticked(project, capsys, ["shelf"], (["docs/índice.md"], []))
+    lib, commit = committed(project, {"README": "None yet."}), committed(project)
+    assert close(project, capsys, f"shelf@{commit}")[0] == 0
+    code, _, err = said_in(project, ASCII, "close", "B3", "--again", "--commit", f"shelf@{lib}")
+    assert code == 2 and f"shelf@{lib}: does not hold docs/\\xedndice.md, the proof of step 1" in err.decode(), err
+    assert said_in(project, ASCII, "close", "B3", "--again", "--commit", f"shelf@{commit}")[0] == 0
 
 
 @pytest.mark.skipif(sys.getfilesystemencoding() != "utf-8", reason="a file's name is UTF-8 on Windows")

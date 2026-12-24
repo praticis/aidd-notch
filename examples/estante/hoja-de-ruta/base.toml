@@ -60,3 +60,19 @@ title = "El horario de la biblioteca en el sitio"
 done_when = ["el sitio muestra el horario de la semana"]
 verified_by = "anyone"
 depends_on = ["B1"]
+
+[[item]]
+id = "C-1"
+title = "El cartel de la entrada, con el horario"
+done_when = ["el cartel está en la puerta"]
+verified_by = "anyone"
+depends_on = ["B1"]
+slice = "mostrador"
+
+[[item]]
+id = "E4-2"
+title = "El catálogo en el sitio"
+done_when = ["el sitio muestra la lista de libros"]
+verified_by = "anyone"
+depends_on = ["B1"]
+slice = "sitio"

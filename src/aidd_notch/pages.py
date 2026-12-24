@@ -74,13 +74,14 @@ def words(name: str, rm: Roadmap, st: dict) -> L:
 
 
 def standing(name: str, rm: Roadmap, st: dict, link: str) -> list:
-    """An item's state in words, with the link to its card."""
+    """An item's state in words, with the link to its card, or, once it is done with none, the commits of its closing."""
     said = words(name, rm, st)
     if st[name][0] == "sketch":
         return [said]
     if rm.cards.get(name):
         return [said, " ([", label(rm, "card"), f"]({link}cards/{name}.md))"]
-    return [said, " (", label(rm, "no_card"), ")"]
+    kept = ["; ", label(rm, "commits"), f": {code(record(rm, name)['closed']['commits'])}"] if st[name][0] == "done" else []
+    return [said, " (", label(rm, "no_card"), *kept, ")"]
 
 
 def entries(rm: Roadmap, key: str, values: list[str], file: str, place: dict, numbered: bool) -> list:
@@ -115,6 +116,8 @@ def item_rest(rm: Roadmap, item: dict, st: dict) -> list:
     for key in ("output", "not_to_do", "note"):
         if key in item:
             parts += ["  - **", label(rm, key), ":** ", V(item[key], file, {**at, "key": key}), "\n"]
+    if "slice" in item:
+        parts += ["  - **", label(rm, "slice"), ":** ", V(item["slice"], file, {**at, "key": "slice"}, code=True), "\n"]
     return parts + ["  - **", label(rm, "state"), ":** ", *standing(item["id"], rm, st, "../"), "\n"]
 
 
@@ -174,7 +177,7 @@ def card_page(rm: Roadmap, name: str, card: dict, st: dict) -> list:
             for k, line in enumerate(card[key], 1):
                 parts += ["- ", V(line, at, {"key": key, "entry": str(k)}), "\n"]
     parts += ["\n## ", label(rm, "closing"), "\n\n"]
-    if closed(card, rec):
+    if closed(rm, name):
         shut = rec["closed"]
         parts += ["- [x] ", label(rm, "closed_by"), " ", V(shut["by"], kept, {"closed": "", "key": "by"}), " ",
                   label(rm, "on_date", date=shut["on"]), " (", label(rm, "commits"), f": {code(shut['commits'])})\n"]
