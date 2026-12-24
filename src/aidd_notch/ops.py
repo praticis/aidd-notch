@@ -122,14 +122,14 @@ def asked(rm: Roadmap, name: str, card: dict | None, now: list[str], given: list
     each one given is found by its repository's git, and so is each one a proof is read in; and they hold the proofs."""
     places, first = dict(rm.settings.repos), rooted(rm.settings.repos)
     # One commit of the root's repository, left as it was, still attests the steps left as they were. Of any other, and
-    # of more than one, which tree answers for a proof is what `notch.toml` says today: each step is read again.
-    kept = len(now) == 1 and hashes(now) == hashes(before) and (not places or owners(now) == [first])
+    # of more than one, which tree answers for a proof is what `notch.toml` says today: each step is read again. With
+    # none declared, there is only one.
+    kept = hashes(now) == hashes(before) and (not places or owners(now) == [first])
     steps = {n: step for n, step in enumerate(card["step"], 1) if n in renewed or not kept} if card else {}
     read = {split(proof)[0] or first for step in steps.values() for proof in step["proof"]}
     sought = [commit for commit, repo in zip(now, owners(now))
               if commit in given or read and (not places or repo in read)]
-    unwritable(name, repos.unfound(rm.root, places, sought) or
-               (repos.lacking(rm.root, places, first, steps, now) if steps else []))
+    unwritable(name, repos.unfound(rm.root, places, sought) or repos.lacking(rm.root, places, first, steps, now))
 
 
 def hashes(commits: list[str]) -> list[str]:
@@ -216,10 +216,11 @@ def unclosable(name: str, card: dict | None, rec: dict, asked: tuple) -> str | N
 
 
 def remarked(card: dict | None, own: dict) -> frozenset[int]:
-    """Gives each tick the mark of what its step says now; the steps whose mark changed, whose proof is read again."""
+    """Gives each tick the mark of what its step says now; the steps whose mark changed, whose proof is read again. An item
+    closed with no card has no tick."""
     renewed = set()
     for n, tick in own.get("done", {}).items():
-        if card and int(n) <= len(card["step"]) and tick["mark"] != (now := step_mark(card["step"][int(n) - 1])):
+        if int(n) <= len(card["step"]) and tick["mark"] != (now := step_mark(card["step"][int(n) - 1])):
             tick["mark"] = now
             renewed.add(int(n))
     return frozenset(renewed)
