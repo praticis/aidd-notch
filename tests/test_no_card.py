@@ -174,13 +174,15 @@ def test_the_closing_of_no_item_is_one_finding(project, capsys):
 
 
 def test_a_closed_card_taken_out_is_found(project, capsys):
-    """The card of a closed item deleted with its ticks leaves a closing that does not say it had no card."""
+    """The card of a closed item deleted with its ticks leaves a closing that does not say it had no card; one that says
+    so by hand, over the ticks, closes nothing."""
     text = (project / "state" / "B1.toml").read_text(encoding="utf-8")
     (project / "cards" / "B1.toml").unlink()
     assert "state/B1.toml: is the state of an item with no card" in judged(project, capsys)
-    put(project, "state/B1.toml", text[text.index("[closed]"):])
-    assert "state/B1.toml: is the state of an item with no card" in judged(project, capsys)
-    assert "Done: none\n" in ask(project, capsys, "status")[1]
+    for left in (text[text.index("[closed]"):], f"{text}no_card = true\n"):
+        put(project, "state/B1.toml", left)
+        assert "state/B1.toml: is the state of an item with no card" in judged(project, capsys)
+        assert "Done: none\n" in ask(project, capsys, "status")[1]
 
 
 def test_a_card_that_comes_after_is_one_finding(project, capsys, known):

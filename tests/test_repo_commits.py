@@ -4,7 +4,7 @@ import os
 
 import pytest
 from conftest import ask, git, put, state, swap, written
-from two import API, BESIDE, carded, close, committed, declare, ticked
+from two import API, BESIDE, carded, close, committed, declare, refused, ticked
 
 from aidd_notch import ops
 
@@ -54,6 +54,21 @@ def test_a_closing_has_a_commit_of_each_repository(both, capsys):
         code, out = close(root, capsys, given["shelf"], again=True)
         assert code == 2 and NOT_EACH in out, out
         assert close(root, capsys, given["lib"], given["shelf"], again=True)[0] == 0 and ops.check(root)[1] == []
+
+
+def test_a_term_is_asked_of_the_proofs_of_its_own_step(both, capsys):
+    """One that only the proof of another step holds, in its commit, is missing."""
+    root, _, lib = both
+    where, own = root.parent / "lib", f"shelf@{committed(root, {'docs/books.md': API})}"
+    without = f"lib@{committed(where, {'src/api.py': 'def shown():'})}"
+    put(where, "src/api.py", API)
+    assert refused(root, [own, without]) == [("commit-without-term", without, "def listed")]
+    assert close(root, capsys, own, f"lib@{lib}")[0] == 0
+
+
+def test_a_repository_the_card_names_twice_asks_one_commit(project, capsys):
+    own = done(project, capsys, ["shelf", "shelf"], (["docs/books.md"], []))
+    assert close(project, capsys, f"shelf@{own}")[0] == 0 and ops.check(project)[1] == []
 
 
 def test_a_card_that_grows_a_repository_asks_a_commit_of_it(both, capsys):
