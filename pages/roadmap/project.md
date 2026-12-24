@@ -150,3 +150,13 @@
   - **Depends on:** P14
   - **Not to do:** change `src/`, the launcher, `tools/`, `.github/`, the format or the ruleset, or how `close` finds the commit it names
   - **State:** done on 2026-12-23 ([card](../cards/P6.md))
+- [ ] P4 `./notch close` names the last commit wherever it runs
+  - **Sketch:**
+    - missing what naming `HEAD` on `main` too would let through, that today's launcher refuses by reading the history
+    - missing what becomes of the merge that completed the card, which a closing on `main` names today, as a closed item promises
+    - missing what it answers in a partial clone offline, where git cannot read the files of an old commit
+  - **First step:** list, by the launcher's tests, each refusal the shorter rule would drop, and what each has caught
+  - **Verified by:** anyone
+  - **Depends on:** P3
+  - **Note:** to be done after every other item, once it is weighed again whether it is worth doing
+  - **State:** a sketch: it has no end yet

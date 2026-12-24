@@ -201,3 +201,16 @@ sketch = [
 first_step = "plant both in a throwaway repository, beside a merge of `main` with no conflict, and list what git shows of each"
 verified_by = "anyone"
 depends_on = ["N7"]
+
+[[item]]
+id = "N10"
+title = "A finding for an open item whose steps are all ticked"
+sketch = [
+  "missing what it adds to `status`, which already says that every step is done and that the author has yet to close it",
+  "missing where it is judged: among a card's rules, it refuses the last tick itself",
+  "missing how `check` passes in a pull request between its last tick and its closing, where the review happens",
+]
+first_step = "count, in this project's history, the items left open with every step ticked, and what each one cost"
+verified_by = "anyone"
+depends_on = ["N5"]
+note = "to be done after every other item, once it is weighed again whether it is worth doing"

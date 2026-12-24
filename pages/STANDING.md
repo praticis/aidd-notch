@@ -6,5 +6,5 @@
 - **In progress:** none
 - **Can start:** none
 - **Waiting:** N8 ← N16; N9 ← N8; A1 ← N9
-- **Sketches:** P9, P13, N11, N15, N16, A2, A3, A4, A5, A6
+- **Sketches:** P9, P13, P4, N11, N15, N16, N10, A2, A3, A4, A5, A6
 - **No card:** N8, N9, A1
