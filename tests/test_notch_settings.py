@@ -9,6 +9,7 @@ import sys
 from pathlib import Path
 
 import aidd_notch
+import pytest
 from conftest import EXAMPLE, LAUNCHED, git, notch
 
 CHECKOUT = EXAMPLE.parents[1]
@@ -70,6 +71,21 @@ def test_check_in_a_container_quotes_each_option(tmp_path):
     script = (tmp_path / "docker.log").read_text(encoding="utf-8").splitlines()[-1]
     assert script.endswith(f"python -m aidd_notch check {shlex.quote(option)}"), script
     assert done.returncode == 2 and not planted.exists(), done
+
+
+@pytest.mark.parametrize("target, why", [("../out.toml", "it resolves outside the project's root"),
+                                         (None, "No such file or directory")], ids=["outside", "missing"])
+def test_check_in_a_container_reads_no_version_outside_the_root(tmp_path, target, why):
+    """The version of the renderer is what `pyproject.toml` pins: one by a link out of the root is not read, and nothing
+    of it is said, nor is any container run."""
+    root, env = launcher(tmp_path)
+    (tmp_path / "out.toml").write_text('[project]\ndependencies = ["cmarkgfm==0; echo CANARY"]\n', encoding="utf-8")
+    (root / "pyproject.toml").unlink()
+    if target:
+        (root / "pyproject.toml").symlink_to(target)
+    done = subprocess.run([sys.executable, "-S", str(root / "notch"), "check"], env=env, capture_output=True, text=True)
+    assert done.returncode == 2 and done.stderr == f"notch: pyproject.toml cannot be read ({why})\n", done
+    assert not (tmp_path / "docker.log").exists()
 
 
 def test_the_launcher_refuses_other_paths(repo):
