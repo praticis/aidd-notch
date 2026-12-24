@@ -26,7 +26,7 @@ FORMS = {"": r"(ROADMAP|STANDING)\.md", "roadmap": r"[a-z0-9][a-z0-9_.-]*\.md",
 
 def page_form(key: str, name: str) -> bool:
     """Whether a name has the form of a page of a folder of the pages, or of its `.partial`."""
-    return re.fullmatch(f"{FORMS[key]}(\\.partial)?", name, re.IGNORECASE) is not None
+    return re.fullmatch(f"{FORMS[key]}(\\.partial)?", name, re.IGNORECASE | re.ASCII) is not None
 
 
 def goes(root: Path, pages: str, rel: str) -> bool:
