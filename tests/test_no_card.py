@@ -34,7 +34,8 @@ do = "Print the sign."
 proof = ["docs/architecture.md"]
 '''
 CLOSE = ("close", "B9", "--no-card", "--by", "author", "--commit", "shelf@1234567")
-HAS = "a closing with no card has at most one commit of each repository that `notch.toml` declares"
+HAS = ("a closing with no card has one commit or, when `notch.toml` declares repositories, at most one of each of "
+       "those")
 
 
 @pytest.fixture

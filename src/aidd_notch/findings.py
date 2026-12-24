@@ -91,9 +91,10 @@ CATALOGUE = {
     "closed-sketch": ("rule", "{where}: closes a sketch"),
     "closed-with-no-card": ("rule", "{where}: was closed with no card, and has one now: take out the card, or the state, "
                                     "which reopens it"),
-    "closing-commits": ("rule", "{where}: has not one commit of each repository of the card ({repos})"),
-    "closing-commits-no-card": ("rule", "{where}: a closing with no card has at most one commit of each repository that "
-                                        "`notch.toml` declares"),
+    "closing-commits": ("rule", "{where}: has not one commit of each repository of the card ({repos}): give a "
+                                "`--commit` for each"),
+    "closing-commits-no-card": ("rule", "{where}: a closing with no card has one commit or, when `notch.toml` declares "
+                                        "repositories, at most one of each of those"),
     "slice-unlisted": ("rule", "{where}: the slice {slice} is not one of the `slices` of `notch.toml`"),
     "repo-undeclared": ("rule", "{where}: names the repository {repo}, which `notch.toml` does not declare"),
     "repo-root-undeclared": ("rule", "{where}: gives a proof with no repository, and no `[[repo]]` of `notch.toml` has "

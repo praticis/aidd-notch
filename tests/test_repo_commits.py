@@ -8,7 +8,7 @@ from two import API, BESIDE, carded, close, committed, declare, ticked
 
 from aidd_notch import ops
 
-NOT_EACH = "has not one commit of each repository of the card (shelf, lib)"
+NOT_EACH = "has not one commit of each repository of the card (shelf, lib): give a `--commit` for each"
 
 
 def done(root, capsys, repos, *steps):
