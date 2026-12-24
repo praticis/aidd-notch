@@ -1,11 +1,13 @@
 """The launcher `notch` before it names the last commit: each proof compared where its links lead, in `HEAD` and on the
-disk, so that the commit holds what the closing judges."""
+disk, so that the commit holds what the closing judges. And what it asks of git runs no program that a repository's
+settings name, but a filter, without which a tree that has one looks changed."""
 import os
 import subprocess
 import sys
 
 import pytest
 from conftest import LAUNCHED, git, notch, put, state, swap
+from test_notch import merged
 from test_notch_routes import HIDDEN, grown_by, ticked
 from two import carded
 
@@ -121,3 +123,30 @@ def test_close_says_when_git_does_not_list_the_commit(repo, tmp_path):
                             env={**LAUNCHED, "PATH": f"{fake.parent}{os.pathsep}{os.environ['PATH']}"})
     assert answer.returncode == 2 and "closed" not in state(repo, "B2")
     assert answer.stderr == "notch: git does not say what HEAD holds of the card's proofs: try again\n"
+
+
+def on_the_branch(root):
+    done(root, GUARD, by_a_link)
+
+
+def on_main(root):
+    merged(root, "B2:3", "B2:4")
+
+
+@pytest.mark.parametrize("where", [on_the_branch, on_main], ids=lambda one: one.__name__)
+def test_close_runs_no_monitor_and_no_hook_of_the_index(repo, tmp_path, where):
+    """`git status` runs both, the hook when it writes what it learned of a file whose times changed."""
+    where(repo)
+    ran, spy = tmp_path / "ran", tmp_path / "spy"
+    put(tmp_path, "spy", f'#!/bin/sh\necho "$0" >> {ran}\n')
+    put(repo, ".git/hooks/post-index-change", spy.read_text(encoding="utf-8"))
+    for program in (spy, repo / ".git" / "hooks" / "post-index-change"):
+        program.chmod(0o755)
+    git(repo, "config", "core.fsmonitor", str(spy))
+    os.utime(repo / "src" / "books" / "model.py", (1, 1))
+    git(repo, "status", "--porcelain")
+    assert {os.path.basename(line) for line in ran.read_text(encoding="utf-8").splitlines()} == {"spy", "post-index-change"}
+    ran.unlink()
+    os.utime(repo / "src" / "books" / "model.py", (2, 2))
+    answer = notch(repo, "close", "B2")
+    assert answer.returncode == 0 and not ran.exists(), (answer.stderr, ran.exists() and ran.read_text(encoding="utf-8"))

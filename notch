@@ -24,9 +24,10 @@ OWN = [f":(exclude){folder}" for folder in (store.STATES, store.Layout().pages, 
 
 
 def git(*args: str) -> str:
+    # The program that watches a repository's files is never run, nor the hook of an index that a `status` writes again.
+    own = ["git", "--no-optional-locks", "-c", "core.fsmonitor=false", "-C", str(ROOT)]
     # A complaint is in the system's encoding, and a name in any: a byte that is not UTF-8 is said escaped.
-    done = subprocess.run(["git", "-C", str(ROOT), *args], capture_output=True, encoding="utf-8",
-                          errors="backslashreplace")
+    done = subprocess.run([*own, *args], capture_output=True, encoding="utf-8", errors="backslashreplace")
     if done.returncode:
         raise Refused(done.stderr.strip() or f"git {args[0]} failed")
     return done.stdout.strip()
