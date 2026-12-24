@@ -2,14 +2,15 @@
 root, and said, when that folder is not there, as one that no one looked at."""
 import os
 import subprocess
+import sys
 
 import pytest
-from conftest import ask, put, written
-from two import BESIDE, carded, declare, ticked
+from conftest import ASCII, ask, put, said_in, written
+from two import BESIDE, carded, committed, declare, ticked
 
 from aidd_notch import ops
 from aidd_notch.findings import say
-from aidd_notch.inside import GITS
+from aidd_notch.inside import GITS, UNWRITTEN
 from aidd_notch.reach import OUT
 
 AWAY = "is not checked: the repository lib is not at ../lib"
@@ -117,6 +118,24 @@ def test_a_repository_out_of_reach_is_said(beside, capsys, gone):
         assert code == 2 and AWAY in out and written(beside) == kept, out
     code, out = ask(beside, capsys, "step", "B2", "1", "--by", "agent", "--again")
     assert code == 0, out
+
+
+@pytest.mark.skipif(sys.platform in ("darwin", "win32"), reason="a folder's name there is in no locale's encoding")
+def test_a_repository_whose_name_the_locale_cannot_write_is_a_finding(project, capsys):
+    """As a proof of the root's of such a name: no command fails for it, and nothing is written."""
+    commit = committed(project.parent / "préstamos", {"src/api.py": "def listed():\n"})
+    declare(project, {"shelf": ".", "lib": "../préstamos"})
+    why = f"the proof lib:src/api.py cannot be read: {UNWRITTEN}"
+    shut = ("close", "B3", "--by", "author", "--commit", f"lib@{commit}", "--commit", f"shelf@{commit}")
+    for proof, code, says, args in (
+            ("lib:src/api.py", 1, why, ("check",)),
+            ("lib:src/api.py", 2, why, ("step", "B3", "1", "--by", "agent", "--again")),
+            ("docs/a.md", 2, f"- lib@{commit}: its repository cannot be reached", shut)):
+        put(project, "docs/a.md", "def listed():\n")
+        ticked(project, capsys, ["shelf", "lib"], ([proof], ["def listed"]))
+        kept = written(project)
+        done, out, err = said_in(project, ASCII, *args)
+        assert done == code and says in (out + err).decode() and written(project) == kept, (args, out, err)
 
 
 def test_a_step_not_ticked_asks_for_no_repository(beside, capsys):

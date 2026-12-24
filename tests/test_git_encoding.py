@@ -6,7 +6,8 @@ import subprocess
 import sys
 
 import pytest
-from conftest import ASCII, LAUNCHED, git, notch, put, state, swap
+from conftest import ASCII, LAUNCHED, git, notch, put, said_in, state, swap
+from two import close, committed, ticked
 
 # A `git` that complains at each answer, a sound one too, as one in French does on a Latin-1 system.
 GIT = """#!/bin/sh
@@ -60,6 +61,16 @@ def test_what_git_keeps_is_read_as_utf_8_on_an_ascii_system(repo):
     done = asked([repo / "notch", "close", "B2"], ASCII)
     assert done.returncode == 0, done.stderr
     assert state(repo, "B2")["closed"]["commits"] == [f"shelf@{git(repo, 'rev-parse', 'HEAD').strip()}"]
+
+
+def test_a_commit_is_asked_for_a_name_the_system_cannot_write(project, capsys):
+    put(project, "docs/índice.md", "The shelf.\n")
+    ticked(project, capsys, ["shelf"], (["docs/índice.md"], []))
+    lib, commit = committed(project, {"README": "None yet."}), committed(project)
+    assert close(project, capsys, f"shelf@{commit}")[0] == 0
+    code, _, err = said_in(project, ASCII, "close", "B3", "--again", "--commit", f"shelf@{lib}")
+    assert code == 2 and f"shelf@{lib}: does not hold docs/\\xedndice.md, the proof of step 1" in err.decode(), err
+    assert said_in(project, ASCII, "close", "B3", "--again", "--commit", f"shelf@{commit}")[0] == 0
 
 
 @pytest.mark.skipif(sys.getfilesystemencoding() != "utf-8", reason="a file's name is UTF-8 on Windows")

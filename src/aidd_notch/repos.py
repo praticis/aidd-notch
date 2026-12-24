@@ -22,13 +22,16 @@ FOLLOWED = (b"symlink", b"dangling", b"loop", b"notdir")
 
 
 def git(where: Path, *args: str, given: str = "") -> subprocess.CompletedProcess | None:
-    """Git run on a folder, its answer in bytes, or none when it cannot run: not installed, or past its time."""
+    """Git run on a folder, its answer in bytes, or none when it cannot run: not installed, past its time, or given a
+    name that the system does not take, as one the locale's encoding cannot write."""
+    # A path of a commit is in UTF-8 whatever the system's encoding, which may not have its letters.
+    words = [arg.encode("utf-8", "surrogateescape") for arg in args]
     env = {key: value for key, value in os.environ.items() if key not in ELSEWHERE}
     try:
         # Its complaints are in the system's encoding, which Python may not take for its own: no one reads them.
-        return subprocess.run(["git", "-C", str(where), *args], input=given.encode("utf-8"), stdout=subprocess.PIPE,
+        return subprocess.run(["git", "-C", str(where), *words], input=given.encode("utf-8"), stdout=subprocess.PIPE,
                               stderr=subprocess.DEVNULL, timeout=10, env=env)
-    except (OSError, subprocess.TimeoutExpired):
+    except (OSError, UnicodeError, subprocess.TimeoutExpired):
         return None
 
 

@@ -6,7 +6,7 @@ import os
 from pathlib import Path, PurePosixPath
 
 from aidd_notch.findings import Finding
-from aidd_notch.inside import OUTSIDE
+from aidd_notch.inside import OUTSIDE, UNWRITTEN
 from aidd_notch.store import NOT_REGULAR, Roadmap, opened
 
 # What a read says of a proof that resolves outside a repository that is not the root's.
@@ -82,8 +82,11 @@ def read(rm: Roadmap, proof: str) -> tuple[str | None, tuple[str, dict] | None]:
     place = repos.get(repo, ".")
     if repo is not None and repo not in repos:
         return None, None
-    # Without the links and the `..` of its path, a folder is told from what is around it.
-    where = rm.root if place == "." else Path(os.path.realpath(rm.root / place))
+    try:
+        # Without the links and the `..` of its path, a folder is told from what is around it.
+        where = rm.root if place == "." else Path(os.path.realpath(rm.root / place))
+    except UnicodeError:
+        return "", ("proof-unreadable", {"path": proof, "detail": UNWRITTEN})
     if place != "." and not os.path.lexists(where / ".git"):
         return None, ("proof-unreached", {"proof": proof, "repo": repo, "path": place})
     text, why = opened(where, path, errors="replace")
