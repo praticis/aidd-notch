@@ -1,4 +1,4 @@
-<!-- translation of docs/check.md, git blob 7fa281e790b10c2fbe76a2cb26472067d54cd603 -->
+<!-- translation of docs/check.md, git blob da392eabba5af791cdbcad87b136b25667d0ed79 -->
 
 # Lo que encuentra `check`
 
@@ -57,7 +57,9 @@
   cada hallazgo con un `code` estable, su `file`, su `place` y sus `params`, en el orden del texto, en ASCII. Cada valor
   de un `place` es un texto: el que escribe la frase del hallazgo, salvo en `read`, donde es el número del `[[read]]`
   contado desde 1, y en `closed`, donde está vacío; sin garantía cuando el valor en los datos no es un texto (un `id`
-  dado como lista). Un código nunca se reutiliza; cada uno tiene un tipo (`shape`, `rule`, `page`, `commit`), dado en
-  `src/aidd_notch/findings.py`. A partir de la primera versión publicada, los códigos y las claves de `[labels]`
+  dado como lista). Un código nunca se reutiliza; cada uno tiene un tipo (`shape`, `rule`, `page`, `commit`, `range`),
+  dado en `src/aidd_notch/findings.py`. A partir de la primera versión publicada, los códigos y las claves de `[labels]`
   conservan sus nombres. Un código o un parámetro nuevo es una adición; `format` cambia solo cuando un campo cambia de
-  significado o desaparece.
+  significado o desaparece. `closings --json` imprime `{"format": 1, "judged", "elsewhere", "findings"}`: el archivo de
+  estado de cada cierre juzgado, el de cada cierre cuyos commits son todos de otro repositorio, y los hallazgos, en la
+  misma forma, del tipo `range`.

@@ -1,4 +1,4 @@
-<!-- translation of docs/check.md, git blob 7fa281e790b10c2fbe76a2cb26472067d54cd603 -->
+<!-- translation of docs/check.md, git blob da392eabba5af791cdbcad87b136b25667d0ed79 -->
 
 # O que o `check` encontra
 
@@ -53,10 +53,12 @@
   depois do merge desse pull request.
 - **O que impede uma escrita:** veja [A pasta das páginas](pages-folder.md).
 - **Como dados:** `check --json` imprime `{"format": 1, "title", "items", "families", "cards", "pages", "findings"}`,
-  cada achado com um `code` estável, seu `file`, seu `place` e seus `params`, na ordem do texto, em ASCII. Cada valor
-  de um `place` é um texto: o que a frase do achado escreve, exceto em `read`, que é o número do `[[read]]` contado a
-  partir de 1, e em `closed`, que fica vazio; quando o valor nos dados não é um texto (um `id` dado como lista), isso
-  é melhor esforço. Um código nunca é reaproveitado; cada um tem um tipo (`shape`, `rule`, `page`, `commit`),
+  cada achado com um `code` estável, seu `file`, seu `place` e seus `params`, na ordem do texto, em ASCII. Cada valor de
+  um `place` é um texto: o que a frase do achado escreve, exceto em `read`, que é o número do `[[read]]` contado a
+  partir de 1, e em `closed`, que fica vazio; quando o valor nos dados não é um texto (um `id` dado como lista), isso é
+  melhor esforço. Um código nunca é reaproveitado; cada um tem um tipo (`shape`, `rule`, `page`, `commit`, `range`),
   definido em `src/aidd_notch/findings.py`. A partir da primeira versão publicada, os códigos e as chaves de `[labels]`
-  mantêm o nome. Um código ou parâmetro novo é um acréscimo; o `format` só muda quando um campo muda de sentido ou
-  deixa de existir.
+  mantêm o nome. Um código ou parâmetro novo é um acréscimo; o `format` só muda quando um campo muda de sentido ou deixa
+  de existir. O `closings --json` imprime `{"format": 1, "judged", "elsewhere", "findings"}`: o arquivo de estado de
+  cada fechamento julgado, o de cada fechamento cujos commits são todos de outro repositório, e os achados, na mesma
+  forma, do tipo `range`.

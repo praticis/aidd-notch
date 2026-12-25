@@ -1,4 +1,4 @@
-<!-- translation of docs/check.md, git blob 7fa281e790b10c2fbe76a2cb26472067d54cd603 -->
+<!-- translation of docs/check.md, git blob da392eabba5af791cdbcad87b136b25667d0ed79 -->
 
 # `check` 能发现什么
 
@@ -24,4 +24,4 @@
 
   检出的是另一个仓库的默认分支：还在该仓库某个拉取请求中的证据，要等那个拉取请求合并后才能找到。
 - **妨碍写入的情形**：见[页面文件夹](pages-folder.md)。
-- **作为数据**：`check --json` 打印 `{"format": 1, "title", "items", "families", "cards", "pages", "findings"}`，每个问题包含一个稳定的 `code`，以及 `file`、`place` 和 `params`，按文本中的顺序排列，使用 ASCII。`place` 的每个值都是文本：就是问题的句子所写的那个，但 `read` 例外，它是 `[[read]]` 从 1 开始的序号，`closed` 也例外，它为空；数据中的值不是文本时（例如以列表给出的 `id`），则是尽力而为。问题代码永不重复使用；每个问题代码都有一个类别（`shape`、`rule`、`page`、`commit`），在 `src/aidd_notch/findings.py` 中给出。从第一个发布版本起，各个问题代码和 `[labels]` 的键保持名称不变。新的问题代码或参数属于新增；只有当某个字段改变含义或被移除时，`format` 才会改变。
+- **作为数据**：`check --json` 打印 `{"format": 1, "title", "items", "families", "cards", "pages", "findings"}`，每个问题包含一个稳定的 `code`，以及 `file`、`place` 和 `params`，按文本中的顺序排列，使用 ASCII。`place` 的每个值都是文本：就是问题的句子所写的那个，但 `read` 例外，它是 `[[read]]` 从 1 开始的序号，`closed` 也例外，它为空；数据中的值不是文本时（例如以列表给出的 `id`），则是尽力而为。问题代码永不重复使用；每个问题代码都有一个类别（`shape`、`rule`、`page`、`commit`、`range`），在 `src/aidd_notch/findings.py` 中给出。从第一个发布版本起，各个问题代码和 `[labels]` 的键保持名称不变。新的问题代码或参数属于新增；只有当某个字段改变含义或被移除时，`format` 才会改变。`closings --json` 打印 `{"format": 1, "judged", "elsewhere", "findings"}`：每条受评估的关闭记录的状态文件，提交全都属于另一个仓库的每条关闭记录的状态文件，以及形式相同、类别为 `range` 的问题。

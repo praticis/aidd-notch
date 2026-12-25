@@ -47,6 +47,8 @@
   finding a stable `code`, its `file`, its `place` and its `params`, in the order of the text, in ASCII. Each value of a
   `place` is a text: the one the finding's sentence writes, but for `read`, the number of the `[[read]]` from 1, and
   for `closed`, which is empty; best effort when the value in the data is no text (an `id` given as a list). A code is
-  never reused; each has a kind (`shape`, `rule`, `page`, `commit`), given in `src/aidd_notch/findings.py`. From the
-  first release on, the codes and the keys of `[labels]` keep their names. A new code or parameter is an addition;
-  `format` changes only when a field changes its meaning or goes.
+  never reused; each has a kind (`shape`, `rule`, `page`, `commit`, `range`), given in `src/aidd_notch/findings.py`.
+  From the first release on, the codes and the keys of `[labels]` keep their names. A new code or parameter is an
+  addition; `format` changes only when a field changes its meaning or goes. `closings --json` prints
+  `{"format": 1, "judged", "elsewhere", "findings"}`: the state file of each closing judged, that of each closing whose
+  commits are all another repository's, and the findings, in the same form, of the kind `range`.
