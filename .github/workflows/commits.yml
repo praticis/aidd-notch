@@ -27,4 +27,7 @@ jobs:
       - name: Each commit of a pull request, and its title, keep the rule on commits
         run: python tools/check_pull_request.py --event "$GITHUB_EVENT_PATH"
       - name: After the commit a closing names, a pull request adds only states, pages and merges
+        # As `python -P`: a file at the root under the name of a module of Python's own does not take its place.
+        env:
+          PYTHONSAFEPATH: "1"
         run: python notch closings HEAD^1..HEAD^2
