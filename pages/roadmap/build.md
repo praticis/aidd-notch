@@ -151,7 +151,7 @@
     6. the check `commits` runs it on each pull request; `AGENTS.md` and, in each language, `docs/` say what it finds and what it leaves to a reader
   - **Verified by:** anyone
   - **Depends on:** N7
-  - **State:** in progress, 6 of 11 steps ([card](../cards/N16.md))
+  - **State:** in progress, 7 of 11 steps ([card](../cards/N16.md))
 - [ ] N10 A finding for an open item whose steps are all ticked
   - **Sketch:**
     - missing what it adds to `status`, which already says that every step is done and that the author has yet to close it

@@ -126,6 +126,14 @@ def blob(root, text):
     return done.stdout.decode().strip()
 
 
+def plant(root, name, text):
+    """An entry in the index under a name given as bytes, with no file on the disk: not every system's folders take
+    every name."""
+    entry = f"100644 {blob(root, text)}\t".encode() + name + b"\0"
+    subprocess.run(["git", "-C", str(root), "update-index", "-z", "--index-info"], input=entry, env=ENV, check=True,
+                   capture_output=True)
+
+
 def answering(monkeypatch, verb, answer):
     """Git, answering as given whenever it is asked the word given; its other answers are its own."""
     real = repos.git

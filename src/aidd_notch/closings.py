@@ -73,10 +73,14 @@ def ask(where: Path, *args: str, codes: tuple[int, ...] = (0,), **how) -> str:
 
 
 def sides(root: Path, span: str) -> tuple[str, str]:
-    """The base and the head of a range, each the one commit its side names in the project's git."""
+    """The base and the head of a range, each the one commit its side names in the project's git, which must hold the
+    whole history."""
     base, dots, head = span.partition("..")
     if not (base and dots and head) or head.startswith(".") or "-" in (base[0], head[0]):
         raise Refused(f"{UNJUDGED}{span!a} is no range `A..B`: `A` is the branch the work is to enter, and `B` its head")
+    if ask(root, "rev-parse", "--is-shallow-repository").strip() != "false":
+        raise Refused(f"{UNJUDGED}this clone is shallow, and hides the history a closing is judged by: fetch all of it "
+                      "first")
     found = []
     for side in (base, head):
         name = repos.said(repos.git(root, "rev-parse", "--verify", "--quiet", "--end-of-options", f"{side}^{{commit}}"))
@@ -131,6 +135,7 @@ def read(told: Range) -> None:
                        *(f":(literal){folder}" for folder in told.states), apart="").split()
     revs = dict.fromkeys([told.base, told.head, *told.touched, *(old for sha in told.touched for old in told.parents[sha])])
     entries = {rev: listed(told, rev) for rev in revs}
+    whole(told, entries[told.base], entries[told.head])
     blobs = {blob for at in entries.values() for _, blob in at.values() if blob}
     if (texts := repos.objects(told.apart, blobs, apart="")) is None:
         raise Refused(f"{UNJUDGED}{LACKS}")
@@ -151,6 +156,19 @@ def listed(told: Range, rev: str) -> dict[str, tuple[str, str]]:
             if kind != "tree" and (item := STATE.fullmatch(name.removeprefix(folder))):
                 found[item[1]] = (mode, blob if kind == "blob" else "")
     return found
+
+
+def whole(told: Range, before: dict, now: dict) -> None:
+    """Refuses a head whose folder of the states is no folder, or where a state the base has not is a link or a
+    submodule's: each could hide a closing."""
+    held = repos.listed(told.apart, told.head, [tuple(told.states[-1].split("/"))], apart="")
+    if held is None:
+        raise Refused(f"{UNJUDGED}git gave no answer to `ls-tree`")
+    if any(way and what[1] != "tree" for way, what in held.items()):
+        raise Refused(f"{UNJUDGED}the state's folder at the range's head is no folder, and could hide a closing")
+    if hidden := sorted(item for item, entry in now.items() if entry[0] in LINKS and before.get(item) != entry):
+        raise Refused(f"{UNJUDGED}a state at the range's head is a link or a submodule's, and could hide a closing: "
+                      f"{', '.join(hidden)}")
 
 
 def closing(raw: bytes, item: str | None) -> list[str] | None:

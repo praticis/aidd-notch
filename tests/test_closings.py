@@ -207,6 +207,23 @@ def test_a_link_a_merge_of_the_base_brings_under_the_pages_is_no_page(repo):
     assert said(repo) == [f"{AFTER}{head(repo)[:7]} is not the merge git makes alone, in 'pages/lib'"]
 
 
+def test_a_link_or_a_submodule_is_no_page_and_no_state(repo):
+    """Brought in or taken out after a closing, neither is the tool's; and a state that is one at the head could hide
+    a closing, whatever its text reads as."""
+    close(repo)
+    for where in ("pages/sub", "state/S1.toml"):
+        git(repo, "update-index", "--add", "--cacheinfo", f"160000,{head(repo, 'main')},{where}")
+    for where in ("pages/lib", "state/N8.toml"):
+        git(repo, "update-index", "--add", "--cacheinfo", f"120000,{blob(repo, 'a=1')},{where}")
+    git(repo, "commit", "-q", "-m", "chore: two submodules and two links")
+    assert "is a link or a submodule's, and could hide a closing: N8, S1" in refusal(repo)
+    git(repo, "rm", "-q", "--cached", "pages/sub", "state/S1.toml", "pages/lib", "state/N8.toml")
+    git(repo, "commit", "-q", "-m", "chore: take them out")
+    lines = said(repo)
+    assert len(lines) == 2 and all(line.endswith("changes 'pages/lib, pages/sub, state/N8.toml, state/S1.toml'")
+                                   for line in lines), lines
+
+
 def test_a_closing_written_over_another_is_found(repo):
     close(repo)
     on(repo, "main", MOVES, "feat: main moves")

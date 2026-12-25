@@ -21,9 +21,11 @@ from aidd_notch.store import Refused, Roadmap, formed, opened, state_text, unwri
 
 def closings(root: Path, span: str) -> Judged:
     """What a range `A..B` adds after the commit a closing of its own names. It reads no file of the project: git answers
-    for all of them, in a folder apart that is gone at the end."""
+    for all of them, in a folder apart that is gone at the end, and is never made inside the project."""
     base, head = sides(root, span)
     try:
+        if Path(tempfile.gettempdir()).resolve().is_relative_to(root.resolve()):
+            raise Refused("nothing is judged: the only temporary folder is inside the project, where nothing is written")
         with tempfile.TemporaryDirectory() as folder:
             if (store := repos.aside(root, Path(folder))) is None:
                 raise Refused("nothing is judged: git did not make a repository in a temporary folder")
