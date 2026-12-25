@@ -1,8 +1,8 @@
 """What a range `A..B` adds after the commit a closing of its own names: `B` is the head of the work, and `A` the branch
 it is to enter. A closing is the range's own when a commit of the range gave it the commits it names at `B`, or took it
-out before it came back. Of each, whatever commit it names, one of old work too, the head or the base holds it. One
-whose commits are all another repository's is said and not judged. The whole repository counts, not the root's folder
-alone.
+out before it came back. Of each, whatever commit it names, one of old work too, the head or the base holds it; and each
+commit beyond that one and beyond `A` changes only states and pages, or is a merge. One whose commits are all another
+repository's is said and not judged. The whole repository counts, not the root's folder alone.
 
 Git is asked in a folder apart, a bare repository that only reads the project's objects: there no setting, attribute or
 program of whoever runs it changes an answer, no branch passes for a hash, and what git writes to make a merge again is
@@ -23,6 +23,8 @@ from aidd_notch.store import SETTINGS, Refused, Settings, told as settled
 STATE = re.compile(rf"({FORMS['id']})\.toml")
 # A hash as a closing gives it, and a whole one as git says it.
 GIVEN, WHOLE = re.compile(r"[0-9a-f]{7,40}"), re.compile(r"[0-9a-f]{40}(?:[0-9a-f]{24})?")
+# The modes of a link and of a submodule's commit, which no folder makes the tool's.
+LINKS = ("120000", "160000")
 UNJUDGED = "nothing is judged: "
 LACKS = "git did not give each state of the range: a partial clone may lack them"
 
@@ -39,14 +41,15 @@ class Judged:
 @dataclass
 class Range:
     """A range to judge: the folder apart, where git is asked; its base and its head, each a whole hash; the folders of
-    the states that `notch.toml` gives at the two, the head's last, from the top of the repository; the place of each
-    repository declared; the parents of each commit of the range; the commits that touch a state, the last first; the
-    commits each closing names, by commit and by item; the whole hash of each hash named; and those the base and the
-    head lack."""
+    the states that `notch.toml` gives at the two, the head's last, and the head's of the pages, from the top of the
+    repository; the place of each repository declared; the parents of each commit of the range; the commits that touch a
+    state, the last first; the commits each closing names, by commit and by item; the whole hash of each hash named;
+    those the base and the head lack; and what each commit was found to add."""
     apart: Path
     base: str
     head: str
     states: list[str]
+    pages: str
     places: dict[str, str]
     parents: dict[str, list[str]] = field(default_factory=dict)
     touched: list[str] = field(default_factory=list)
@@ -54,6 +57,7 @@ class Range:
     whole: dict[str, str | None] = field(default_factory=dict)
     fresh: set[str] = field(default_factory=set)
     lost: set[str] = field(default_factory=set)
+    seen: dict[str, list[tuple[str, dict]]] = field(default_factory=dict)
 
 
 def ask(where: Path, *args: str, codes: tuple[int, ...] = (0,), **how) -> str:
@@ -84,7 +88,7 @@ def judge(root: Path, apart: Path, base: str, head: str) -> Judged:
     given = given_at(apart, head, top, True)
     before = given_at(apart, base, top, False) or given
     folders = [f"{top}{folder}/" for folder in dict.fromkeys((before.layout.state, given.layout.state))]
-    told = Range(apart, base, head, folders, dict(given.repos))
+    told = Range(apart, base, head, folders, f"{top}{given.layout.pages}/", dict(given.repos))
     read(told)
     said = Judged()
     for item, commits in told.closings[head].items():
@@ -209,7 +213,52 @@ def taken(told: Range, item: str) -> bool:
 
 
 def followed(told: Range, item: str, rel: str, named: list[str]) -> list[Finding]:
-    """What is found of a closing of the range: that the head does not hold a commit it names."""
+    """What is found of a closing of the range: that the head does not hold a commit it names, and then nothing more can
+    be told; and what each commit beyond those it names adds of its own."""
     if lost := [one for one in named if one in told.lost]:
         return [Finding("closing-commit-lost", rel, {"closed": ""}, {"commits": lost})]
-    return []
+    beyond = ask(told.apart, "rev-list", "--reverse", "--topo-order", told.head, f"^{told.base}",
+                 *(f"^{sha}" for sha in named), "--", apart="").split()
+    return [Finding(code, rel, {"closed": ""}, params) for sha in beyond for code, params in added(told, sha)]
+
+
+def added(told: Range, sha: str) -> list[tuple[str, dict]]:
+    """What a commit adds of its own, as a code and its parameters; nothing when it changes only states and pages, or is
+    a merge of two. Two closings of a range share the commits after them: each is judged once."""
+    if sha not in told.seen:
+        parents = told.parents[sha]
+        paths = [] if len(parents) == 2 else changed(told, sha, parents)
+        told.seen[sha] = [("work-after-closing", {"commit": sha, "paths": paths})] if paths else []
+    return told.seen[sha]
+
+
+def changed(told: Range, sha: str, parents: list[str]) -> list[str]:
+    """What a commit that is no merge of two changes from its first parent, or holds when it has none, and is neither a
+    page nor a state as the tool writes one."""
+    old = parents[0] if parents else ask(told.apart, "mktree", apart="").strip()
+    return [name for name, modes in differing(told, old, sha) if not drawn(told, name, modes) and (
+        link(modes) or not STATE.fullmatch(inside(told.states[-1], name)))]
+
+
+def differing(told: Range, old: str, new: str) -> list[tuple[str, list[str]]]:
+    """The entries that differ between two trees, each by its name from the top, with its mode in the one and in the
+    other: a submodule's too, since no `.gitmodules` is read here; a name moved is the old one and the new."""
+    raw = ask(told.apart, "diff-tree", "-r", "--raw", "-z", "--no-renames", old, new, "--", apart="").split("\0")
+    return [(name, meta.lstrip(":").split()[:2]) for meta, name in zip(raw[0::2], raw[1::2])]
+
+
+def link(modes: list[str]) -> bool:
+    """Whether an entry is, or was, a link or a submodule's."""
+    return bool(set(LINKS).intersection(modes))
+
+
+def inside(folder: str, name: str) -> str:
+    """A name's path inside a folder, by its case too; nothing for a name outside it."""
+    return name[len(folder):] if name.startswith(folder) else ""
+
+
+def drawn(told: Range, name: str, modes: list[str] | tuple = ()) -> bool:
+    """Whether an entry is one `check` holds to what the data generates: a file under the pages, with no name that
+    starts with a dot, which `check` does not look at."""
+    rest = inside(told.pages, name)
+    return bool(rest) and not link(modes) and not any(part.startswith(".") for part in rest.split("/"))
