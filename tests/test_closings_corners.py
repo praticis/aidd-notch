@@ -240,6 +240,23 @@ def test_a_closing_of_a_base_whose_clock_was_behind_is_not_the_ranges(repo, monk
     assert after(repo) == (0, 0, [])
 
 
+@pytest.mark.parametrize("where", ["the head", "a commit before", "the base"])
+def test_a_number_of_too_many_digits_among_the_commits_names_none(repo, where):
+    """TOML reads one in hexadecimal, of any length, and Python writes none of that length."""
+    broken = f"[closed]\ncommits = [0x{'f' * 5000}]\n"
+    if where == "the base":
+        on(repo, "main", {"state/X1.toml": broken}, "chore: a closing of no shape")
+        merge(repo)
+    if where == "a commit before":
+        put(repo, {"state/N7.toml": broken}, "chore: a closing of no shape")
+    close(repo)
+    if where == "the head":
+        put(repo, {"state/N7.toml": broken}, "chore: a closing of no shape")
+        assert "the state of N7 at the range's head does not read" in refusal(repo)
+    else:
+        assert after(repo) == (1, 0, [])
+
+
 def test_an_item_renamed_after_a_squash_lost_its_commit_closes_on_the_commit_that_renames_it(repo):
     on(repo, "main", {"state/N7.toml": closed("0" * 40)}, "chore: a closing whose commit a squash lost")
     git(repo, "switch", "-q", "-C", "work", "main")

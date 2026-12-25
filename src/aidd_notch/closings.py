@@ -199,13 +199,14 @@ def closing(raw: bytes, item: str | None) -> list[str] | None:
     state that does not read says nothing, but for one the head has of its own, which could hide a closing."""
     try:
         shut = tomllib.loads(raw.decode("utf-8")).get("closed")
+        given = shut.get("commits") if isinstance(shut, dict) else None
+        # A number in hexadecimal may have more digits than Python writes.
+        return [str(one) for one in given] if isinstance(given, list) and given else None
     except (ValueError, RecursionError) as error:
         if item is None:
             return None
         raise Refused(f"{UNJUDGED}the state of {item} at the range's head does not read, and could hide a closing "
                       f"({str(error)!a})") from None
-    given = shut.get("commits") if isinstance(shut, dict) else None
-    return [str(one) for one in given] if isinstance(given, list) and given else None
 
 
 def own(told: Range, commits: list[str] | None) -> list[str]:
