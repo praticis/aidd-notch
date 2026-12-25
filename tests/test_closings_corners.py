@@ -23,6 +23,21 @@ def test_a_file_beside_the_folders_of_a_root_below_its_top_hides_no_closing(tmp_
     assert [line.partition("changes ")[2] for line in said(top / "proj")] == ["'src/a.py'"] and sha
 
 
+@pytest.mark.parametrize("sides", [("main~1", "side"), ("side", "main~1")])
+def test_a_merge_of_three_that_drops_a_side_is_found(repo, sides):
+    """Its tree is the branch's own, which says nothing of what the others brought."""
+    close(repo)
+    on(repo, "main", {"src/b.py": "b = 2\n"}, "feat: main moves")
+    git(repo, "switch", "-q", "-c", "side", "main~1")
+    put(repo, {"src/c.py": "c = 1\n"}, "feat: a side branch")
+    git(repo, "switch", "-q", "main")
+    git(repo, "merge", "-q", "--no-ff", "-m", "Merge branch 'side'", "side")
+    git(repo, "switch", "-q", "work")
+    git(repo, "merge", "-q", "-s", "ours", "-m", "Merge two branches into work", *sides)
+    lost = {"main~1": "src/b.py", "side": "src/c.py"}[sides[0]]
+    assert said(repo) == [f"{AFTER}{head(repo)[:7]} changes 'src/a.py, {lost}'"]
+
+
 @pytest.mark.parametrize("way", ["the base's first", "the base's between", "another item's too"])
 def test_a_closing_the_range_wrote_on_a_commit_of_the_base_and_wrote_over_is_found(repo, way):
     old = landed(repo)

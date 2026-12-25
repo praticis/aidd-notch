@@ -306,10 +306,11 @@ def added(told: Range, sha: str) -> list[tuple[str, dict]]:
 
 def changed(told: Range, sha: str, parents: list[str]) -> list[str]:
     """What a commit that is no merge of two changes from its first parent, or holds when it has none, and is neither a
-    page nor a state as the tool writes one."""
-    old = parents[0] if parents else ask(told.apart, "mktree", apart="").strip()
-    return [name for name, modes in differing(told, old, sha) if not drawn(told, name, modes) and (
-        link(modes) or not STATE.fullmatch(inside(told.states[-1], name)))]
+    page nor a state as the tool writes one. A merge of more that changes nothing of its first may drop another's."""
+    olds = parents or [ask(told.apart, "mktree", apart="").strip()]
+    each = ([name for name, modes in differing(told, old, sha) if not drawn(told, name, modes) and (
+        link(modes) or not STATE.fullmatch(inside(told.states[-1], name)))] for old in olds)
+    return next(filter(None, each), [])
 
 
 def merged(told: Range, sha: str, ours: str, theirs: str) -> list[str]:
