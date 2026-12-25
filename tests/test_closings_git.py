@@ -2,8 +2,10 @@
 command stands on, each asked of git alone."""
 import subprocess
 
-from closings_repo import MOVES, close, closed, head, landed, late, merge, on, put, repo  # noqa: F401
+from closings_repo import MOVES, close, closed, files, head, landed, late, merge, on, put, repo  # noqa: F401
 from conftest import ENV, git
+
+from aidd_notch import repos
 
 ELSEWHERE = {"src/b.py": "b = 2\n"}
 
@@ -73,6 +75,24 @@ def test_a_closing_apart_changes_only_a_state_and_the_pages(repo):
     early = landed(repo)
     close(repo, sha=early)
     assert git(repo, "diff", "--name-only", early, "work").split() == ["pages/P.md", "state/N7.toml"]
+
+
+def test_git_writes_the_tree_of_a_merge_in_a_folder_apart(repo, tmp_path):
+    """A merge git leaves unmerged is a tree it has to write, of three objects: in the repository it is asked in, which
+    for the command is a bare one apart that reads the project's objects."""
+    close(repo)
+    on(repo, "main", MOVES, "feat: main moves, on the same line")
+    first, second = head(repo), head(repo, "main")
+    objects = files(repo / ".git" / "objects")
+    apart = tmp_path / "apart"
+    apart.mkdir()
+    store = repos.aside(repo, apart)
+    (apart / "objects" / "info" / "alternates").write_text(f"{store}\n", encoding="utf-8")
+    before = files(apart)
+    assert repos.git(apart, "merge-tree", "--write-tree", first, second, apart=first).returncode == 1
+    assert len(files(apart)) == len(before) + 3 and files(repo / ".git" / "objects") == objects
+    assert repos.git(repo, "merge-tree", "--write-tree", first, second).returncode == 1
+    assert len(files(repo / ".git" / "objects")) == len(objects) + 3
 
 
 def test_the_roots_git_lacks_a_commit_of_another_repository(repo, tmp_path):

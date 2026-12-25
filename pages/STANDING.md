@@ -4,7 +4,7 @@
 
 - **Done:** P2, P3, P5, P7, P8, P10, P12, P11, P14, P15, P6, N1, N2, N3, N4, N5, N6, N7, N12, N13, N14
 - **In progress:**
-  - [N16](cards/N16.md), 1 of 11 steps; next step: **2.** Ask git in a bare repository apart, which reads the project's objects and none of the settings, attributes or programs of whoever runs it.
+  - [N16](cards/N16.md), 2 of 11 steps; next step: **3.** Find the closings the commits of a range write, those of older work and those put back too; one whose commit the head lost is a finding.
 - **Can start:** none
 - **Waiting:** N8 ← N16; N9 ← N8; A1 ← N9
 - **Sketches:** P9, P13, P4, N11, N15, N10, A2, A3, A4, A5, A6
