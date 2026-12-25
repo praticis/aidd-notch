@@ -67,7 +67,8 @@ aidd-notch check
 ```
 
 The tests run against the installed package, which is what a client installs: after a change, install again. The
-launcher's tests, and those of what `step`, `close` and `closings` ask of git, need git.
+launcher's tests, and those of what `step`, `close` and `closings` ask of git, need git; those of `closings`, 2.41 or
+newer.
 
 CI runs the suite on each Python from the oldest the package takes to the newest released; while working, one is enough.
 The check `commits` and the launcher's container use 3.12: the container has no C compiler, so its version is one with a
@@ -119,7 +120,7 @@ it reads, but for `closings`, which refuses one that lacks them.
   only `pages/`, such as `./notch render` after a merge, and the one that takes the closing out: anything else would
   come after the tree the closing attests. Never a rebase, "Update with rebase", an amend or a force-push, which would
   drop the commit the closing names. `./notch closings origin/main..HEAD`, which the check `commits` runs, finds
-  anything else but a change to a state.
+  anything else but a change to a state, or a rewrite that loses neither that commit nor work.
 - **A pull request that completes its item's card is merged only after the closing.** After an early merge the item
   stays open. If the work was right, it closes in a closing pull request: on an up-to-date local `main`,
   `./notch close ID` finds the merge; then `git switch -c close/<slug>`, the commit, and the pull request, with nothing
@@ -233,7 +234,7 @@ How each is held:
 | What | Held by | Kind |
 |---|---|---|
 | the form of each commit and of the title, no item's id, a signature present | `tools/check_pull_request.py`, in the check `commits`, a workflow of its own | checked, unless the pull request changes `.github/`, the tool or the roadmap; one that removes the workflow, and adds no other job of that name, leaves a required check missing, and GitHub holds it |
-| what a pull request adds after the commit a closing of its own names | `./notch closings`, in the check `commits` | checked for a commit, best effort for a merge, unless the pull request changes `.github/`, `notch` or `src/` |
+| what a pull request adds after the commit a closing of its own names | `./notch closings`, in the check `commits` | checked for a commit, best effort for a merge, unless the pull request changes `.github/`, `.gitattributes`, `notch`, `src/` or `tools/` |
 | a valid signature, a merge commit, the checks `tests` and `commits` | the maintainers' ruleset | checked, by GitHub |
 | code shape, the tests, the examples, this roadmap and its pages; the roadmap, its pages and the front door do not name the private folder; each translation names the git blob of the English it follows, and keeps its code, links and shape | CI | checked, unless the pull request changes what CI runs |
 | English, no real name, comments that say why, a test with a change to the code, nothing that depends on a file git ignores, what the change is worth | a maintainer's reading | best effort |
