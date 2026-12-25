@@ -22,8 +22,9 @@ PAGE = ["page-missing", "page-stale", "page-extra", "file-not-page", "pages-fold
 COMMIT = ["commit-elsewhere", "commit-many-repositories", "commit-no-git", "commit-ambiguous", "commit-not-commit",
           "commit-shallow", "commit-missing", "commit-unread", "commit-without-proof", "commit-without-term",
           "proof-ignored"]
-KINDS = {code: kind for kind, codes in (("shape", SHAPE), ("rule", RULE), ("page", PAGE), ("commit", COMMIT))
-         for code in codes}
+RANGE = ["closing-commit-lost"]
+KINDS = {code: kind for kind, codes in (("shape", SHAPE), ("rule", RULE), ("page", PAGE), ("commit", COMMIT),
+                                        ("range", RANGE)) for code in codes}
 
 CODES = {
     "an unknown key": ["unknown-key", "key-missing"], "a key missing": ["key-missing"],
@@ -74,4 +75,6 @@ ELSEWHERE = ["state-not-read-back", "value-count", "page-differs", "page-holds-m
              # reached by `test_reach.py`
              "proof-unreached",
              # reached by `test_repo_commits.py`
-             "closing-commits"]
+             "closing-commits",
+             # reached by `test_closings.py`
+             *RANGE]

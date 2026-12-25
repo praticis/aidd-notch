@@ -15,7 +15,8 @@ JOINS = {"cycle": " → "}
 # code: (kind, model of the sentence). A kind says what the finding does to the commands: `shape`, what reading the
 # files finds, stops `check` before the rules and the pages and has the other commands exit 2; `rule`, what the rules
 # find after, has `check` exit 1; `page`, what the pages' phase finds; `commit`, why `close` refuses a commit given, which
-# `check` never gives. A code is never reused for another meaning.
+# `check` never gives; `range`, what `closings` finds of a range, which `check` never gives either. A code is never reused
+# for another meaning.
 CATALOGUE = {
     "unknown-key": ("shape", "{where}: unknown key `{key}`"),
     "key-missing": ("shape", "{where}: `{key}` is missing"),
@@ -149,6 +150,9 @@ CATALOGUE = {
                                 "origin and try again"),
     "commit-without-proof": ("commit", "{commit}: does not hold {path}, the proof of step {step}"),
     "commit-without-term": ("commit", "{commit}: no proof of step {step} holds `{term}`"),
+    # A name here is one a commit chose, not one the data's shape holds: it is said in ASCII, on its line.
+    "closing-commit-lost": ("range", "{where}: names {commits!a}, which the range's head does not hold: lost to a rebase, "
+                                     "an amend or a force-push, or short for more than one commit"),
 }
 
 

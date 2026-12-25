@@ -7,10 +7,15 @@ import pytest
 from conftest import ENV, git
 from pr_repo import ROADMAP
 
+from aidd_notch import ops, repos
+from aidd_notch.findings import say
+
 STATE = '[done]\n1 = {{ on = "2026-12-01", by = "agent", mark = "00000000" }}\n{closing}'
 CLOSING = '\n[closed]\non = "2026-12-02"\nby = "author"\nitem_mark = "{mark}"\ncommits = ["repo@{sha}"]\n'
 PULL = "Merge pull request #1 from x/work"
 MOVES = {"src/a.py": "a = 3\n"}
+AT = "state/N7.toml: closed: "
+AFTER = AT + "after the commit it names, "
 
 
 def put(root, files, message):
@@ -90,6 +95,47 @@ def begun(root, at=""):
 @pytest.fixture
 def repo(tmp_path):
     return begun(tmp_path / "repo")
+
+
+def after(root, span="main..work"):
+    """How many closings of the range were judged, how many were not, and each finding as its sentence."""
+    told = ops.closings(root, span)
+    return len(told.judged), len(told.elsewhere), [say(one) for one in told.found]
+
+
+def said(root, span="main..work"):
+    """What the command finds of the branch against `main`, a sentence each."""
+    return after(root, span)[2]
+
+
+def codes(root, span="main..work"):
+    return [one.code for one in ops.closings(root, span).found]
+
+
+def refusal(root, span="main..work"):
+    """The sentence of the command's refusal, with each finding that is why."""
+    with pytest.raises(ops.Refused) as caught:
+        ops.closings(root, span)
+    return " ".join([str(caught.value), *(say(one) for one in caught.value.found)])
+
+
+def blob(root, text):
+    """A blob git holds, of the text given, for an entry planted in the index: a link, with no link on the disk."""
+    done = subprocess.run(["git", "-C", str(root), "hash-object", "-w", "--stdin"], input=text.encode(), env=ENV,
+                          capture_output=True, check=True)
+    return done.stdout.decode().strip()
+
+
+def answering(monkeypatch, verb, answer):
+    """Git, answering as given whenever it is asked the word given; its other answers are its own."""
+    real = repos.git
+
+    def git_(where, *args, **how):
+        if any(arg.startswith(verb) for arg in args[:4]):
+            return answer if isinstance(answer, subprocess.CompletedProcess) or answer is None else \
+                subprocess.CompletedProcess(args, 0, answer.encode(), b"")
+        return real(where, *args, **how)
+    monkeypatch.setattr(repos, "git", git_)
 
 
 def files(root):

@@ -1,12 +1,15 @@
-"""What can be asked of a project: check it, say where the work stands, write its pages, tick a step, close an item.
-The command line calls only this module, and only this module writes. A tick and a closing go to the item's state file;
-no command writes a card."""
+"""What can be asked of a project: check it, say where the work stands, write its pages, tick a step, close an item, say
+what a range adds after a closing. The command line calls only this module, and only this module writes. A tick and a
+closing go to the item's state file; no command writes a card."""
 from __future__ import annotations
 
 import datetime
+import os
+import tempfile
 from pathlib import Path
 
 from aidd_notch import page_check, paths, render as renderer, repos, rules
+from aidd_notch.closings import Judged, judge, sides
 from aidd_notch.marks import mark, step_mark, text_mark
 from aidd_notch.pages import build, markdown, stale
 from aidd_notch.state import bare, owners, progress, record, shifted, standing
@@ -14,6 +17,20 @@ from aidd_notch.findings import Finding
 from aidd_notch.lock import locked
 from aidd_notch.reach import rooted, split
 from aidd_notch.store import Refused, Roadmap, formed, opened, state_text, unwritten, write
+
+
+def closings(root: Path, span: str) -> Judged:
+    """What a range `A..B` adds after the commit a closing of its own names. It reads no file of the project: git answers
+    for all of them, in a folder apart that is gone at the end."""
+    base, head = sides(root, span)
+    try:
+        with tempfile.TemporaryDirectory() as folder:
+            if (store := repos.aside(root, Path(folder))) is None:
+                raise Refused("nothing is judged: git did not make a repository in a temporary folder")
+            (Path(folder) / "objects" / "info" / "alternates").write_bytes(os.fsencode(store) + b"\n")
+            return judge(root, Path(folder), base, head)
+    except OSError as error:
+        raise Refused(f"nothing is judged: there is no temporary folder ({error})") from None
 
 
 def sound(root: Path) -> Roadmap:

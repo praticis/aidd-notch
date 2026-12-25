@@ -1,0 +1,215 @@
+"""What a range `A..B` adds after the commit a closing of its own names: `B` is the head of the work, and `A` the branch
+it is to enter. A closing is the range's own when a commit of the range gave it the commits it names at `B`, or took it
+out before it came back. Of each, whatever commit it names, one of old work too, the head or the base holds it. One
+whose commits are all another repository's is said and not judged. The whole repository counts, not the root's folder
+alone.
+
+Git is asked in a folder apart, a bare repository that only reads the project's objects: there no setting, attribute or
+program of whoever runs it changes an answer, no branch passes for a hash, and what git writes to make a merge again is
+gone with the folder. What git does not say is a refusal, never a pass."""
+from __future__ import annotations
+
+import re
+import tomllib
+from dataclasses import dataclass, field
+from pathlib import Path
+
+from aidd_notch import repos
+from aidd_notch.findings import Finding
+from aidd_notch.model import FORMS
+from aidd_notch.store import SETTINGS, Refused, Settings, told as settled
+
+# A state as the tool writes one: the file of an item, right in the folder.
+STATE = re.compile(rf"({FORMS['id']})\.toml")
+# A hash as a closing gives it, and a whole one as git says it.
+GIVEN, WHOLE = re.compile(r"[0-9a-f]{7,40}"), re.compile(r"[0-9a-f]{40}(?:[0-9a-f]{24})?")
+UNJUDGED = "nothing is judged: "
+LACKS = "git did not give each state of the range: a partial clone may lack them"
+
+
+@dataclass
+class Judged:
+    """What was asked of a range, by the state of each closing it writes: those judged; those whose commits are all
+    another repository's; and what was found of the first."""
+    judged: list[str] = field(default_factory=list)
+    elsewhere: list[str] = field(default_factory=list)
+    found: list[Finding] = field(default_factory=list)
+
+
+@dataclass
+class Range:
+    """A range to judge: the folder apart, where git is asked; its base and its head, each a whole hash; the folders of
+    the states that `notch.toml` gives at the two, the head's last, from the top of the repository; the place of each
+    repository declared; the parents of each commit of the range; the commits that touch a state, the last first; the
+    commits each closing names, by commit and by item; the whole hash of each hash named; and those the base and the
+    head lack."""
+    apart: Path
+    base: str
+    head: str
+    states: list[str]
+    places: dict[str, str]
+    parents: dict[str, list[str]] = field(default_factory=dict)
+    touched: list[str] = field(default_factory=list)
+    closings: dict[str, dict[str, list[str] | None]] = field(default_factory=dict)
+    whole: dict[str, str | None] = field(default_factory=dict)
+    fresh: set[str] = field(default_factory=set)
+    lost: set[str] = field(default_factory=set)
+
+
+def ask(where: Path, *args: str, codes: tuple[int, ...] = (0,), **how) -> str:
+    """Git's answer, when its exit is one of those expected: any other, and no run at all, is no answer."""
+    done = repos.git(where, *args, **how)
+    if done is None or done.returncode not in codes:
+        raise Refused(f"{UNJUDGED}git gave no answer to `{args[0]}`")
+    return done.stdout.decode("utf-8", "surrogateescape")
+
+
+def sides(root: Path, span: str) -> tuple[str, str]:
+    """The base and the head of a range, each the one commit its side names in the project's git."""
+    base, dots, head = span.partition("..")
+    if not (base and dots and head) or head.startswith(".") or "-" in (base[0], head[0]):
+        raise Refused(f"{UNJUDGED}{span!a} is no range `A..B`: `A` is the branch the work is to enter, and `B` its head")
+    found = []
+    for side in (base, head):
+        name = repos.said(repos.git(root, "rev-parse", "--verify", "--quiet", "--end-of-options", f"{side}^{{commit}}"))
+        if not WHOLE.fullmatch(name.strip()):
+            raise Refused(f"{UNJUDGED}{side!a} names no one commit in the root's git")
+        found.append(name.strip())
+    return found[0], found[1]
+
+
+def judge(root: Path, apart: Path, base: str, head: str) -> Judged:
+    """Each closing the range writes, judged by the commits of the root's repository it names, or said as not judged."""
+    top = ask(root, "rev-parse", "--show-prefix").removesuffix("\n")
+    given = given_at(apart, head, top, True)
+    before = given_at(apart, base, top, False) or given
+    folders = [f"{top}{folder}/" for folder in dict.fromkeys((before.layout.state, given.layout.state))]
+    told = Range(apart, base, head, folders, dict(given.repos))
+    read(told)
+    said = Judged()
+    for item, commits in told.closings[head].items():
+        if not commits or not (gave(told, item) or taken(told, item)):
+            continue
+        rel, named = f"{given.layout.state}/{item}.toml", roots(told, commits)
+        if not named:
+            said.elsewhere.append(rel)
+        else:
+            said.judged.append(rel)
+            said.found += followed(told, item, rel, named)
+    return said
+
+
+def given_at(apart: Path, rev: str, top: str, strict: bool) -> Settings | None:
+    """What the project's `notch.toml` gives at a commit, today's folders when it holds none. At the head, one that does
+    not read, or is not in shape, is a refusal; at the base, nothing: the head may be what mends it."""
+    if not ask(apart, "ls-tree", "-z", rev, "--", f"{top}{SETTINGS}", apart=""):
+        return Settings()
+    texts = repos.blobs(apart, f"@{rev}", [f"{top}{SETTINGS}"], apart="")
+    given, found = settled(texts[0]) if texts and texts[0] is not None else (None, [])
+    if given is None or found:
+        if strict:
+            raise Refused(f"{UNJUDGED}`{SETTINGS}` at the range's head does not read, or is not in shape, and says where "
+                          f"the state is{':' if found else ''}", found)
+        return None
+    return given
+
+
+def read(told: Range) -> None:
+    """The closings of the range, at its two ends, at each commit of it that touches a state and at the parents of
+    each; and what git knows of the commits they name. Each state is asked of git once."""
+    lines = ask(told.apart, "rev-list", "--parents", told.head, f"^{told.base}", "--", apart="").splitlines()
+    told.parents = {sha: parents for sha, *parents in map(str.split, lines)}
+    told.touched = ask(told.apart, "rev-list", "--topo-order", "--full-history", told.head, f"^{told.base}", "--",
+                       *(f":(literal){folder}" for folder in told.states), apart="").split()
+    revs = dict.fromkeys([told.base, told.head, *told.touched, *(old for sha in told.touched for old in told.parents[sha])])
+    entries = {rev: listed(told, rev) for rev in revs}
+    blobs = {blob for at in entries.values() for _, blob in at.values() if blob}
+    if (texts := repos.objects(told.apart, blobs, apart="")) is None:
+        raise Refused(f"{UNJUDGED}{LACKS}")
+    moved = {entry[1]: item for item, entry in entries[told.head].items() if entries[told.base].get(item) != entry}
+    named = {blob: closing(raw, moved.get(blob)) for blob, raw in texts.items()}
+    told.closings = {rev: {item: named.get(blob) for item, (_, blob) in at.items()} for rev, at in entries.items()}
+    known(told, {one for at in told.closings.values() for commits in at.values() for one in own(told, commits)})
+
+
+def listed(told: Range, rev: str) -> dict[str, tuple[str, str]]:
+    """The state of each item a commit lists: its mode and its object. Before the head, a state may be in the folder of
+    either end."""
+    found = {}
+    for folder in told.states[-1:] if rev == told.head else told.states:
+        out = ask(told.apart, "ls-tree", "-z", rev, "--", folder, apart="")
+        for meta, _, name in (line.partition("\t") for line in out.split("\0") if line):
+            mode, kind, blob = meta.split(" ")
+            if kind != "tree" and (item := STATE.fullmatch(name.removeprefix(folder))):
+                found[item[1]] = (mode, blob if kind == "blob" else "")
+    return found
+
+
+def closing(raw: bytes, item: str | None) -> list[str] | None:
+    """The commits the closing of a state names; none with no closing, or with one of no shape, which `check` finds. A
+    state that does not read says nothing, but for one the head has of its own, which could hide a closing."""
+    try:
+        shut = tomllib.loads(raw.decode("utf-8")).get("closed")
+    except (ValueError, RecursionError) as error:
+        if item is None:
+            return None
+        raise Refused(f"{UNJUDGED}the state of {item} at the range's head does not read, and could hide a closing "
+                      f"({str(error)!a})") from None
+    given = shut.get("commits") if isinstance(shut, dict) else None
+    return [str(one) for one in given] if isinstance(given, list) and given else None
+
+
+def own(told: Range, commits: list[str] | None) -> list[str]:
+    """The hashes, among the commits a closing names, of the root's repository: of one declared nowhere too."""
+    return [one for repo, _, one in (commit.partition("@") for commit in commits or []) if told.places.get(repo, ".") == "."]
+
+
+def known(told: Range, named: set[str]) -> None:
+    """The one commit each hash begins, by its digits alone; none for one in no form of a hash, or that begins no commit
+    or more than one. Then which of them the base does not hold; and which the head lost: one that neither holds, or that
+    git does not know."""
+    hashes = sorted(one for one in named if GIVEN.fullmatch(one))
+    lines = ask(told.apart, "cat-file", "--batch-check=%(objectname) %(objecttype)", apart="",
+                given="".join(f"{one}^{{commit}}\n" for one in hashes)).splitlines() if hashes else []
+    told.whole = {one: line.split()[0] for one, line in zip(hashes, lines) if line.endswith(" commit")}
+    shas = set(told.whole.values())
+    told.fresh, told.lost = (shas.intersection(ask(
+        told.apart, "rev-list", "--stdin", apart="", given="".join(f"{sha}\n" for sha in shas) + f"^{tip}\n").split())
+        if shas else set() for tip in (told.base, told.head))
+    told.lost = told.lost & told.fresh | named - set(told.whole)
+
+
+def roots(told: Range, commits: list[str] | None) -> list[str]:
+    """The commits of the root's repository that a closing names, each whole when git knows it: two hashes of one commit
+    are one."""
+    return [told.whole.get(one, one) for one in own(told, commits)]
+
+
+def gave(told: Range, item: str) -> str | None:
+    """The last commit of the range that gave an item's closing the commits of the root's repository it names now, when no
+    parent of it had them; for a closing that names none, the ones it names. None when the closing came from the base, or
+    kept its own while another repository's was corrected, or was written whole. A merge that kept what one of its sides
+    had gave it nothing."""
+    def names(rev: str) -> list[str]:
+        commits = told.closings[rev].get(item) or []
+        return roots(told, commits) or commits
+    now = names(told.head)
+    return next((sha for sha in told.touched if names(sha) == now and all(names(old) != now for old in told.parents[sha])),
+                None)
+
+
+def taken(told: Range, item: str) -> bool:
+    """Whether a commit of the range took out a closing that the base has: each parent of it had one. A merge that kept
+    what the base did, which took it out and closed again, took nothing; and one the range wrote itself was never put
+    back."""
+    def shut(rev: str) -> bool:
+        return bool(told.closings[rev].get(item))
+    return shut(told.base) and any(not shut(sha) and all(map(shut, told.parents[sha]))
+                                   for sha in told.touched if told.parents[sha])
+
+
+def followed(told: Range, item: str, rel: str, named: list[str]) -> list[Finding]:
+    """What is found of a closing of the range: that the head does not hold a commit it names."""
+    if lost := [one for one in named if one in told.lost]:
+        return [Finding("closing-commit-lost", rel, {"closed": ""}, {"commits": lost})]
+    return []
