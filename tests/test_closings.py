@@ -1,12 +1,15 @@
 """What `closings` finds after the commit a closing names, on a repository of real merges: a commit of work, a merge
-resolved by hand, and a merge of something else than the base; and what it lets by: a
+resolved by hand, a merge of something else than the base, and a closing written over another; and what it lets by: a
 merge git makes alone, the pages, the states, and the closing's own commit."""
 import pytest
-from closings_repo import (AFTER, MOVES, STATE, after, blob, close, codes, head, landed, late, merge, on,  # noqa: F401
+from closings_repo import (AFTER, AT, CLOSING, MOVES, STATE, after, blob, close, closed, codes, head, landed, late, merge, on,  # noqa: F401
                         put, refusal, reopen, repo, said)
 from conftest import git
 from pr_repo import ROADMAP
+from two import declare
 
+OVER = AT + "was written over another closing, to name a commit of the range"
+TICKS = STATE.format(closing='2 = { on = "2026-12-01", by = "agent", mark = "00000000" }\n')
 
 
 def test_a_closing_with_nothing_after_it_is_judged_and_no_finding(repo):
@@ -202,3 +205,135 @@ def test_a_link_a_merge_of_the_base_brings_under_the_pages_is_no_page(repo):
     git(repo, "update-index", "--add", "--cacheinfo", f"120000,{blob(repo, '../src')},pages/lib")
     git(repo, "commit", "-q", "-m", "Merge branch 'main' into work")
     assert said(repo) == [f"{AFTER}{head(repo)[:7]} is not the merge git makes alone, in 'pages/lib'"]
+
+
+def test_a_closing_written_over_another_is_found(repo):
+    close(repo)
+    on(repo, "main", MOVES, "feat: main moves")
+    close(repo, sha=merge(repo, resolved={"src/a.py": "a = 2 + 3\n"}))
+    assert after(repo) == (1, 0, [OVER])
+
+
+def test_a_closing_written_over_another_to_name_work_that_came_after_is_found(repo):
+    close(repo, sha=late(repo))
+    assert said(repo) == [OVER]
+
+
+def test_a_closing_written_over_another_to_name_a_commit_of_the_base_is_no_finding(repo):
+    close(repo)
+    close(repo, sha=landed(repo))
+    assert after(repo) == (1, 0, [])
+
+
+def test_a_closing_recorded_again_with_the_commit_it_named_is_not_one_written_over_another(repo):
+    """As `close --again` settles a correction."""
+    close(repo)
+    close(repo, sha=head(repo, "HEAD~1"), mark="22222222")
+    assert after(repo) == (1, 0, [])
+
+
+def test_a_closing_taken_out_after_it_was_written_over_another_is_judged_anew(repo):
+    close(repo, sha=late(repo))
+    assert said(repo) == [OVER]
+    reopen(repo)
+    close(repo)
+    assert after(repo) == (1, 0, [])
+
+
+def test_a_merge_made_the_other_way_round_hides_no_closing_written_over_another(repo):
+    close(repo)
+    on(repo, "main", {**MOVES, "src/b.py": "b = 2\n"}, "feat: main moves")
+    close(repo, sha=merge(repo, resolved={"src/a.py": "a = 2 + 3\n"}))
+    on(repo, "main", {"src/b.py": "b = 3\n"}, "feat: main moves again")
+    git(repo, "switch", "-q", "--detach", "main")
+    git(repo, "merge", "-q", "--no-ff", "-m", "Merge branch 'work'", "work")
+    git(repo, "switch", "-q", "-C", "work")
+    assert said(repo) == [OVER]
+
+
+def shut(repo):
+    """Another item's state on `main`, merged into the branch and closed there by a first closing; its text."""
+    on(repo, "main", {"state/N3.toml": TICKS}, "chore: tick another item")
+    text = TICKS + CLOSING.format(mark="11111111", sha=merge(repo))
+    put(repo, {"state/N3.toml": text}, "chore: close it")
+    return text
+
+
+def ticked(repo, day):
+    """`main` writes a tick of that state again: a change git merges alone with the branch's closing."""
+    on(repo, "main", {"state/N3.toml": TICKS.replace('1 = { on = "2026-12-01"', f'1 = {{ on = "2026-11-{day}"')},
+       "chore: tick it again")
+
+
+def again(repo, text, sha, message="chore: close it again"):
+    """The closing written over the one the state holds, to name another commit."""
+    now = (repo / "state/N3.toml").read_text(encoding="utf-8")
+    return put(repo, {"state/N3.toml": now.replace(text[-43:], f'{sha}"]\n')}, message)
+
+
+N3 = OVER.replace("N7", "N3")
+
+
+def test_a_merge_of_the_base_that_changed_the_state_wrote_no_closing(repo):
+    """`main` changed the state while the branch closed it, and git merged both: the closing is still the branch's
+    first one. One written over it is seen behind such a merge too."""
+    text = shut(repo)
+    ticked(repo, 30)
+    merge(repo)
+    assert after(repo) == (1, 0, [])
+    again(repo, text, head(repo))
+    ticked(repo, 29)
+    merge(repo)
+    assert said(repo) == [N3]
+
+
+def test_a_merge_of_the_base_that_writes_the_closing_again_is_one_written_over_another(repo):
+    text = shut(repo)
+    work = put(repo, {"src/a.py": "a = 4\n"}, "fix: one more thing")
+    ticked(repo, 30)
+    git(repo, "merge", "-q", "--no-ff", "--no-commit", "main")
+    sha = again(repo, text, work, "Merge branch 'main' into work")
+    assert said(repo) == [N3, f"{AFTER.replace('N7', 'N3')}{sha[:7]} is not the merge git makes alone, in 'state/N3.toml'"]
+
+
+def test_a_closing_written_over_another_is_seen_behind_a_merge_by_its_second_parent(repo):
+    """The branch merged into `main`, the other way round, after `main` changed the same state: the closing came by
+    the merge's second parent."""
+    text = shut(repo)
+    again(repo, text, head(repo))
+    ticked(repo, 30)
+    git(repo, "switch", "-q", "--detach", "main")
+    git(repo, "merge", "-q", "--no-ff", "-m", "Merge branch 'work'", "work")
+    git(repo, "switch", "-q", "-C", "work")
+    assert said(repo) == [N3]
+
+
+def test_a_closing_the_base_had_may_be_corrected_with_another_commit(repo):
+    """Its proof moved after the merge, and `close --again --commit` names the commit that holds it now: the work was
+    attested before, and what comes after the commit named now is found as ever. Twice in a range, it is not that."""
+    close(repo)
+    landed(repo)
+    moved = put(repo, {"src/moved.py": "a = 2\n"}, "refactor: move the proof")
+    close(repo, sha=moved)
+    assert after(repo) == (1, 0, [])
+    sha = put(repo, {"src/a.py": "a = 4\n"}, "fix: one more thing")
+    assert said(repo) == [f"{AFTER}{sha[:7]} changes 'src/a.py'"]
+    close(repo, sha=sha)
+    assert said(repo) == [OVER]
+
+
+def test_a_closing_the_base_had_on_a_commit_a_squash_lost_may_be_corrected(repo):
+    on(repo, "main", {"state/N7.toml": closed("0" * 40)}, "chore: a closing whose commit a squash lost")
+    git(repo, "switch", "-q", "-C", "work", "main")
+    close(repo, sha=put(repo, {"src/moved.py": "a = 2\n"}, "refactor: move the proof"))
+    assert after(repo) == (1, 0, [])
+
+
+def test_one_commit_by_two_hashes_and_another_repositorys_corrected_take_no_place(repo):
+    declare(repo, {"repo": ".", "lib": "../lib"})
+    sha = put(repo, {}, "chore: two repositories")
+    text = closed(sha[:7]).replace('"]\n', '", "lib@1111111"]\n')
+    put(repo, {"state/N7.toml": text}, "chore: close it")
+    put(repo, {"state/N7.toml": text.replace(sha[:7], sha)}, "chore: the whole hash")
+    put(repo, {"state/N7.toml": text.replace(sha[:7], sha).replace("1111111", "2222222")}, "chore: the other's commit")
+    assert after(repo) == (1, 0, [])

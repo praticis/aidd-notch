@@ -1,9 +1,9 @@
 """What a range `A..B` adds after the commit a closing of its own names: `B` is the head of the work, and `A` the branch
 it is to enter. A closing is the range's own when a commit of the range gave it the commits it names at `B`, or took it
-out before it came back. Of each, whatever commit it names, one of old work too, the head or the base holds it; and each
-commit beyond that one and beyond `A` changes only states and pages, or is a merge as git makes it alone, outside the
-pages. One whose commits are all another repository's is said and not judged. The whole repository counts, not the
-root's folder alone.
+out before it came back. Of each, whatever commit it names, one of old work too, the head or the base holds it; the
+closing did not take the place of another the range wrote; and each commit beyond that one and beyond `A` changes only
+states and pages, or is a merge as git makes it alone, outside the pages. One whose commits are all another repository's
+is said and not judged. The whole repository counts, not the root's folder alone.
 
 Git is asked in a folder apart, a bare repository that only reads the project's objects: there no setting, attribute or
 program of whoever runs it changes an answer, no branch passes for a hash, and what git writes to make a merge again is
@@ -218,12 +218,22 @@ def taken(told: Range, item: str) -> bool:
 
 def followed(told: Range, item: str, rel: str, named: list[str]) -> list[Finding]:
     """What is found of a closing of the range: that the head does not hold a commit it names, and then nothing more can
-    be told; and what each commit beyond those it names adds of its own."""
+    be told; that it took the place of another; and what each commit beyond those it names adds of its own."""
     if lost := [one for one in named if one in told.lost]:
         return [Finding("closing-commit-lost", rel, {"closed": ""}, {"commits": lost})]
+    over = [Finding("closing-written-over", rel, {"closed": ""})] if replaced(told, item) else []
     beyond = ask(told.apart, "rev-list", "--reverse", "--topo-order", told.head, f"^{told.base}",
                  *(f"^{sha}" for sha in named), "--", apart="").split()
-    return [Finding(code, rel, {"closed": ""}, params) for sha in beyond for code, params in added(told, sha)]
+    return over + [Finding(code, rel, {"closed": ""}, params) for sha in beyond for code, params in added(told, sha)]
+
+
+def replaced(told: Range, item: str) -> bool:
+    """Whether the closing took the place of another that the range wrote, as `close --again --commit` leaves it and a
+    first `close` never does. One the base had is corrected so, when its proof moved: it was attested before."""
+    wrote = gave(told, item)
+    before = [told.closings[old].get(item) for old in told.parents[wrote]] if wrote else []
+    return any(one and one != told.closings[told.base].get(item) and
+               (told.fresh | told.lost).intersection(roots(told, one)) for one in before)
 
 
 def added(told: Range, sha: str) -> list[tuple[str, dict]]:

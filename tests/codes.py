@@ -22,7 +22,7 @@ PAGE = ["page-missing", "page-stale", "page-extra", "file-not-page", "pages-fold
 COMMIT = ["commit-elsewhere", "commit-many-repositories", "commit-no-git", "commit-ambiguous", "commit-not-commit",
           "commit-shallow", "commit-missing", "commit-unread", "commit-without-proof", "commit-without-term",
           "proof-ignored"]
-RANGE = ["closing-commit-lost", "work-after-closing", "merge-after-closing"]
+RANGE = ["closing-commit-lost", "closing-written-over", "work-after-closing", "merge-after-closing"]
 KINDS = {code: kind for kind, codes in (("shape", SHAPE), ("rule", RULE), ("page", PAGE), ("commit", COMMIT),
                                         ("range", RANGE)) for code in codes}
 
