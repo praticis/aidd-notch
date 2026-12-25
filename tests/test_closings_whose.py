@@ -73,6 +73,20 @@ def test_a_closing_of_the_base_is_not_the_ranges_for_one_of_its_own_taken_out(re
     assert after(repo) == (0, 0, [])
 
 
+def test_a_closing_the_base_took_out_itself_is_not_the_ranges_for_one_of_its_own_taken_out(repo):
+    """The branch has the base's old closing before its own; the base took it out, and closed the item by itself."""
+    close(repo)
+    landed(repo)
+    put(repo, {"state/N8.toml": STATE.format(closing="")}, "chore: tick another item")
+    on(repo, "main", {"state/N7.toml": STATE.format(closing="")}, "chore: reopen it")
+    merge(repo)
+    close(repo, sha=put(repo, {"src/c.py": "c = 1\n"}, "feat: another item's work"))
+    reopen(repo)
+    on(repo, "main", {"state/N7.toml": closed(on(repo, "main", {"src/b.py": "b = 9\n"}, "fix: it"))}, "chore: close it")
+    merge(repo)
+    assert after(repo) == (0, 0, [])
+
+
 @pytest.mark.parametrize("first", ["the project's", "another repository's alone"])
 def test_a_closing_the_range_took_out_is_the_ranges_though_the_base_corrected_it(repo, first):
     """The fix after it is in neither the base's old closing nor its new one."""

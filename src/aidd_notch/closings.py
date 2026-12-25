@@ -138,12 +138,12 @@ def given_at(apart: Path, rev: str, top: str, strict: bool) -> Settings | None:
     return given
 
 
-def reached(told: Range, tips: Iterable[str]) -> set[str]:
-    """The commits given and all that came before them. Git's own `^A` goes by the commits' dates, and with a clock that
-    was behind it may list what `A` reaches."""
+def reached(told: Range, tips: Iterable[str], until: Iterable[str] = ()) -> set[str]:
+    """The commits given and all that came before them, but for those of `until` and what only they reach. Git's own
+    `^A` goes by the commits' dates, and with a clock that was behind it may list what `A` reaches."""
     found, left = set(), list(tips)
     while left:
-        if (sha := left.pop()) not in found:
+        if (sha := left.pop()) not in found and sha not in until:
             found.add(sha)
             left += told.parents.get(sha, [])
     return found
@@ -285,10 +285,11 @@ def taken(told: Range, item: str) -> bool:
     the base did, which took it out and closed again, took nothing."""
     def shut(rev: str) -> bool:
         return bool(told.closings[rev].get(item))
+    opened = {rev for rev in told.closings if not shut(rev)}
 
     def theirs(rev: str) -> bool:
         return any((item, tuple(roots(told, told.closings[old][item]))) not in told.wrote.get(old, ())
-                   for old in reached(told, [rev]) & set(told.closings) if shut(old))
+                   for old in reached(told, [rev], opened) & set(told.closings))
     return shut(told.base) and any(not shut(sha) and all(map(shut, told.parents[sha])) and any(map(theirs, told.parents[sha]))
                                    for sha in told.touched)
 
