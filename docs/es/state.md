@@ -1,4 +1,4 @@
-<!-- translation of docs/state.md, git blob 411e460964dad2e31d1dd875b0037354cc6b40a7 -->
+<!-- translation of docs/state.md, git blob e3bf17c0abaa279d863ba8d72615291fbebca847 -->
 
 # El estado
 
@@ -66,9 +66,10 @@
 - `close ID --again` lee cada prueba de la ficha en los commits que tendrá el cierre, así que en el disco tiene que
   estar cada repositorio que tenga alguna prueba o cuyo commit se vuelva a dar. Cuando el cierre tenía un solo commit,
   del repositorio de la raíz, y lo conserva, solo se leen las pruebas de los pasos que se vuelven a marcar. Cuando en
-  los commits conservados falta una prueba, con `--commit` se dan los que la contienen, uno por cada repositorio. En el
-  pull request en el que se escribió el cierre, no des otro commit: quita el cierre y cierra de nuevo, porque, para
-  `closings`, un cierre escrito encima de otro es un hallazgo.
+  los commits conservados falta una prueba, con `--commit` se dan los que la contienen, uno por cada repositorio. Cuando
+  también cambia la ficha, haz primero el commit de la ficha y da ese commit: `closings` encuentra un cambio de la ficha
+  posterior al commit nombrado. En el pull request en el que se escribió el cierre, no des otro commit: quita el cierre
+  y cierra de nuevo, porque, para `closings`, un cierre escrito encima de otro es un hallazgo.
 - Una prueba que una ficha antigua da como `../lib/a.py` no tiene una forma válida, tampoco en una ficha cerrada:
   declara `lib` y el repositorio de la raíz, nombra ambos en el `repos` de la ficha y escribe `lib:a.py`; un ítem
   cerrado requiere después `close ID --again` con un `--commit` de cada uno.
@@ -79,7 +80,7 @@
 - Lo que viene después del commit que un cierre nombra no está en ningún cierre. Lo encuentra `closings A..B`: `B` es la
   punta del trabajo, y `A`, la rama en la que va a entrar, como en `origin/main..HEAD` después de un `git fetch`, o en
   `HEAD^1..HEAD^2` en un CI que hace checkout del merge de un pull request. El comando juzga cada cierre que un commit
-  del rango escribe, y encuentra:
+  del rango escribe, y también un cierre de `A` que el rango quitó y un merge trajo de vuelta, y encuentra:
   - un commit posterior al nombrado que cambia algo más que estados y páginas (`work-after-closing`);
   - un merge posterior al commit nombrado que, fuera de las páginas, no es el que git hace por sí solo
     (`merge-after-closing`): un merge de `A` sin conflictos no es un hallazgo;
@@ -88,17 +89,22 @@
 - La solución en cada caso es quitar el cierre, en un commit solo para eso, y cerrar de nuevo. Es la misma cuando se
   renunció a una corrección después de reabrir el ítem, o cuando `A` cambió de sitio la carpeta de los estados o la de
   las páginas después del cierre. Un ítem cerrado que pasa a tener otro id se cierra de nuevo con `close ID --again`,
-  dando con `--commit` el commit que le pone el id nuevo, que tiene que contener las pruebas del ítem.
+  dando con `--commit` el commit que le pone el id nuevo, que tiene que contener las pruebas del ítem. Lo mismo vale
+  para cada ítem cerrado cuando la carpeta del proyecto cambia de sitio dentro de su repositorio: da el commit que la
+  cambia de sitio.
+- `closings` no encuentra una corrección que nunca quitó el cierre de su ítem, ni una que un `close ID --again` asienta,
+  ni un cierre que el rango quitó y no volvió a escribir: eso solo lo encuentra quien lee los cambios.
 - Un cierre de trabajo antiguo nombra un commit que `A` ya tiene: es el caso de un cierre escrito después del merge del
   trabajo, o del cierre de un ítem que un proyecto ya había cerrado antes de adoptar la herramienta. Un cierre así va en
   un pull request aparte, sin nada más que estados y páginas, una vez que la hoja de ruta y las fichas que necesita
   están en `A`.
 - `closings` menciona, pero no juzga, un cierre cuyos commits son todos de otro repositorio. Tiene en cuenta el
   repositorio entero, no solo la carpeta del proyecto; por eso, un pull request debería cerrar ítems de un solo
-  proyecto, todos juntos, después de todo el trabajo del pull request. El comando necesita el historial completo y, para
-  un merge, git 2.41 o posterior, y no juzga nada cuando git no responde. Ejecuta `check` junto con él: `closings` no
-  mira el contenido de los archivos de la carpeta de las páginas, y `check` encuentra cualquiera de ellos que no sea una
-  página.
+  proyecto, todos juntos, después de todo el trabajo del pull request; cuando uno depende de otro, haz el commit del
+  trabajo de los dos, cierra aquel del que depende el otro, y después marca los pasos del otro y ciérralo. `closings`
+  necesita el historial completo y, para un merge, git 2.41 o posterior, y no juzga nada cuando git no responde. Ejecuta
+  `check` junto con él: `closings` no mira el contenido de los archivos de la carpeta de las páginas, y `check`
+  encuentra cualquiera de ellos que no sea una página.
 - `by` es lo que declara quien ejecuta `step` o `close`, y nada lo verifica: una firma en el commit nombra una clave, no
   a quien ejecutó el comando.
 - `check` no vuelve a abrir la prueba de un ítem cerrado: un cierre al que le falta una prueba se rechaza, y los
@@ -106,4 +112,5 @@
 - Lo que se promete: el bloqueo se comprueba en un disco local, y sin garantía en uno de red; una fecha posterior a hoy,
   sin garantía; el calendario, la respuesta de git y las pruebas en los commits se comprueban; un hallazgo de `closings`
   sobre un commit se comprueba, y uno sobre un merge hecho por otra versión de git, con otras opciones o por un programa
-  de merge va sin garantía; que un commit contenga el resto del árbol que se juzgó no se comprueba.
+  de merge, o que cambia un submódulo que los dos lados cambiaron, va sin garantía; que un commit contenga el resto del
+  árbol que se juzgó no se comprueba.
