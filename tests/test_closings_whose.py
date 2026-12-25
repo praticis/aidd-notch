@@ -105,6 +105,26 @@ def test_a_closing_taken_out_put_back_and_taken_out_again_is_the_ranges(repo):
     assert told == 1 and f"{AFTER}{fix[:7]} changes 'src/a.py'" in lines
 
 
+@pytest.mark.parametrize("by", ["a merge of the base, which corrected it", "hand, as the base has it"])
+def test_a_closing_taken_out_after_the_range_corrected_it_is_the_ranges(repo, by):
+    close(repo)
+    landed(repo)
+    theirs = (repo / "state/N7.toml").read_text(encoding="utf-8")
+    close(repo, sha=put(repo, {"src/w.py": "a = 2\n"}, "refactor: move the proof here"))
+    reopen(repo)
+    fix = put(repo, {"src/a.py": "a = 4\n"}, "fix: a defect of it")
+    moved = on(repo, "main", {"src/moved.py": "a = 2\n"}, "refactor: move the proof")
+    if "corrected" in by:
+        theirs = closed(moved)
+        on(repo, "main", {"state/N7.toml": theirs}, "chore: close it again")
+        merge(repo, resolved={"state/N7.toml": theirs})
+    else:
+        git(repo, "merge", "-q", "--no-ff", "--no-commit", "main")
+        put(repo, {"state/N7.toml": theirs}, "Merge branch 'main' into work")
+    told, _, lines = after(repo)
+    assert told == 1 and f"{AFTER}{fix[:7]} changes 'src/a.py'" in lines
+
+
 @pytest.mark.parametrize("first", ["its whole hash", "another repository's too", "another repository's alone",
                                    "another repository's in its place"])
 def test_a_closing_of_the_base_corrected_in_two_steps_is_not_the_ranges(repo, first):

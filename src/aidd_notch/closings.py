@@ -267,13 +267,14 @@ def gave(told: Range, item: str) -> str | None:
 
 def taken(told: Range, item: str) -> bool:
     """Whether a commit of the range took out a closing of an item that has one in the base: each parent of the commit had
-    one, and one of them a closing the range did not write. A merge that kept what the base did, which took it out and
-    closed again, took nothing."""
+    one, and one of them, itself or before the range corrected it, a closing the range did not write. A merge that kept
+    what the base did, which took it out and closed again, took nothing."""
     def shut(rev: str) -> bool:
         return bool(told.closings[rev].get(item))
 
     def theirs(rev: str) -> bool:
-        return (item, tuple(roots(told, told.closings[rev][item]))) not in told.wrote.get(rev, ())
+        return any(named == item and (named, commits) not in told.wrote.get(old, ())
+                   for old in reached(told, [rev]) & set(told.closings) for named, commits in keys(told, old))
     return shut(told.base) and any(not shut(sha) and all(map(shut, told.parents[sha])) and any(map(theirs, told.parents[sha]))
                                    for sha in told.touched)
 
