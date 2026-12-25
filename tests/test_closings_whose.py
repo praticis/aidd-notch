@@ -184,17 +184,26 @@ def test_items_whose_ids_pass_along_in_one_commit_close_on_it(repo):
     assert after(repo) == (2, 0, [])
 
 
-def test_the_items_of_a_project_whose_folder_moves_close_on_the_commit_that_moves_it(tmp_path):
-    top = begun(tmp_path / "repo", at="plan/")
-    put(top, {"plan/state/N7.toml": closed(head(top))}, "chore: close it")
+@pytest.mark.parametrize("meanwhile", ["nothing", "the card is recorded again", "the base closes another item"])
+def test_the_items_of_a_project_whose_folder_moves_close_on_the_commit_that_moves_it(tmp_path, meanwhile):
+    """Or on the merge that brings there what the base closed meanwhile, where the project was."""
+    top, items = begun(tmp_path / "repo", at="plan/"), ["N7"]
+    # Text enough for git to tell where the state went.
+    put(top, {"plan/state/N7.toml": closed(head(top)), "plan/state/N8.toml": STATE.format(closing="") + "# open\n" * 9},
+        "chore: close it")
     landed(top)
+    first = (top / "plan/state/N7.toml").read_text(encoding="utf-8")
     git(top, "mv", "plan", "roadmaps")
-    named = put(top, {}, "chore: move the project")
+    again = {"roadmaps/state/N7.toml": first.replace("11111111", "22222222")} if "recorded" in meanwhile else {}
+    named = put(top, again, "chore: move the project")
     assert len(said(top / "roadmaps")) == 1
-    put(top, {"roadmaps/state/N7.toml": closed(named)}, "chore: close it again")
-    assert after(top / "roadmaps") == (1, 0, [])
+    if "another item" in meanwhile:
+        on(top, "main", {"plan/state/N8.toml": closed(head(top, "main")) + "# open\n" * 9}, "chore: close another item")
+        named, items = merge(top), ["N7", "N8"]
+    put(top, {f"roadmaps/state/{item}.toml": closed(named) for item in items}, "chore: close them again")
+    assert after(top / "roadmaps") == (len(items), 0, [])
     put(top, {"roadmaps/state/N7.toml": closed(put(top, MOVES, "fix: one more thing"))}, "chore: and once more")
-    assert codes(top / "roadmaps") == ["closing-written-over"]
+    assert codes(top / "roadmaps").count("closing-written-over") == 1
 
 
 def test_a_closing_the_range_wrote_is_its_own_after_the_projects_folder_moves_too(tmp_path):
