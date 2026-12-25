@@ -1,6 +1,7 @@
 """Which closings a range writes, one of old work too, and which its head has from the base. And the commit a closing
 names: one the head lost is found."""
 import hashlib
+import itertools
 import subprocess
 
 import pytest
@@ -321,7 +322,7 @@ def test_a_short_hash_a_commit_shares_with_a_file_names_the_commit(repo):
     """Seven digits that begin a commit and a file: found by trying files, as many as it takes for four digits, which
     git is asked for here as it is for seven."""
     sha = head(repo)
-    text = next(str(n) for n in range(400000) if hashlib.sha1(b"blob %d\0%d" % (len(str(n)), n)).hexdigest()[:4] == sha[:4])
+    text = next(str(n) for n in itertools.count() if hashlib.sha1(b"blob %d\0%d" % (len(str(n)), n)).hexdigest()[:4] == sha[:4])
     assert blob(repo, text)[:4] == sha[:4]
     done = subprocess.run(["git", "-C", str(repo), "cat-file", "--batch-check"], input=f"{sha[:4]}^{{commit}}\n".encode(),
                           env=ENV, capture_output=True, check=True)

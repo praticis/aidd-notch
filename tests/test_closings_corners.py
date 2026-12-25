@@ -13,6 +13,8 @@ from conftest import ENV, git
 from pr_repo import ROADMAP
 from two import declare
 
+from aidd_notch import ops, repos
+
 OVER = AT + "was written over another closing that the range wrote"
 
 
@@ -149,6 +151,73 @@ def test_the_roots_own_git_declared_above_the_root_is_the_roots(tmp_path):
     put(top, {"proj/state/N7.toml": closed(head(top), repo="code"), "proj/pages/P.md": "closed\n"}, "chore: close it")
     sha = put(top, MOVES, "fix: one more thing")
     assert after(top / "proj") == (1, 0, [f"{AFTER}{sha[:7]} changes 'src/a.py'"])
+
+
+def test_a_file_that_becomes_a_link_or_a_program_is_a_change(repo):
+    close(repo)
+    git(repo, "update-index", "--chmod=+x", "src/b.py")
+    git(repo, "commit", "-q", "-m", "chore: a program")
+    mode = head(repo)
+    git(repo, "update-index", "--cacheinfo", f"120000,{blob(repo, 'b.py')},src/a.py")
+    git(repo, "commit", "-q", "-m", "chore: a link")
+    assert said(repo) == [f"{AFTER}{mode[:7]} changes 'src/b.py'", f"{AFTER}{head(repo)[:7]} changes 'src/a.py'"]
+
+
+def test_an_attribute_the_base_brings_did_not_settle_the_merge_that_brings_it(repo):
+    close(repo)
+    on(repo, "main", {**MOVES, ".gitattributes": "*.py merge=union\n"}, "chore: join both sides")
+    sha = merge(repo, resolved={"src/a.py": "a = 2\na = 3\n"})
+    assert said(repo) == [f"{AFTER}{sha[:7]} is not the merge git makes alone, in 'src/a.py'"]
+
+
+def test_a_closing_and_work_after_it_are_seen_when_the_states_folder_then_moves(repo):
+    close(repo)
+    sha = put(repo, MOVES, "fix: one more thing")
+    git(repo, "mv", "state", "kept")
+    put(repo, {"notch.toml": '[paths]\nstate = "kept"\n'}, "chore: move the states")
+    assert f"{AFTER.replace('state/', 'kept/')}{sha[:7]} changes 'src/a.py'" in said(repo)
+
+
+def test_a_state_left_in_the_folder_the_states_moved_from_closes_nothing(repo):
+    close(repo)
+    put(repo, {"notch.toml": '[paths]\nstate = "kept"\n', "kept/N8.toml": STATE.format(closing="")}, "chore: move the states")
+    assert after(repo) == (0, 0, [])
+
+
+def test_a_project_in_a_folder_named_as_an_option_is_judged(tmp_path):
+    top = begun(tmp_path / "repo", at="-r/")
+    put(top, {"-r/notch.toml": '[paths]\nstate = "-t"\n'}, "chore: settle")
+    put(top, {"-r/-t/N7.toml": closed(head(top))}, "chore: close it")
+    assert after(top / "-r") == (1, 0, [])
+
+
+def test_in_a_folder_apart_no_file_of_the_system_says_anything_to_git(repo, tmp_path, monkeypatch):
+    """A test cannot write the system's own files, so it reads what git is told of them."""
+    told = []
+    monkeypatch.setattr(repos.subprocess, "run", lambda *args, env, **how: told.append(env))
+    repos.git(tmp_path, "version", apart="")
+    assert {"GIT_CONFIG_NOSYSTEM": "1", "GIT_ATTR_NOSYSTEM": "1"}.items() <= told[0].items()
+
+
+def test_a_state_that_is_a_link_in_the_base_too_is_not_the_ranges(repo):
+    git(repo, "switch", "-q", "main")
+    git(repo, "update-index", "--add", "--cacheinfo", f"120000,{blob(repo, 'N7.toml')},state/N9.toml")
+    git(repo, "commit", "-q", "-m", "chore: a state that is a link")
+    git(repo, "reset", "-q", "--hard")
+    git(repo, "switch", "-q", "work")
+    merge(repo)
+    close(repo)
+    assert after(repo) == (1, 0, [])
+
+
+def test_a_repository_of_longer_hashes_is_judged(tmp_path, monkeypatch):
+    monkeypatch.setitem(ENV, "GIT_DEFAULT_HASH", "sha256")
+    root = begun(tmp_path / "repo")
+    assert len(head(root)) == 64
+    close(root, sha=head(root)[:40])
+    assert after(root) == (1, 0, [])
+    sha = put(root, MOVES, "fix: one more thing")
+    assert said(root) == [f"{AFTER}{sha[:7]} changes 'src/a.py'"]
 
 
 def test_a_side_a_partial_clone_lacks_is_refused_with_nothing_fetched(repo, tmp_path):

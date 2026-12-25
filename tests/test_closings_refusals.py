@@ -155,6 +155,17 @@ def test_a_notch_toml_with_a_finding_is_refused(repo, capsys, text, says):
                                         "and says where the state is:\n- " + says), out
 
 
+@pytest.mark.parametrize("name", ["notch.toml", "notch.toml/a.md"])
+def test_a_notch_toml_git_does_not_give_is_refused(repo, monkeypatch, name):
+    """Git does not answer, or the name is a folder's."""
+    late(repo)
+    put(repo, {name: ""}, "chore: settle")
+    if name == "notch.toml":
+        answering(monkeypatch, "cat-file", None)
+    assert refusal(repo) == f"{UNJUDGED}`notch.toml` at the range's head does not read, or is not in shape, and says where the " \
+                            "state is"
+
+
 def test_a_notch_toml_broken_at_the_base_is_no_refusal_of_what_mends_it(repo):
     on(repo, "main", {"notch.toml": "[paths\n"}, "chore: break the settings")
     merge(repo)
