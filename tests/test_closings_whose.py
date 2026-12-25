@@ -169,3 +169,37 @@ def test_a_closing_the_range_wrote_is_its_own_under_another_id_too(repo):
     put(repo, MOVES, "fix: rename the item, and one more thing")
     close(repo, item="N9")
     assert said(repo) == [OVER.replace("N7", "N9")]
+
+
+def test_items_whose_ids_pass_along_in_one_commit_close_on_it(repo):
+    close(repo)
+    put(repo, {"src/c.py": "c = 1\n"}, "feat: another item's work")
+    close(repo, item="N8")
+    landed(repo)
+    git(repo, "mv", "state/N8.toml", "state/N9.toml")
+    git(repo, "mv", "state/N7.toml", "state/N8.toml")
+    named = put(repo, {}, "docs: give the items other ids")
+    close(repo, sha=named, item="N9")
+    close(repo, sha=named, item="N8")
+    assert after(repo) == (2, 0, [])
+
+
+def test_the_items_of_a_project_whose_folder_moves_close_on_the_commit_that_moves_it(tmp_path):
+    top = begun(tmp_path / "repo", at="plan/")
+    put(top, {"plan/state/N7.toml": closed(head(top))}, "chore: close it")
+    landed(top)
+    git(top, "mv", "plan", "roadmaps")
+    named = put(top, {}, "chore: move the project")
+    assert len(said(top / "roadmaps")) == 1
+    put(top, {"roadmaps/state/N7.toml": closed(named)}, "chore: close it again")
+    assert after(top / "roadmaps") == (1, 0, [])
+    put(top, {"roadmaps/state/N7.toml": closed(put(top, MOVES, "fix: one more thing"))}, "chore: and once more")
+    assert codes(top / "roadmaps") == ["closing-written-over"]
+
+
+def test_a_closing_the_range_wrote_is_its_own_after_the_projects_folder_moves_too(tmp_path):
+    top = begun(tmp_path / "repo", at="plan/")
+    put(top, {"plan/state/N7.toml": closed(head(top))}, "chore: close it")
+    git(top, "mv", "plan", "roadmaps")
+    put(top, {"roadmaps/state/N7.toml": closed(put(top, {}, "chore: move the project"))}, "chore: close it again")
+    assert after(top / "roadmaps") == (1, 0, [OVER])

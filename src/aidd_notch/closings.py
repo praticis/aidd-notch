@@ -240,16 +240,25 @@ def keys(told: Range, rev: str) -> set[tuple[str, tuple[str, ...]]]:
 
 def written(told: Range) -> dict[str, frozenset]:
     """By commit of the range, the closings that it, or one before it in the range, wrote. One that a parent had under an
-    id the commit takes out only changed its id, unless the range wrote that one."""
+    id, and the commit has no more, only changed its id, unless the range wrote that one."""
     wrote: dict[str, frozenset] = {}
     for sha in reversed(told.commits):
         olds = told.parents[sha]
         wrote[sha] = frozenset().union(*(wrote.get(old, ()) for old in olds))
         if sha in told.touched:
             had = set().union(*(keys(told, old) for old in olds))
-            moved = {commits for item, commits in had - wrote[sha] if not told.closings[sha].get(item)}
-            wrote[sha] |= {(item, commits) for item, commits in keys(told, sha) - had if commits not in moved}
+            moved = {commits for _, commits in had - wrote[sha] - keys(told, sha)}
+            wrote[sha] |= {one for one in keys(told, sha) - had - brought(told, sha) if one[1] not in moved}
     return wrote
+
+
+def brought(told: Range, sha: str) -> set[tuple[str, tuple[str, ...]]]:
+    """The closings a commit took, in a state left whole, from another folder of the base, as when the project's own
+    moves: no parent of the commit lists a state where the head has them."""
+    if any(told.closings[old] for old in told.parents[sha]):
+        return set()
+    theirs, states = ask(told.apart, "ls-tree", "-r", "-z", told.base, "--", apart=""), listed(told, sha)
+    return {(item, commits) for item, commits in keys(told, sha) if f" {states[item][1]}\t" in theirs}
 
 
 def gave(told: Range, item: str) -> str | None:
