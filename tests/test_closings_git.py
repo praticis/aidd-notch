@@ -87,7 +87,7 @@ def test_git_writes_the_tree_of_a_merge_in_a_folder_apart(repo, tmp_path):
     apart = tmp_path / "apart"
     apart.mkdir()
     store = repos.aside(repo, apart)
-    (apart / "objects" / "info" / "alternates").write_text(f"{store}\n", encoding="utf-8")
+    (apart / "objects" / "info" / "alternates").write_bytes(store + b"\n")
     before = files(apart)
     assert repos.git(apart, "merge-tree", "--write-tree", first, second, apart=first).returncode == 1
     assert len(files(apart)) == len(before) + 3 and files(repo / ".git" / "objects") == objects

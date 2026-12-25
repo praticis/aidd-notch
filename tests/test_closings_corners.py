@@ -1,7 +1,10 @@
 """What follows a closing, and the closing itself, where a repository is less plain: a project below the top of its git
 with files beside its folders, a merge of three, a mode or a link changed, a states' folder that moves, hashes of another
 kind, a clone that lacks a side, a clock that was behind. Each is judged as the plain case is."""
+import os
 import subprocess
+import sys
+import tempfile
 
 import pytest
 from closings_repo import (AFTER, AT, MOVES, STATE, after, answering, begun, blob, close, closed, files,  # noqa: F401
@@ -164,6 +167,27 @@ def test_a_side_a_partial_clone_lacks_is_refused_with_nothing_fetched(repo, tmp_
     assert ran.exists()
 
 
+@pytest.mark.parametrize("where", [".git/tmp", "src"])
+def test_a_temporary_folder_in_the_git_of_a_root_below_its_top_is_a_refusal(tmp_path, monkeypatch, where):
+    """One beside the root, in the files its repository holds, is no folder of the project: a home folder may be a
+    repository, and the system's temporary folder is then in it."""
+    top = begun(tmp_path / "repo", at="proj/")
+    put(top, {"proj/state/N7.toml": closed(head(top)), "proj/pages/P.md": "closed\n"}, "chore: close it")
+    (top / where).mkdir(exist_ok=True)
+    monkeypatch.setattr(tempfile, "tempdir", str(top / where))
+    if where == "src":
+        assert after(top / "proj") == (1, 0, []) and not git(top, "status", "--porcelain")
+    else:
+        assert "inside the project" in refusal(top / "proj")
+
+
+def test_a_temporary_folder_in_the_git_of_a_linked_work_tree_is_a_refusal(repo, tmp_path, monkeypatch):
+    git(repo, "worktree", "add", "-q", "--detach", str(tmp_path / "linked"), "work")
+    (repo / ".git" / "tmp").mkdir()
+    monkeypatch.setattr(tempfile, "tempdir", str(repo / ".git" / "tmp"))
+    assert "inside the project" in refusal(tmp_path / "linked")
+
+
 def behind(monkeypatch):
     """The commits that follow are made by a machine whose clock is years behind."""
     for name in ("GIT_AUTHOR_DATE", "GIT_COMMITTER_DATE"):
@@ -230,3 +254,22 @@ def test_a_closing_the_range_wrote_is_its_own_under_another_id_too(repo):
     put(repo, MOVES, "fix: rename the item, and one more thing")
     close(repo, item="N9")
     assert said(repo) == [OVER.replace("N7", "N9")]
+
+
+def test_a_project_in_a_folder_whose_name_is_no_utf_8_is_judged(tmp_path):
+    try:
+        root = tmp_path / os.fsdecode(b"caf\xe9")
+        root.mkdir()
+    except (OSError, UnicodeError):
+        pytest.skip("this system takes no such name")
+    close(begun(root / "repo"))
+    assert after(root / "repo") == (1, 0, [])
+
+
+def test_a_project_in_a_folder_the_locale_has_no_letters_for_is_judged(tmp_path):
+    root = begun(tmp_path / "\u65e5\u672c")
+    close(root)
+    env = ENV | {"LC_ALL": "C", "PYTHONUTF8": "0", "PYTHONCOERCECLOCALE": "0"}
+    done = subprocess.run([sys.executable, "-m", "aidd_notch", "closings", "main..work"], cwd=root, env=env,
+                          capture_output=True)
+    assert (done.returncode, done.stdout.splitlines()) == (0, [b"Judged: state/N7.toml.", b"No finding."]), done.stderr

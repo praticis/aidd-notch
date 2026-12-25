@@ -1,7 +1,7 @@
-"""What the tool asks of git, and only asks: whether it ignores a proof, whether each commit of a closing exists in its
-repository, and whether it holds the proofs, by the git of the folder `notch.toml` gives it; with none declared, by the
-one that holds the project's root; and, in a folder apart, what a range adds. `check` never runs git: CI's clone is
-shallow, and the example's commits are made up."""
+"""What the tool asks of git, and only asks, but in the folder apart that `aside` makes: whether it ignores a proof,
+whether each commit of a closing exists in its repository, and whether it holds the proofs, by the git of the folder
+`notch.toml` gives it; with none declared, by the one that holds the project's root; and, apart, what a range adds.
+`check` never runs git: CI's clone is shallow, and the example's commits are made up."""
 from __future__ import annotations
 
 import os
@@ -55,16 +55,23 @@ def said(done: subprocess.CompletedProcess | None) -> str:
     return done.stdout.decode("utf-8", "replace") if done is not None and done.returncode == 0 else ""
 
 
-def aside(root: Path, folder: Path) -> str | None:
-    """Makes a folder a bare repository with no commit, of the kind of the root's; the folder of the objects of the root's
-    git, which it is to read beside its own. What is asked there takes nothing from the project's settings, and writes
-    nothing in it. None when git does not make it."""
-    store, kind = (said(git(root, "rev-parse", *words)).removesuffix("\n") for words in (
-        ("--path-format=absolute", "--git-path", "objects"), ("--show-object-format",)))
-    if not (store and kind):
+def home(root: Path) -> Path:
+    """The folder of the root's git, which a root below its top, or a linked work tree, has elsewhere; the root, when
+    git does not say."""
+    done = git(root, "rev-parse", "--path-format=absolute", "--git-common-dir")
+    return Path(os.fsdecode(done.stdout.removesuffix(b"\n"))) if said(done) else root
+
+
+def aside(root: Path, folder: Path) -> bytes | None:
+    """Makes a folder a bare repository with no commit, of the kind of the root's; the folder of the objects of the
+    root's git, which it is to read beside its own, in the bytes git gives it. What is asked there takes nothing from the
+    project's settings, and writes nothing in it. None when git does not make it."""
+    store = git(root, "rev-parse", "--path-format=absolute", "--git-path", "objects")
+    kind = said(git(root, "rev-parse", "--show-object-format")).strip()
+    if not (said(store) and kind):
         return None
     made = git(folder, "init", "--bare", "--template=", f"--object-format={kind}", ".", apart="")
-    return store if said(made) else None
+    return store.stdout.removesuffix(b"\n") if said(made) else None
 
 
 def unfound(root: Path, places: dict[str, str], commits: list[str]) -> list[Finding]:

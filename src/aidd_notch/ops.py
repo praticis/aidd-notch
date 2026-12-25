@@ -4,7 +4,6 @@ closing go to the item's state file; no command writes a card."""
 from __future__ import annotations
 
 import datetime
-import os
 import tempfile
 from pathlib import Path
 
@@ -24,12 +23,12 @@ def closings(root: Path, span: str) -> Judged:
     for all of them, in a folder apart that is gone at the end, and is never made inside the project."""
     base, head = sides(root, span)
     try:
-        if Path(tempfile.gettempdir()).resolve().is_relative_to(root.resolve()):
+        if any(Path(tempfile.gettempdir()).resolve().is_relative_to(one.resolve()) for one in (root, repos.home(root))):
             raise Refused("nothing is judged: the only temporary folder is inside the project, where nothing is written")
         with tempfile.TemporaryDirectory() as folder:
             if (store := repos.aside(root, Path(folder))) is None:
                 raise Refused("nothing is judged: git did not make a repository in a temporary folder")
-            (Path(folder) / "objects" / "info" / "alternates").write_bytes(os.fsencode(store) + b"\n")
+            (Path(folder) / "objects" / "info" / "alternates").write_bytes(store + b"\n")
             return judge(root, Path(folder), base, head)
     except OSError as error:
         raise Refused(f"nothing is judged: there is no temporary folder ({error})") from None
