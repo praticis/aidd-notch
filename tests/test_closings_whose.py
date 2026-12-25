@@ -61,12 +61,15 @@ def test_a_closing_of_the_base_that_a_merge_brought_and_both_corrected_is_not_th
     assert after(repo) == (1, 0, [])
 
 
-def test_a_closing_of_the_base_is_not_the_ranges_for_one_of_its_own_taken_out(repo):
+@pytest.mark.parametrize("own", ["the project's", "another repository's alone"])
+def test_a_closing_of_the_base_is_not_the_ranges_for_one_of_its_own_taken_out(repo, own):
     """The branch closed the item and took that out; then the base closed it, by itself, and git merged both alone."""
     theirs = head(repo)
     git(repo, "branch", "-f", "main")
     put(repo, {"src/c.py": "c = 1\n"}, "feat: more work")
-    close(repo)
+    declare(repo, {"repo": ".", "lib": "../lib"})
+    put(repo, {}, "chore: two repositories")
+    close(repo, *(() if "project" in own else ("2222222",)), repo="repo" if "project" in own else "lib")
     put(repo, {"state/N7.toml": STATE.format(closing=""), "pages/P.md": "open\n"}, "chore: reopen it")
     on(repo, "main", {"state/N7.toml": closed(theirs)}, "chore: close it")
     merge(repo)
@@ -101,6 +104,18 @@ def test_a_closing_the_range_took_out_is_the_ranges_though_the_base_corrected_it
     merge(repo, resolved={"state/N7.toml": closed(moved)})
     told, _, lines = after(repo)
     assert told == 1 and f"{AFTER}{fix[:7]} changes 'src/a.py'" in lines
+
+
+def test_a_closing_a_merge_took_out_of_both_its_sides_is_the_ranges(repo):
+    """Each side had closed the item by itself, and the merge left it open for a fix."""
+    close(repo)
+    on(repo, "main", {"state/N7.toml": closed(on(repo, "main", {"src/b.py": "b = 9\n"}, "feat: it"))}, "chore: close it")
+    merge(repo, resolved={"state/N7.toml": STATE.format(closing="")})
+    fix = put(repo, {"src/a.py": "a = 4\n"}, "fix: a defect of it")
+    moved = on(repo, "main", {"src/moved.py": "a = 2\n"}, "refactor: move the proof")
+    on(repo, "main", {"state/N7.toml": closed(moved)}, "chore: close it again")
+    merge(repo, resolved={"state/N7.toml": closed(moved)})
+    assert f"{AFTER}{fix[:7]} changes 'src/a.py'" in said(repo)
 
 
 def test_a_closing_taken_out_put_back_and_taken_out_again_is_the_ranges(repo):
