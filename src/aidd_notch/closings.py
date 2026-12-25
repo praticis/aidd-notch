@@ -15,6 +15,7 @@ import tomllib
 from collections.abc import Iterable
 from dataclasses import dataclass, field
 from pathlib import Path
+from posixpath import normpath
 
 from aidd_notch import repos
 from aidd_notch.findings import Finding
@@ -99,7 +100,9 @@ def judge(root: Path, apart: Path, base: str, head: str) -> Judged:
     given = given_at(apart, head, top, True)
     before = given_at(apart, base, top, False) or given
     folders = [f"{top}{folder}/" for folder in dict.fromkeys((before.layout.state, given.layout.state))]
-    told = Range(apart, base, head, folders, f"{top}{given.layout.pages}/", dict(given.repos))
+    # The root's git may be declared by its top, when the root is below it.
+    places = {name: "." if normpath(top + place) == "." else place for name, place in given.repos}
+    told = Range(apart, base, head, folders, f"{top}{given.layout.pages}/", places)
     read(told)
     said = Judged()
     for item, commits in told.closings[head].items():
@@ -182,7 +185,8 @@ def whole(told: Range, before: dict, now: dict) -> None:
     held = repos.listed(told.apart, told.head, [tuple(told.states[-1].split("/"))], apart="")
     if held is None:
         raise Refused(f"{UNJUDGED}git gave no answer to `ls-tree`")
-    if any(way and what[1] != "tree" for way, what in held.items()):
+    # Git lists what is beside each folder of the way too.
+    if any(what[1] != "tree" for way, what in held.items() if way and told.states[-1].startswith(f"{way}/")):
         raise Refused(f"{UNJUDGED}the state's folder at the range's head is no folder, and could hide a closing")
     if hidden := sorted(item for item, entry in now.items() if entry[0] in LINKS and before.get(item) != entry):
         raise Refused(f"{UNJUDGED}a state at the range's head is a link or a submodule's, and could hide a closing: "

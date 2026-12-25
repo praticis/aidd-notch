@@ -11,6 +11,18 @@ from two import declare
 OVER = AT + "was written over another closing that the range wrote"
 
 
+@pytest.mark.parametrize("beside", ["proj/README.md", "proj/notch.toml", "proj/kept/README.md"])
+def test_a_file_beside_the_folders_of_a_root_below_its_top_hides_no_closing(tmp_path, beside):
+    top = begun(tmp_path / "repo", at="proj/")
+    kept = "proj/kept/st" if "kept" in beside else "proj/state"
+    text = '[paths]\nstate = "kept/st"\n' if "kept" in beside else ""
+    put(top, {beside: "", **({"proj/notch.toml": text} if text else {})}, "docs: a file")
+    put(top, {f"{kept}/N7.toml": closed(head(top)), "proj/pages/P.md": "closed\n"}, "chore: close it")
+    assert after(top / "proj") == (1, 0, [])
+    sha = put(top, MOVES, "fix: one more thing")
+    assert [line.partition("changes ")[2] for line in said(top / "proj")] == ["'src/a.py'"] and sha
+
+
 @pytest.mark.parametrize("way", ["the base's first", "the base's between", "another item's too"])
 def test_a_closing_the_range_wrote_on_a_commit_of_the_base_and_wrote_over_is_found(repo, way):
     old = landed(repo)
@@ -108,6 +120,15 @@ def test_a_closing_of_the_base_put_back_and_then_corrected_is_not_the_ranges(rep
     put(repo, {"state/N7.toml": theirs}, "chore: put the closing back")
     close(repo, sha=card)
     assert after(repo) == (1, 0, [])
+
+
+def test_the_roots_own_git_declared_above_the_root_is_the_roots(tmp_path):
+    top = begun(tmp_path / "repo", at="proj/")
+    declare(top / "proj", {"repo": ".", "code": ".."})
+    put(top, {}, "chore: declare the repositories")
+    put(top, {"proj/state/N7.toml": closed(head(top), repo="code"), "proj/pages/P.md": "closed\n"}, "chore: close it")
+    sha = put(top, MOVES, "fix: one more thing")
+    assert after(top / "proj") == (1, 0, [f"{AFTER}{sha[:7]} changes 'src/a.py'"])
 
 
 def behind(monkeypatch):
