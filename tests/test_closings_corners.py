@@ -1,6 +1,8 @@
 """What follows a closing, and the closing itself, where a repository is less plain: a project below the top of its git
 with files beside its folders, a merge of three, a mode or a link changed, a states' folder that moves, hashes of another
 kind, a clone that lacks a side, a clock that was behind. Each is judged as the plain case is."""
+import subprocess
+
 import pytest
 from closings_repo import (AFTER, AT, MOVES, STATE, after, answering, begun, blob, close, closed, files,  # noqa: F401
                         head, landed, merge, on, put, refusal, reopen, repo, said)
@@ -144,6 +146,22 @@ def test_the_roots_own_git_declared_above_the_root_is_the_roots(tmp_path):
     put(top, {"proj/state/N7.toml": closed(head(top), repo="code"), "proj/pages/P.md": "closed\n"}, "chore: close it")
     sha = put(top, MOVES, "fix: one more thing")
     assert after(top / "proj") == (1, 0, [f"{AFTER}{sha[:7]} changes 'src/a.py'"])
+
+
+def test_a_side_a_partial_clone_lacks_is_refused_with_nothing_fetched(repo, tmp_path):
+    """A hash the clone has not, as the base's tip given by hand: git would fetch it, and write it in the project."""
+    close(repo)
+    git(repo, "config", "uploadpack.allowFilter", "true")
+    git(tmp_path, "clone", "-q", "--filter=blob:none", "--branch", "work", f"file://{repo}", "partial")
+    base, part, ran = on(repo, "main", MOVES, "feat: main moves"), tmp_path / "partial", tmp_path / "ran"
+    (tmp_path / "pack").write_text(f'#!/bin/sh\ntouch {ran.as_posix()}\nexec git-upload-pack "$@"\n', encoding="utf-8", newline="\n")
+    (tmp_path / "pack").chmod(0o755)
+    git(part, "config", "remote.origin.uploadpack", (tmp_path / "pack").as_posix())
+    git(part, "config", "protocol.file.allow", "always")
+    before = files(part)
+    assert "names no one commit" in refusal(part, f"{base}..HEAD") and files(part) == before and not ran.exists()
+    subprocess.run(["git", "-C", str(part), "cat-file", "-e", base], env=ENV, capture_output=True)
+    assert ran.exists()
 
 
 def behind(monkeypatch):

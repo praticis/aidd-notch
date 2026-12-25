@@ -87,7 +87,8 @@ def sides(root: Path, span: str) -> tuple[str, str]:
                       "first")
     found = []
     for side in (base, head):
-        name = repos.said(repos.git(root, "rev-parse", "--verify", "--quiet", "--end-of-options", f"{side}^{{commit}}"))
+        name = repos.said(repos.git(root, "rev-parse", "--verify", "--quiet", "--end-of-options", f"{side}^{{commit}}",
+                                    fetch=False))
         if not WHOLE.fullmatch(name.strip()):
             raise Refused(f"{UNJUDGED}{side!a} names no one commit in the root's git")
         found.append(name.strip())
