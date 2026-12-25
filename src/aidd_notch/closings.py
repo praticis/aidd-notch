@@ -30,8 +30,10 @@ GIVEN, WHOLE = re.compile(r"[0-9a-f]{7,40}"), re.compile(r"[0-9a-f]{40}(?:[0-9a-
 LINKS = ("120000", "160000")
 UNJUDGED = "nothing is judged: "
 # What a git that gives no answer may lack, by the command.
-NEEDS = {"merge-tree": ": a merge made again takes git 2.41 or newer, and every object of its two sides, which a partial "
-                       "clone may lack"}
+NEEDS = {"merge-tree": ": a merge made again takes git 2.41 or newer, every object of its two sides, which a partial clone "
+                       "may lack, and no more than 10 seconds",
+         "rev-parse": ": git is missing, or the project is in no repository, or git refuses its folder, as one of "
+                      "another owner: `git status` there says which"}
 LACKS = "git did not give each state of the range: a partial clone may lack them"
 
 
@@ -79,12 +81,12 @@ def ask(where: Path, *args: str, codes: tuple[int, ...] = (0,), **how) -> str:
 def sides(root: Path, span: str) -> tuple[str, str]:
     """The base and the head of a range, each the one commit its side names in the project's git, which must hold the
     whole history."""
-    base, dots, head = span.partition("..")
-    if not (base and dots and head) or head.startswith(".") or "-" in (base[0], head[0]):
+    base, _, head = span.partition("..")
+    if not (base and head) or head.startswith(".") or "-" in (base[0], head[0]):
         raise Refused(f"{UNJUDGED}{span!a} is no range `A..B`: `A` is the branch the work is to enter, and `B` its head")
-    if ask(root, "rev-parse", "--is-shallow-repository").strip() != "false":
+    if (shallow := ask(root, "rev-parse", "--is-shallow-repository").strip()) != "false":
         raise Refused(f"{UNJUDGED}this clone is shallow, and hides the history a closing is judged by: fetch all of it "
-                      "first")
+                      "first" if shallow == "true" else f"{UNJUDGED}git does not say whether this clone is shallow")
     found = []
     for side in (base, head):
         name = repos.said(repos.git(root, "rev-parse", "--verify", "--quiet", "--end-of-options", f"{side}^{{commit}}",

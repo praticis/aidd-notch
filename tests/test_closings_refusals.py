@@ -12,6 +12,8 @@ from conftest import ENV, ask, git
 from aidd_notch import ops
 
 UNJUDGED = "nothing is judged: "
+NO_GIT = (f"{UNJUDGED}git gave no answer to `rev-parse`: git is missing, or the project is in no repository, or git refuses "
+          "its folder, as one of another owner: `git status` there says which\n")
 
 
 def test_a_shallow_clone_is_refused(repo, tmp_path, capsys):
@@ -33,7 +35,7 @@ def test_a_git_that_cannot_make_the_tree_of_a_merge_is_refused(repo, monkeypatch
     assert said(repo) == []
     answering(monkeypatch, "merge-tree", subprocess.CompletedProcess([], 129, b"", b"usage: git merge-tree"))
     assert refusal(repo) == f"{UNJUDGED}git gave no answer to `merge-tree`: a merge made again takes git 2.41 or " \
-                            "newer, and every object of its two sides, which a partial clone may lack"
+                            "newer, every object of its two sides, which a partial clone may lack, and no more than 10 seconds"
 
 
 def test_a_tree_git_does_not_name_is_refused(repo, monkeypatch):
@@ -61,11 +63,11 @@ def test_a_git_that_does_not_answer_is_a_refusal_whatever_it_is_asked(repo, monk
 def test_with_no_git_to_run_the_command_is_refused(repo, capsys, monkeypatch, tmp_path):
     late(repo)
     monkeypatch.setenv("PATH", str(tmp_path))
-    assert ask(repo, capsys, "closings", "main..work") == (2, f"{UNJUDGED}git gave no answer to `rev-parse`\n")
+    assert ask(repo, capsys, "closings", "main..work") == (2, NO_GIT)
 
 
 def test_a_folder_in_no_repository_is_refused(tmp_path, capsys):
-    assert ask(tmp_path, capsys, "closings", "main..work") == (2, f"{UNJUDGED}git gave no answer to `rev-parse`\n")
+    assert ask(tmp_path, capsys, "closings", "main..work") == (2, NO_GIT)
 
 
 @pytest.mark.parametrize(("span", "says"), [
@@ -174,7 +176,7 @@ def test_a_git_that_cannot_take_the_attributes_of_a_commit_makes_no_merge_withou
             return subprocess.CompletedProcess(words, 129, b"", b"unknown option: --attr-source")
         return real(words, *args, **how)
     monkeypatch.setattr(subprocess, "run", old)
-    assert refusal(repo).endswith("which a partial clone may lack")
+    assert refusal(repo).endswith("which a partial clone may lack, and no more than 10 seconds")
 
 
 def test_a_partial_clone_that_lacks_a_state_is_refused(repo, tmp_path, capsys):

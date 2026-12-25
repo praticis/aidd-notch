@@ -290,3 +290,9 @@ def test_a_project_in_a_folder_the_locale_has_no_letters_for_is_judged(tmp_path)
     done = subprocess.run([sys.executable, "-m", "aidd_notch", "closings", "main..work"], cwd=root, env=env,
                           capture_output=True)
     assert (done.returncode, done.stdout.splitlines()) == (0, [b"Judged: state/N7.toml.", b"No finding."]), done.stderr
+
+
+def test_a_git_that_does_not_say_whether_the_clone_is_shallow_is_not_said_to_be_one(repo, monkeypatch):
+    close(repo)
+    answering(monkeypatch, "--is-shallow-repository", "")
+    assert refusal(repo) == "nothing is judged: git does not say whether this clone is shallow"
