@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import re
 import tomllib
+from collections.abc import Iterable
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -46,9 +47,9 @@ class Judged:
 class Range:
     """A range to judge: the folder apart, where git is asked; its base and its head, each a whole hash; the folders of
     the states that `notch.toml` gives at the two, the head's last, and the head's of the pages, from the top of the
-    repository; the place of each repository declared; the parents of each commit of the range; the commits that touch a
-    state, the last first; the commits each closing names, by commit and by item; the whole hash of each hash named;
-    those the base and the head lack; and what each commit was found to add."""
+    repository; the place of each repository declared; the parents of each commit the two reach; the commits of the
+    range, and those of them that touch a state, the last first; the commits each closing names, by commit and by item;
+    the whole hash of each hash named; those the base and the head lack; and what each commit was found to add."""
     apart: Path
     base: str
     head: str
@@ -56,6 +57,7 @@ class Range:
     pages: str
     places: dict[str, str]
     parents: dict[str, list[str]] = field(default_factory=dict)
+    commits: list[str] = field(default_factory=list)
     touched: list[str] = field(default_factory=list)
     closings: dict[str, dict[str, list[str] | None]] = field(default_factory=dict)
     whole: dict[str, str | None] = field(default_factory=dict)
@@ -126,13 +128,27 @@ def given_at(apart: Path, rev: str, top: str, strict: bool) -> Settings | None:
     return given
 
 
+def reached(told: Range, tips: Iterable[str]) -> set[str]:
+    """The commits given and all that came before them. Git's own `^A` goes by the commits' dates, and with a clock that
+    was behind it may list what `A` reaches."""
+    found, left = set(), list(tips)
+    while left:
+        if (sha := left.pop()) not in found:
+            found.add(sha)
+            left += told.parents.get(sha, [])
+    return found
+
+
 def read(told: Range) -> None:
     """The closings of the range, at its two ends, at each commit of it that touches a state and at the parents of
     each; and what git knows of the commits they name. Each state is asked of git once."""
-    lines = ask(told.apart, "rev-list", "--parents", told.head, f"^{told.base}", "--", apart="").splitlines()
-    told.parents = {sha: parents for sha, *parents in map(str.split, lines)}
-    told.touched = ask(told.apart, "rev-list", "--topo-order", "--full-history", told.head, f"^{told.base}", "--",
-                       *(f":(literal){folder}" for folder in told.states), apart="").split()
+    lines = ask(told.apart, "rev-list", "--topo-order", "--parents", told.head, told.base, "--", apart="")
+    told.parents = {sha: parents for sha, *parents in map(str.split, lines.splitlines())}
+    within = reached(told, [told.head]) - reached(told, [told.base])
+    told.commits = [sha for sha in told.parents if sha in within]
+    touched = ask(told.apart, "rev-list", "--topo-order", "--full-history", told.head, f"^{told.base}", "--",
+                  *(f":(literal){folder}" for folder in told.states), apart="").split()
+    told.touched = [sha for sha in touched if sha in within]
     revs = dict.fromkeys([told.base, told.head, *told.touched, *(old for sha in told.touched for old in told.parents[sha])])
     entries = {rev: listed(told, rev) for rev in revs}
     whole(told, entries[told.base], entries[told.head])
@@ -199,10 +215,8 @@ def known(told: Range, named: set[str]) -> None:
                 given="".join(f"{one}^{{commit}}\n" for one in hashes)).splitlines() if hashes else []
     told.whole = {one: line.split()[0] for one, line in zip(hashes, lines) if line.endswith(" commit")}
     shas = set(told.whole.values())
-    told.fresh, told.lost = (shas.intersection(ask(
-        told.apart, "rev-list", "--stdin", apart="", given="".join(f"{sha}\n" for sha in shas) + f"^{tip}\n").split())
-        if shas else set() for tip in (told.base, told.head))
-    told.lost = told.lost & told.fresh | named - set(told.whole)
+    told.fresh = shas - reached(told, [told.base])
+    told.lost = shas - set(told.parents) | named - set(told.whole)
 
 
 def roots(told: Range, commits: list[str] | None) -> list[str]:
@@ -240,9 +254,9 @@ def followed(told: Range, item: str, rel: str, named: list[str]) -> list[Finding
     if lost := [one for one in named if one in told.lost]:
         return [Finding("closing-commit-lost", rel, {"closed": ""}, {"commits": lost})]
     over = [Finding("closing-written-over", rel, {"closed": ""})] if replaced(told, item) else []
-    beyond = ask(told.apart, "rev-list", "--reverse", "--topo-order", told.head, f"^{told.base}",
-                 *(f"^{sha}" for sha in named), "--", apart="").split()
-    return over + [Finding(code, rel, {"closed": ""}, params) for sha in beyond for code, params in added(told, sha)]
+    before = reached(told, named)
+    return over + [Finding(code, rel, {"closed": ""}, params) for sha in reversed(told.commits) if sha not in before
+                   for code, params in added(told, sha)]
 
 
 def replaced(told: Range, item: str) -> bool:
