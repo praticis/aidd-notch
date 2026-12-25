@@ -1,7 +1,8 @@
-# Each commit of a pull request, and its title, held to the rule on commits that AGENTS.md gives every change. It runs
-# when a title is edited too, since a title can change after the last push, and in seconds, without the suite. Its
-# checkout is a full clone, since the check reads the commits the test merge brings in; it keeps no token, and reads
-# the title from the event's file, never from an expression the workflow would expand.
+# Each commit of a pull request, and its title, held to the rule on commits that AGENTS.md gives every change; and what
+# the pull request adds after the commit a closing of its own names. It runs when a title is edited too, since a title
+# can change after the last push, and in seconds, without the suite. Its checkout is a full clone, since the check reads
+# the commits the test merge brings in; it keeps no token, and reads the title from the event's file, never from an
+# expression the workflow would expand.
 name: commits
 
 on:
@@ -25,3 +26,5 @@ jobs:
           python-version: "3.12"
       - name: Each commit of a pull request, and its title, keep the rule on commits
         run: python tools/check_pull_request.py --event "$GITHUB_EVENT_PATH"
+      - name: After the commit a closing names, a pull request adds only states, pages and merges
+        run: python notch closings HEAD^1..HEAD^2
