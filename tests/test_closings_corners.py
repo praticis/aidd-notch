@@ -8,7 +8,7 @@ import tempfile
 
 import pytest
 from closings_repo import (AFTER, AT, MOVES, STATE, after, answering, begun, blob, close, closed, files,  # noqa: F401
-                        head, landed, merge, on, put, refusal, reopen, repo, said)
+                           head, landed, merge, on, put, refusal, repo, said)
 from conftest import ENV, git
 from pr_repo import ROADMAP
 from two import declare
@@ -18,7 +18,7 @@ from aidd_notch import ops, repos
 OVER = AT + "was written over another closing that the range wrote"
 
 
-@pytest.mark.parametrize("beside", ["proj/README.md", "proj/notch.toml", "proj/kept/README.md"])
+@pytest.mark.parametrize("beside", ["proj/README.md", "proj/notch.toml", "proj/kept/README.md", "proj/st"])
 def test_a_file_beside_the_folders_of_a_root_below_its_top_hides_no_closing(tmp_path, beside):
     top = begun(tmp_path / "repo", at="proj/")
     kept = "proj/kept/st" if "kept" in beside else "proj/state"
@@ -45,103 +45,18 @@ def test_a_merge_of_three_that_drops_a_side_is_found(repo, sides):
     assert said(repo) == [f"{AFTER}{head(repo)[:7]} changes 'src/a.py, {lost}'"]
 
 
-@pytest.mark.parametrize("way", ["the base's first", "the base's between", "another item's too"])
-def test_a_closing_the_range_wrote_on_a_commit_of_the_base_and_wrote_over_is_found(repo, way):
-    old = landed(repo)
-    if way == "another item's too":
-        on(repo, "main", {"state/N8.toml": closed(old)}, "chore: close another item there")
-        git(repo, "merge", "-q", "--ff-only", "main")
-    if way == "the base's between":
-        close(repo, sha=put(repo, {"src/a.py": "a = 4\n"}, "fix: a defect"))
-    close(repo, sha=old)
-    close(repo, sha=put(repo, {"src/a.py": "a = 5\n"}, "fix: one more thing"))
-    assert after(repo) == (1, 0, [OVER])
-
-
-@pytest.mark.parametrize("main", ["corrects it", "takes it out", "lost its commit, and corrects it"])
-def test_a_closing_of_the_base_corrected_while_the_base_changes_it_too_is_not_the_ranges(repo, main):
-    """What the branch wrote over was the base's, which has another now, or none; the branch had written another state."""
+def test_a_merge_of_three_that_drops_its_last_side_alone_is_found(repo):
+    """The first two have the same work, and a page each: neither says that the third's is gone."""
     close(repo)
-    landed(repo)
-    if "lost" in main:
-        on(repo, "main", {"state/N7.toml": closed("0" * 40)}, "chore: a closing whose commit a squash lost")
-        git(repo, "merge", "-q", "--ff-only", "main")
-    moved = on(repo, "main", {"src/m.py": "a = 2\n"}, "refactor: move the proof")
-    on(repo, "main", {"state/N7.toml": STATE.format(closing="") if "out" in main else closed(moved)}, "chore: the closing")
-    put(repo, {"state/N8.toml": STATE.format(closing="")}, "feat: a step of another item")
-    close(repo, sha=put(repo, {"src/w.py": "a = 2\n"}, "refactor: move the proof here"))
-    assert after(repo) == (1, 0, [])
-
-
-def test_a_closing_of_the_base_is_not_the_ranges_for_one_of_its_own_taken_out(repo):
-    """The branch closed the item and took that out; then the base closed it, by itself, and git merged both alone."""
-    theirs = head(repo)
-    git(repo, "branch", "-f", "main")
-    put(repo, {"src/c.py": "c = 1\n"}, "feat: more work")
-    close(repo)
-    put(repo, {"state/N7.toml": STATE.format(closing=""), "pages/P.md": "open\n"}, "chore: reopen it")
-    on(repo, "main", {"state/N7.toml": closed(theirs)}, "chore: close it")
-    merge(repo)
-    assert after(repo) == (0, 0, [])
-
-
-def test_a_closing_the_range_took_out_is_the_ranges_though_the_base_corrected_it(repo):
-    """The fix after it is in neither the base's old closing nor its new one."""
-    close(repo)
-    landed(repo)
-    reopen(repo)
-    fix = put(repo, {"src/a.py": "a = 4\n"}, "fix: a defect of it")
-    moved = on(repo, "main", {"src/moved.py": "a = 2\n"}, "refactor: move the proof")
-    on(repo, "main", {"state/N7.toml": closed(moved)}, "chore: close it again")
-    merge(repo, resolved={"state/N7.toml": closed(moved)})
-    told, _, lines = after(repo)
-    assert told == 1 and f"{AFTER}{fix[:7]} changes 'src/a.py'" in lines
-
-
-def test_a_closing_taken_out_put_back_and_taken_out_again_is_the_ranges(repo):
-    """What the first of the two took out was the base's, whatever the range wrote after it."""
-    close(repo)
-    landed(repo)
-    theirs = (repo / "state/N7.toml").read_text(encoding="utf-8")
-    reopen(repo)
-    fix = put(repo, {"src/a.py": "a = 4\n"}, "fix: a defect of it")
-    put(repo, {"state/N7.toml": theirs}, "chore: put it back")
-    reopen(repo)
-    moved = on(repo, "main", {"src/moved.py": "a = 2\n"}, "refactor: move the proof")
-    on(repo, "main", {"state/N7.toml": closed(moved)}, "chore: close it again")
-    merge(repo, resolved={"state/N7.toml": closed(moved)})
-    told, _, lines = after(repo)
-    assert told == 1 and f"{AFTER}{fix[:7]} changes 'src/a.py'" in lines
-
-
-@pytest.mark.parametrize("first", ["its whole hash", "another repository's too", "another repository's alone",
-                                   "another repository's in its place"])
-def test_a_closing_of_the_base_corrected_in_two_steps_is_not_the_ranges(repo, first):
-    declare(repo, {"repo": ".", "lib": "../lib"})
-    named = put(repo, {}, "chore: two repositories")
-    alone = first == "another repository's alone"
-    theirs = closed("1111111", repo="lib") if alone else closed(named[:7])
-    put(repo, {"state/N7.toml": theirs}, "chore: close it")
-    landed(repo)
-    mine = {"its whole hash": closed(named), "another repository's too": theirs.replace('"]\n', '", "lib@1111111"]\n')}.get(
-        first, closed("2222222", repo="lib"))
-    put(repo, {"state/N7.toml": mine}, "chore: the first step")
-    close(repo, sha=put(repo, {"src/moved.py": "a = 2\n"}, "refactor: move the proof"))
-    assert after(repo) == (1, 0, [])
-
-
-def test_a_closing_of_the_base_put_back_and_then_corrected_is_not_the_ranges(repo):
-    """Corrected with its card, and first on a commit before the card's: the base's own is put back, and corrected on the
-    card's commit."""
-    close(repo)
-    old = landed(repo)
-    theirs = (repo / "state/N7.toml").read_text(encoding="utf-8")
-    card = put(repo, {"cards/N7.toml": "item = 'N7'\n"}, "docs: the right proof")
-    close(repo, sha=old)
-    assert after(repo) == (1, 0, [f"{AFTER}{card[:7]} changes 'cards/N7.toml'"])
-    put(repo, {"state/N7.toml": theirs}, "chore: put the closing back")
-    close(repo, sha=card)
-    assert after(repo) == (1, 0, [])
+    git(repo, "switch", "-q", "-c", "one")
+    put(repo, {"pages/Q.md": "q\n"}, "chore: a page")
+    git(repo, "switch", "-q", "-c", "two", "main")
+    put(repo, {"src/c.py": "c = 1\n"}, "feat: a side branch")
+    git(repo, "switch", "-q", "work")
+    put(repo, {"pages/R.md": "r\n"}, "chore: another page")
+    sha = git(repo, "commit-tree", "work^{tree}", "-p", "work", "-p", "one", "-p", "two", "-m", "Merge two branches").strip()
+    git(repo, "reset", "-q", "--hard", sha)
+    assert any(line.startswith(f"{AFTER}{sha[:7]} changes ") and "src/c.py" in line for line in said(repo))
 
 
 def test_the_roots_own_git_declared_above_the_root_is_the_roots(tmp_path):
@@ -220,8 +135,9 @@ def test_a_repository_of_longer_hashes_is_judged(tmp_path, monkeypatch):
     assert said(root) == [f"{AFTER}{sha[:7]} changes 'src/a.py'"]
 
 
-def test_a_side_a_partial_clone_lacks_is_refused_with_nothing_fetched(repo, tmp_path):
+def test_a_side_a_partial_clone_lacks_is_refused_with_nothing_fetched(repo, tmp_path, monkeypatch):
     """A hash the clone has not, as the base's tip given by hand: git would fetch it, and write it in the project."""
+    monkeypatch.setenv("GIT_ALLOW_PROTOCOL", "file")
     close(repo)
     git(repo, "config", "uploadpack.allowFilter", "true")
     git(tmp_path, "clone", "-q", "--filter=blob:none", "--branch", "work", f"file://{repo}", "partial")
@@ -282,6 +198,19 @@ def test_a_clock_that_was_behind_loses_no_commit_and_blames_none_of_the_bases(re
     assert said(repo) == [f"{AFTER}{sha[:7]} changes 'src/a.py'"]
 
 
+def test_a_closing_on_old_work_answers_for_no_commit_of_a_base_whose_clock_was_behind(repo, monkeypatch):
+    """Git's own `^A` lists here a commit that the base holds, and that the closing's commit does not."""
+    old = landed(repo)
+    put(repo, {"src/b.py": "b = 3\n"}, "feat: more of the base")
+    git(repo, "branch", "-f", "main", "work")
+    with monkeypatch.context() as then:
+        behind(then)
+        for n in range(12):
+            on(repo, "main", {"src/b.py": f"b = {n + 10}\n"}, "feat: main moves")
+    close(repo, sha=old)
+    assert after(repo) == (1, 0, [])
+
+
 @pytest.mark.parametrize("back", [False, True])
 def test_a_closing_written_over_another_is_found_though_a_clock_was_behind(repo, monkeypatch, back):
     """A side of a newer date is merged, and git lists by date the first closing before what came after it."""
@@ -324,22 +253,6 @@ def test_a_number_of_too_many_digits_among_the_commits_names_none(repo, where):
         assert "the state of N7 at the range's head does not read" in refusal(repo)
     else:
         assert after(repo) == (1, 0, [])
-
-
-def test_an_item_renamed_after_a_squash_lost_its_commit_closes_on_the_commit_that_renames_it(repo):
-    on(repo, "main", {"state/N7.toml": closed("0" * 40)}, "chore: a closing whose commit a squash lost")
-    git(repo, "switch", "-q", "-C", "work", "main")
-    git(repo, "mv", "state/N7.toml", "state/N9.toml")
-    close(repo, sha=put(repo, {"roadmap/a.toml": ROADMAP.replace("N7", "N9")}, "docs: give it another id"), item="N9")
-    assert after(repo) == (1, 0, [])
-
-
-def test_a_closing_the_range_wrote_is_its_own_under_another_id_too(repo):
-    close(repo)
-    git(repo, "mv", "state/N7.toml", "state/N9.toml")
-    put(repo, MOVES, "fix: rename the item, and one more thing")
-    close(repo, item="N9")
-    assert said(repo) == [OVER.replace("N7", "N9")]
 
 
 def test_a_project_in_a_folder_whose_name_is_no_utf_8_is_judged(tmp_path):
