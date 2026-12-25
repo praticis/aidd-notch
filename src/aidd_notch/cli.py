@@ -12,6 +12,7 @@ others.
     aidd-notch close ID --by WHO --commit REPO@HASH [--commit ...]
     aidd-notch close ID --no-card --by WHO --commit REPO@HASH [--commit ...]  closes an item that has no card
     aidd-notch close ID --again [--commit ...]  records an item or a step edited after closing; keeps when and by whom
+    aidd-notch closings A..B [--json]   what a range adds after the commit that a closing it writes names; exit 1 with a finding
 
 Exit 0 with nothing to say, 1 with a finding, 2 when what was asked could not be done, 3 when a failure no one
 foresaw stopped it.
@@ -52,14 +53,37 @@ def check(root: Path, as_json: bool = False) -> int:
         title = rm.map.get("title")
         out(json.dumps({"format": 1, "title": title if isinstance(title, str) else None, "items": len(rm.items),
                           "families": len(rm.families), "cards": len(rm.cards), "pages": pages,
-                          "findings": [{"code": f.code, "file": f.file, "place": f.place, "params": f.params}
-                                       for f in found]}, ensure_ascii=True, allow_nan=False))
+                          "findings": as_data(found)}, ensure_ascii=True, allow_nan=False))
         return 1 if found else 0
     out(f"{rm.map.get('title', 'roadmap')}: {len(rm.items)} items in {len(rm.families)} families, {len(rm.cards)} cards",
         "Pages: " + ("not looked at: fix the shape of the data first" if pages is None else
                      f"{pages} generated, each checked against what the renderer draws"),
         f"{len(found)} finding(s):" if found else "No finding.", *(f"- {say(line)}" for line in found))
     return 1 if found else 0
+
+
+def as_data(found: list) -> list[dict]:
+    return [{"code": f.code, "file": f.file, "place": f.place, "params": f.params} for f in found]
+
+
+# What a closing the range writes is said to be, by the list it is in.
+SAID = (("judged", "Judged"), ("elsewhere", "Not judged, since each commit named is another repository's"))
+WAY = ("The way out: take the closing out, by hand, in a commit of its own, and close again. A first `close` names a "
+       "commit that holds the work. A closing of older work, which names what the base has, comes in a pull request of "
+       "its own, with nothing else. When a commit found is one of the base's own, the base given is behind: fetch it.")
+
+
+def closings(root: Path, span: str, as_json: bool = False) -> int:
+    """Each closing the range writes, judged or not and why; then what was found, and the way out."""
+    told = ops.closings(root, span)
+    if as_json:
+        out(json.dumps({"format": 1, **{key: getattr(told, key) for key, _ in SAID}, "findings": as_data(told.found)},
+                       ensure_ascii=True, allow_nan=False))
+        return 1 if told.found else 0
+    lines = [f"{words}: {', '.join(getattr(told, key))}." for key, words in SAID if getattr(told, key)]
+    out(*(lines or ["The range writes no closing."]), *([f"{len(told.found)} finding(s):"] if told.found else
+        ["No finding."]), *(f"- {say(line)}" for line in told.found), *([WAY] if told.found else []))
+    return 1 if told.found else 0
 
 
 def refused(why: ops.Refused) -> str:
@@ -168,6 +192,8 @@ def run(args) -> int:
         return check(root, args.json)
     if args.command == "watch":
         return watch(root, args.rounds)
+    if args.command == "closings":
+        return closings(root, args.range, args.json)
     if args.command == "status":
         out(*ops.status(root))
     elif args.command == "marks":
@@ -191,6 +217,9 @@ def main(argv: list[str] | None = None) -> int:
     for name in ("status", "render", "marks"):
         sub.add_parser(name)
     sub.add_parser("watch").add_argument("--rounds", type=int, help="stop after this many looks at the files")
+    span = sub.add_parser("closings")
+    span.add_argument("range", metavar="A..B", help="B is the head of the work, and A the branch it is to enter")
+    span.add_argument("--json", action="store_true", help="what is said and found as data, in ASCII")
     one = sub.add_parser("step")
     one.add_argument("id")
     one.add_argument("n", type=int)
