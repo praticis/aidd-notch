@@ -193,12 +193,14 @@ depends_on = ["P15"]
 [[item]]
 id = "N16"
 title = "A command finds work that came after a closing"
-sketch = [
-  "missing how it tells a merge of `main` with no conflict from work committed after the closing, or a conflict resolved over it",
-  "missing its name, how a project's CI runs it, and what it asks for that `check` does not: git, and the whole history",
-  "missing what it says of an item closed after its merge, or whose commit is in a second repository",
+done_when = [
+  "`closings A..B` finds, after the commit that a closing of the range names, each commit that changes more than states and pages",
+  "it finds there each merge that git does not make alone outside the pages, and lets by a merge of `main` that git does",
+  "it finds a closing whose commit neither end of the range holds, and one that took the place of another the range wrote",
+  "it judges each closing a range writes, one of older work too, which comes in a pull request of its own; it says one of another repository alone",
+  "it refuses, and judges nothing, when git does not answer; it writes nothing in the project or its git, and runs no program their settings name",
+  "the check `commits` runs it on each pull request; `AGENTS.md` and, in each language, `docs/` say what it finds and what it leaves to a reader",
 ]
-first_step = "plant both in a throwaway repository, beside a merge of `main` with no conflict, and list what git shows of each"
 verified_by = "anyone"
 depends_on = ["N7"]
 

@@ -1,0 +1,74 @@
+item = "N16"
+item_mark = "f9e7901d"
+executes = "one agent after the author, and a maintainer since it changes `AGENTS.md` and `.github/`, approve the plan"
+repos = ["aidd-notch"]
+ordered = true
+do_not = [
+  "Do not run git in `check` or `render`, nor have this command write a file, a ref or an object of the project.",
+  "Do not judge a closing on no answer: what git does not say is a refusal, never a pass.",
+  "Do not change `close`, a route of the launcher, a card or a state that is closed, nor a mark but by this item's own ticks.",
+  "Do not read a pull request's event, a token or the network: a range is two commits, on any CI.",
+  "Do not add a finding for an open item whose steps are all ticked, nor change the commit a closing names.",
+]
+stop_if = [
+  "The command refuses a pull request merged to `main` after the one that moved the closings to `state/`.",
+  "Git answers otherwise for a merge on a Python or a system CI runs.",
+  "A test of today has to change for a reason that no step of this card gives.",
+  "A code file would pass 370 lines, or a function a complexity of 9, and does not split cleanly.",
+  "The command needs more than two commits to judge a range: an event, a branch's name or the network.",
+]
+
+[[step]]
+do = "Plant, in a repository the tests build, a closing and what may follow it, and hold what git shows of each: a clean merge, a conflict resolved by hand, a rebase."
+proof = ["tests/closings_repo.py", "tests/test_closings_git.py"]
+proof_has = ["def test_git_tells_a_clean_merge_from_one_resolved_by_hand"]
+
+[[step]]
+do = "Ask git in a bare repository apart, which reads the project's objects and none of the settings, attributes or programs of whoever runs it."
+proof = ["src/aidd_notch/repos.py", "tests/test_closings_git.py"]
+proof_has = ["def aside", "def test_git_writes_the_tree_of_a_merge_in_a_folder_apart"]
+
+[[step]]
+do = "Find the closings the commits of a range write, those of older work and those put back too; one whose commit the head lost is a finding."
+proof = ["src/aidd_notch/closings.py", "tests/test_closings_own.py"]
+proof_has = ["def test_a_closing_left_behind_by_a_rebase_is_found", "def test_a_closing_the_range_took_out_and_put_back_is_judged"]
+
+[[step]]
+do = "Find each commit after the one a closing names that changes more than states and pages, as the tool reads them."
+proof = ["tests/test_closings.py"]
+proof_has = ["def test_work_after_a_closing_is_found", "def test_a_commit_of_pages_alone_is_no_finding"]
+
+[[step]]
+do = "Find each merge after it that is not the one git makes alone outside the pages: by the files it leaves unmerged, and by its tree."
+proof = ["tests/test_closings.py"]
+proof_has = ["def test_a_merge_resolved_by_hand_is_found", "def test_a_side_taken_whole_is_found_though_the_tree_is_the_one_git_writes"]
+
+[[step]]
+do = "Find a closing that took the place of another the range wrote; one the base had may be corrected with the commit that holds its proof now."
+proof = ["tests/test_closings.py"]
+proof_has = ["def test_a_closing_written_over_another_is_found", "def test_a_closing_the_base_had_may_be_corrected_with_another_commit"]
+
+[[step]]
+do = "Refuse on no answer of git; write nothing in the project; run no program; judge the root's commit of a closing of two repositories."
+proof = ["tests/test_closings_refusals.py", "tests/test_closings_repos.py"]
+proof_has = ["def test_a_shallow_clone_is_refused", "def test_nothing_is_written", "def test_asking_git_of_a_range_runs_no_program"]
+
+[[step]]
+do = "Give it to the command line, with `--json`, each finding in the catalogue and the way out; and its row in `docs/commands.md`, in each language."
+proof = ["src/aidd_notch/cli.py", "tests/test_closings_cli.py", "docs/commands.md", "docs/es/commands.md", "docs/pt-BR/commands.md", "docs/zh-CN/commands.md"]
+proof_has = ["def test_the_command_exits_as_check_does", "what a range adds after the commit"]
+
+[[step]]
+do = "Run it in the check `commits` on each pull request, between its base and its head, with nothing installed."
+proof = [".github/workflows/commits.yml", "tests/test_ci.py"]
+proof_has = ["python notch closings HEAD^1..HEAD^2", "def test_the_check_commits_runs_the_command_on_the_test_merge"]
+
+[[step]]
+do = "Say in `docs/state.md` and `docs/check.md`, in each language, what it judges, the way out, and what it does not promise; each reviewed in its language."
+proof = ["docs/state.md", "docs/check.md", "docs/es/state.md", "docs/es/check.md", "docs/pt-BR/state.md", "docs/pt-BR/check.md", "docs/zh-CN/state.md", "docs/zh-CN/check.md"]
+proof_has = ["closing-written-over", "closings --json"]
+
+[[step]]
+do = "Say in `AGENTS.md` what the check holds and what stays a reader's; the line on work after a closing changes."
+proof = ["AGENTS.md"]
+proof_has = ["./notch closings origin/main..HEAD"]
