@@ -1,5 +1,6 @@
-"""What `closings` finds after the commit a closing names, on a repository of real merges: a commit of work, and the
-work a merge of something else than the base brings; and what it lets by: the pages, the states, and the closing's own commit."""
+"""What `closings` finds after the commit a closing names, on a repository of real merges: a commit of work, a merge
+resolved by hand, and a merge of something else than the base; and what it lets by: a
+merge git makes alone, the pages, the states, and the closing's own commit."""
 import pytest
 from closings_repo import (AFTER, MOVES, STATE, after, blob, close, codes, head, landed, late, merge, on,  # noqa: F401
                         put, refusal, reopen, repo, said)
@@ -13,12 +14,26 @@ def test_a_closing_with_nothing_after_it_is_judged_and_no_finding(repo):
     assert after(repo) == (1, 0, [])
 
 
+def test_a_clean_merge_of_the_base_is_no_finding(repo):
+    close(repo)
+    on(repo, "main", {"src/b.py": "b = 2\n"}, "feat: main moves")
+    merge(repo)
+    assert after(repo) == (1, 0, [])
+
+
 def test_a_commit_of_pages_alone_is_no_finding(repo):
     close(repo)
     on(repo, "main", {"src/b.py": "b = 2\n"}, "feat: main moves")
     merge(repo)
     put(repo, {"pages/P.md": "drawn again\n", "pages/items/N7.md": "a new page\n"}, "chore: draw the pages again")
     assert after(repo) == (1, 0, [])
+
+
+def test_a_merge_that_conflicts_only_in_the_pages_is_no_finding(repo):
+    close(repo)
+    on(repo, "main", {"pages/P.md": "main's page\n", "src/b.py": "b = 2\n"}, "feat: main moves")
+    merge(repo, resolved={"pages/P.md": "both\n"})
+    assert said(repo) == []
 
 
 def test_work_after_a_closing_is_found(repo):
@@ -33,6 +48,43 @@ def test_a_closing_apart_after_an_early_merge_takes_no_work(repo):
     assert after(repo) == (1, 0, [])
     sha = put(repo, {"src/b.py": "b = 7\n"}, "fix: slip a change in")
     assert after(repo) == (1, 0, [f"{AFTER}{sha[:7]} changes 'src/b.py'"])
+
+
+def test_a_merge_resolved_by_hand_is_found(repo):
+    close(repo)
+    on(repo, "main", MOVES, "feat: main moves")
+    sha = merge(repo, resolved={"src/a.py": "a = 2 + 3\n"})
+    assert said(repo) == [f"{AFTER}{sha[:7]} is not the merge git makes alone, in 'src/a.py'"]
+
+
+def test_a_side_taken_whole_is_found_though_the_tree_is_the_one_git_writes(repo):
+    """`main` deletes a file the item changed: git leaves it unmerged and writes it in its tree, as the hand that keeps
+    it does."""
+    close(repo)
+    git(repo, "switch", "-q", "main")
+    git(repo, "rm", "-q", "src/a.py")
+    git(repo, "commit", "-q", "-m", "feat: main drops a file")
+    git(repo, "switch", "-q", "work")
+    sha = merge(repo, resolved={"src/a.py": "a = 2\n"})
+    assert said(repo) == [f"{AFTER}{sha[:7]} is not the merge git makes alone, in 'src/a.py'"]
+
+
+@pytest.mark.parametrize(("strategy", "files", "code"), [
+    ("-Xours", MOVES, "merge-after-closing"), ("-Xtheirs", MOVES, "merge-after-closing"),
+    ("-sours", {"src/b.py": "b = 2\n"}, "merge-after-closing")])
+def test_a_merge_git_was_told_how_to_settle_is_found(repo, strategy, files, code):
+    close(repo)
+    on(repo, "main", files, "feat: main moves")
+    merge(repo, strategy)
+    assert codes(repo) == [code]
+
+
+def test_a_merge_with_a_change_of_its_own_is_found(repo):
+    close(repo)
+    on(repo, "main", {"src/b.py": "b = 2\n"}, "feat: main moves")
+    git(repo, "merge", "-q", "--no-ff", "--no-commit", "main")
+    sha = put(repo, {"src/c.py": "c = 1\n"}, "Merge branch 'main' into work")
+    assert said(repo) == [f"{AFTER}{sha[:7]} is not the merge git makes alone, in 'src/c.py'"]
 
 
 def test_the_work_a_merge_of_another_branch_brings_is_found(repo):
@@ -74,6 +126,25 @@ def test_a_history_of_its_own_merged_after_a_closing_is_found(repo):
     assert f"{AFTER}{apart[:7]} changes 'src/z.py'" in said(repo)
 
 
+def test_a_closing_taken_out_and_written_after_the_merge_is_no_finding(repo):
+    close(repo)
+    on(repo, "main", MOVES, "feat: main moves")
+    reopen(repo)
+    merge(repo, resolved={"src/a.py": "a = 2 + 3\n", "pages/P.md": "open, merged\n"})
+    close(repo)
+    assert after(repo) == (1, 0, [])
+
+
+def test_a_closing_taken_out_and_written_again_after_a_merge_resolved_under_it_is_no_finding(repo):
+    close(repo)
+    on(repo, "main", MOVES, "feat: main moves")
+    merge(repo, resolved={"src/a.py": "a = 2 + 3\n"})
+    assert codes(repo) == ["merge-after-closing"]
+    reopen(repo)
+    close(repo)
+    assert said(repo) == []
+
+
 def test_a_fix_after_a_merged_closing_closes_again_and_takes_nothing_after(repo):
     close(repo)
     landed(repo)
@@ -106,8 +177,28 @@ def test_a_tick_of_another_item_may_follow_a_closing(repo):
     assert said(repo) == []
 
 
+def test_a_merge_resolved_by_hand_in_a_card_is_found_as_any(repo):
+    on(repo, "main", {"cards/N7.toml": "main = 1\n"}, "docs: main writes the card")
+    git(repo, "merge", "-q", "--no-ff", "-m", "Merge branch 'main' into work", "main")
+    put(repo, {"cards/N7.toml": "work = 1\n"}, "docs: the branch writes the card")
+    close(repo)
+    on(repo, "main", {"cards/N7.toml": "main = 2\n"}, "docs: main writes the card again")
+    sha = merge(repo, resolved={"cards/N7.toml": "work = 1\nmain = 2\n"})
+    assert said(repo) == [f"{AFTER}{sha[:7]} is not the merge git makes alone, in "
+                          "'cards/N7.toml'"]
+
+
 def test_a_file_moved_into_the_pages_is_still_a_file_taken_from_its_place(repo):
     close(repo)
     git(repo, "mv", "src/b.py", "pages/b.md")
     git(repo, "commit", "-q", "-m", "fix: move it")
     assert said(repo) == [f"{AFTER}{head(repo)[:7]} changes 'src/b.py'"]
+
+
+def test_a_link_a_merge_of_the_base_brings_under_the_pages_is_no_page(repo):
+    close(repo)
+    on(repo, "main", {"src/b.py": "b = 2\n"}, "feat: main moves")
+    git(repo, "merge", "-q", "--no-ff", "--no-commit", "main")
+    git(repo, "update-index", "--add", "--cacheinfo", f"120000,{blob(repo, '../src')},pages/lib")
+    git(repo, "commit", "-q", "-m", "Merge branch 'main' into work")
+    assert said(repo) == [f"{AFTER}{head(repo)[:7]} is not the merge git makes alone, in 'pages/lib'"]

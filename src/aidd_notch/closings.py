@@ -1,8 +1,9 @@
 """What a range `A..B` adds after the commit a closing of its own names: `B` is the head of the work, and `A` the branch
 it is to enter. A closing is the range's own when a commit of the range gave it the commits it names at `B`, or took it
 out before it came back. Of each, whatever commit it names, one of old work too, the head or the base holds it; and each
-commit beyond that one and beyond `A` changes only states and pages, or is a merge. One whose commits are all another
-repository's is said and not judged. The whole repository counts, not the root's folder alone.
+commit beyond that one and beyond `A` changes only states and pages, or is a merge as git makes it alone, outside the
+pages. One whose commits are all another repository's is said and not judged. The whole repository counts, not the
+root's folder alone.
 
 Git is asked in a folder apart, a bare repository that only reads the project's objects: there no setting, attribute or
 program of whoever runs it changes an answer, no branch passes for a hash, and what git writes to make a merge again is
@@ -26,6 +27,9 @@ GIVEN, WHOLE = re.compile(r"[0-9a-f]{7,40}"), re.compile(r"[0-9a-f]{40}(?:[0-9a-
 # The modes of a link and of a submodule's commit, which no folder makes the tool's.
 LINKS = ("120000", "160000")
 UNJUDGED = "nothing is judged: "
+# What a git that gives no answer may lack, by the command.
+NEEDS = {"merge-tree": ": a merge made again takes git 2.41 or newer, and every object of its two sides, which a partial "
+                       "clone may lack"}
 LACKS = "git did not give each state of the range: a partial clone may lack them"
 
 
@@ -64,7 +68,7 @@ def ask(where: Path, *args: str, codes: tuple[int, ...] = (0,), **how) -> str:
     """Git's answer, when its exit is one of those expected: any other, and no run at all, is no answer."""
     done = repos.git(where, *args, **how)
     if done is None or done.returncode not in codes:
-        raise Refused(f"{UNJUDGED}git gave no answer to `{args[0]}`")
+        raise Refused(f"{UNJUDGED}git gave no answer to `{args[0]}`{NEEDS.get(args[0], '')}")
     return done.stdout.decode("utf-8", "surrogateescape")
 
 
@@ -224,11 +228,12 @@ def followed(told: Range, item: str, rel: str, named: list[str]) -> list[Finding
 
 def added(told: Range, sha: str) -> list[tuple[str, dict]]:
     """What a commit adds of its own, as a code and its parameters; nothing when it changes only states and pages, or is
-    a merge of two. Two closings of a range share the commits after them: each is judged once."""
+    a merge of two as git makes it alone. Two closings of a range share the commits after them: each is judged once."""
     if sha not in told.seen:
         parents = told.parents[sha]
-        paths = [] if len(parents) == 2 else changed(told, sha, parents)
-        told.seen[sha] = [("work-after-closing", {"commit": sha, "paths": paths})] if paths else []
+        code, paths = (("merge-after-closing", merged(told, sha, *parents)) if len(parents) == 2 else
+                       ("work-after-closing", changed(told, sha, parents)))
+        told.seen[sha] = [(code, {"commit": sha, "paths": paths})] if paths else []
     return told.seen[sha]
 
 
@@ -238,6 +243,19 @@ def changed(told: Range, sha: str, parents: list[str]) -> list[str]:
     old = parents[0] if parents else ask(told.apart, "mktree", apart="").strip()
     return [name for name, modes in differing(told, old, sha) if not drawn(told, name, modes) and (
         link(modes) or not STATE.fullmatch(inside(told.states[-1], name)))]
+
+
+def merged(told: Range, sha: str, ours: str, theirs: str) -> list[str]:
+    """The files, outside the pages, that git leaves unmerged when it makes a merge again, or in which its tree is not
+    the commit's. A file left unmerged counts by itself: a side taken whole may leave the tree git writes. The attributes
+    are those of the branch merged into, as when the merge was made."""
+    out = ask(told.apart, "merge-tree", "--write-tree", "--allow-unrelated-histories", "--name-only",
+              "--no-messages", "-z", ours, theirs, codes=(0, 1), apart=ours)
+    tree, *unmerged = out.rstrip("\0").split("\0")
+    if not WHOLE.fullmatch(tree):
+        raise Refused(f"{UNJUDGED}git gave no tree for the merge {sha[:7]}")
+    left = [name for name in unmerged if not drawn(told, name)]
+    return list(dict.fromkeys(left + [name for name, modes in differing(told, tree, sha) if not drawn(told, name, modes)]))
 
 
 def differing(told: Range, old: str, new: str) -> list[tuple[str, list[str]]]:

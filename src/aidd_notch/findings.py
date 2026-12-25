@@ -154,6 +154,8 @@ CATALOGUE = {
     "closing-commit-lost": ("range", "{where}: names {commits!a}, which the range's head does not hold: lost to a rebase, "
                                      "an amend or a force-push, or short for more than one commit"),
     "work-after-closing": ("range", "{where}: after the commit it names, {commit:.7} changes {paths!a}"),
+    "merge-after-closing": ("range", "{where}: after the commit it names, {commit:.7} is not the merge git makes "
+                                     "alone, in {paths!a}"),
 }
 
 
