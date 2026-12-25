@@ -153,7 +153,7 @@ CATALOGUE = {
     # A name here is one a commit chose, not one the data's shape holds: it is said in ASCII, on its line.
     "closing-commit-lost": ("range", "{where}: names {commits!a}, which the range's head does not hold: lost to a rebase, "
                                      "an amend or a force-push, or short for more than one commit"),
-    "closing-written-over": ("range", "{where}: was written over another closing, to name a commit of the range"),
+    "closing-written-over": ("range", "{where}: was written over another closing that the range wrote"),
     "work-after-closing": ("range", "{where}: after the commit it names, {commit:.7} changes {paths!a}"),
     "merge-after-closing": ("range", "{where}: after the commit it names, {commit:.7} is not the merge git makes "
                                      "alone, in {paths!a}"),

@@ -8,7 +8,7 @@ from conftest import git
 from pr_repo import ROADMAP
 from two import declare
 
-OVER = AT + "was written over another closing, to name a commit of the range"
+OVER = AT + "was written over another closing that the range wrote"
 TICKS = STATE.format(closing='2 = { on = "2026-12-01", by = "agent", mark = "00000000" }\n')
 
 

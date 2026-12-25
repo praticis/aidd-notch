@@ -49,7 +49,8 @@ class Range:
     the states that `notch.toml` gives at the two, the head's last, and the head's of the pages, from the top of the
     repository; the place of each repository declared; the parents of each commit the two reach; the commits of the
     range, and those of them that touch a state, the last first; the commits each closing names, by commit and by item;
-    the whole hash of each hash named; those the base and the head lack; and what each commit was found to add."""
+    the whole hash of each hash named; those that neither end holds; the closings the range had written at each commit;
+    and what each commit was found to add."""
     apart: Path
     base: str
     head: str
@@ -61,8 +62,8 @@ class Range:
     touched: list[str] = field(default_factory=list)
     closings: dict[str, dict[str, list[str] | None]] = field(default_factory=dict)
     whole: dict[str, str | None] = field(default_factory=dict)
-    fresh: set[str] = field(default_factory=set)
     lost: set[str] = field(default_factory=set)
+    wrote: dict[str, frozenset] = field(default_factory=dict)
     seen: dict[str, list[tuple[str, dict]]] = field(default_factory=dict)
 
 
@@ -159,6 +160,7 @@ def read(told: Range) -> None:
     named = {blob: closing(raw, moved.get(blob)) for blob, raw in texts.items()}
     told.closings = {rev: {item: named.get(blob) for item, (_, blob) in at.items()} for rev, at in entries.items()}
     known(told, {one for at in told.closings.values() for commits in at.values() for one in own(told, commits)})
+    told.wrote = written(told)
 
 
 def listed(told: Range, rev: str) -> dict[str, tuple[str, str]]:
@@ -208,21 +210,38 @@ def own(told: Range, commits: list[str] | None) -> list[str]:
 
 def known(told: Range, named: set[str]) -> None:
     """The one commit each hash begins, by its digits alone; none for one in no form of a hash, or that begins no commit
-    or more than one. Then which of them the base does not hold; and which the head lost: one that neither holds, or that
-    git does not know."""
+    or more than one. Then which of them are lost: one that neither the head nor the base holds, or that git does not
+    know."""
     hashes = sorted(one for one in named if GIVEN.fullmatch(one))
     lines = ask(told.apart, "cat-file", "--batch-check=%(objectname) %(objecttype)", apart="",
                 given="".join(f"{one}^{{commit}}\n" for one in hashes)).splitlines() if hashes else []
     told.whole = {one: line.split()[0] for one, line in zip(hashes, lines) if line.endswith(" commit")}
-    shas = set(told.whole.values())
-    told.fresh = shas - reached(told, [told.base])
-    told.lost = shas - set(told.parents) | named - set(told.whole)
+    told.lost = set(told.whole.values()) - set(told.parents) | named - set(told.whole)
 
 
 def roots(told: Range, commits: list[str] | None) -> list[str]:
     """The commits of the root's repository that a closing names, each whole when git knows it: two hashes of one commit
     are one."""
     return [told.whole.get(one, one) for one in own(told, commits)]
+
+
+def keys(told: Range, rev: str) -> set[tuple[str, tuple[str, ...]]]:
+    """The closings a commit lists, each by its item and the commits of the root's repository it names."""
+    return {(item, tuple(roots(told, commits))) for item, commits in told.closings[rev].items() if commits}
+
+
+def written(told: Range) -> dict[str, frozenset]:
+    """By commit of the range, the closings that it, or one before it in the range, wrote. One that a parent had under an
+    id the commit takes out only changed its id, unless the range wrote that one."""
+    wrote: dict[str, frozenset] = {}
+    for sha in reversed(told.commits):
+        olds = told.parents[sha]
+        wrote[sha] = frozenset().union(*(wrote.get(old, ()) for old in olds))
+        if sha in told.touched:
+            had = set().union(*(keys(told, old) for old in olds))
+            moved = {commits for item, commits in had - wrote[sha] if not told.closings[sha].get(item)}
+            wrote[sha] |= {(item, commits) for item, commits in keys(told, sha) - had if commits not in moved}
+    return wrote
 
 
 def gave(told: Range, item: str) -> str | None:
@@ -239,13 +258,16 @@ def gave(told: Range, item: str) -> str | None:
 
 
 def taken(told: Range, item: str) -> bool:
-    """Whether a commit of the range took out a closing that the base has: each parent of it had one. A merge that kept
-    what the base did, which took it out and closed again, took nothing; and one the range wrote itself was never put
-    back."""
+    """Whether a commit of the range took out a closing of an item that has one in the base: each parent of the commit had
+    one, and one of them a closing the range did not write. A merge that kept what the base did, which took it out and
+    closed again, took nothing."""
     def shut(rev: str) -> bool:
         return bool(told.closings[rev].get(item))
-    return shut(told.base) and any(not shut(sha) and all(map(shut, told.parents[sha]))
-                                   for sha in told.touched if told.parents[sha])
+
+    def theirs(rev: str) -> bool:
+        return (item, tuple(roots(told, told.closings[rev][item]))) not in told.wrote.get(rev, ())
+    return shut(told.base) and any(not shut(sha) and all(map(shut, told.parents[sha])) and any(map(theirs, told.parents[sha]))
+                                   for sha in told.touched)
 
 
 def followed(told: Range, item: str, rel: str, named: list[str]) -> list[Finding]:
@@ -262,10 +284,9 @@ def followed(told: Range, item: str, rel: str, named: list[str]) -> list[Finding
 def replaced(told: Range, item: str) -> bool:
     """Whether the closing took the place of another that the range wrote, as `close --again --commit` leaves it and a
     first `close` never does. One the base had is corrected so, when its proof moved: it was attested before."""
-    wrote = gave(told, item)
-    before = [told.closings[old].get(item) for old in told.parents[wrote]] if wrote else []
-    return any(one and one != told.closings[told.base].get(item) and
-               (told.fresh | told.lost).intersection(roots(told, one)) for one in before)
+    last, theirs = gave(told, item), roots(told, told.closings[told.base].get(item))
+    before = {old: roots(told, told.closings[old].get(item)) for old in told.parents[last]} if last else {}
+    return any(one and one != theirs and (item, tuple(one)) in told.wrote.get(old, ()) for old, one in before.items())
 
 
 def added(told: Range, sha: str) -> list[tuple[str, dict]]:
