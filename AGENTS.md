@@ -43,14 +43,14 @@ two clients differ on purpose, one written in English and one in another languag
 |---|---|
 | `README.md`, `CONTRIBUTING.md`, `SECURITY.md` | the front door: what the tool is, an index, a quick start and how it works, and its translations, `README.<lang>.md`; where to start a contribution, which points to the rules for a pull request; how to report a vulnerability |
 | `docs/` | the reference, a page per subject, each linked from the README's index: the example, the pieces, the commands, a project's `notch.toml`, what `check` finds, the state, the pages' folder and what a value may hold; and, in `docs/<lang>/`, each language's translation of it and of the guides, with the language's glossary |
-| `src/aidd_notch/` | the package: `model` (the shape of the data), `store` (reading TOML and `notch.toml`, writing the state), `inside` (where a path resolves, and whether that is in the project's root), `lock` (the lock a write holds, which only `ops` takes: it makes and deletes `.aidd-notch.lock`), `findings` (a finding as data, and its sentence), `labels` (the words of the pages, and their form), `marks`, `rules`, `state`, `reach` (which repository a proof is in, and its text there), `repos` (what is asked of git), `pages` (the generator), `paths` (what stands in a write's way), `render` and `page_check` (the page against GitHub's renderer), `ops` (what can be asked), `cli` |
+| `src/aidd_notch/` | the package: `model` (the shape of the data), `store` (reading TOML and `notch.toml`, writing the state), `inside` (where a path resolves, and whether that is in the project's root), `lock` (the lock a write holds, which only `ops` takes: it makes and deletes `.aidd-notch.lock`), `findings` (a finding as data, and its sentence), `labels` (the words of the pages, and their form), `marks`, `rules`, `state`, `reach` (which repository a proof is in, and its text there), `repos` (what is asked of git), `closings` (what a range adds after the commit a closing names), `pages` (the generator), `paths` (what stands in a write's way), `render` and `page_check` (the page against GitHub's renderer), `ops` (what can be asked), `cli` |
 | `examples/shelf/`, `examples/estante/` | made-up projects, the second in Spanish with its own folders and labels, with the pages `render` generates from them |
 | `roadmap/`, `cards/`, `state/`, `pages/` | this project's own roadmap, kept by the tool: its items, their cards, their state, and the pages generated from them |
 | `notch` | runs this checkout's tool with nothing installed, and fills in who ticked a step and which commit a closing names |
 | `tests/` | the example through the command line, one mistake at a time; the guarded writes; this roadmap, which never names the private folder; the launcher; the versions of Python that CI runs (`test_ci`); the front door's index, its links and the example it shows (`test_front_door`); the README's translations against the English (`test_translations`), and the rest of the documentation's (`test_doc_translations`) |
 | `tools/` | scripts for checking code shape, a pull request's commits and title, and CI results, and calibrating the renderer's memory |
 | `.github/workflows/ci.yml` | on each version of Python it names, installs the package, checks code shape, runs the tests against the installed copy, checks the examples and this roadmap, and verifies the renderer's calibration, on a full clone; the check `tests` passes only when every version did |
-| `.github/workflows/commits.yml` | checks each commit of a pull request, and its title, against the rule on commits: the check `commits` |
+| `.github/workflows/commits.yml` | checks each commit of a pull request, and its title, against the rule on commits, and what the pull request adds after the commit a closing of its own names: the check `commits` |
 | `.github/CODEOWNERS` | the maintainers, who own every file |
 | `.github/ISSUE_TEMPLATE/`, `.github/pull_request_template.md` | the issue forms, for a defect and for a capability, and the pull request template |
 | `.github/assets/logo/` | the logo, for a light theme and for a dark one |
@@ -67,7 +67,8 @@ aidd-notch check
 ```
 
 The tests run against the installed package, which is what a client installs: after a change, install again. The
-launcher's tests, and those of what `step` and `close` ask of git, need git.
+launcher's tests, and those of what `step`, `close` and `closings` ask of git, need git; those of `closings`, 2.41 or
+newer.
 
 CI runs the suite on each Python from the oldest the package takes to the newest released; while working, one is enough.
 The check `commits` and the launcher's container use 3.12: the container has no C compiler, so its version is one with a
@@ -89,7 +90,7 @@ With nothing installed, run any command as `./notch` from the root: `./notch ste
 `author`, the tool's word, in the state, the roadmap and the pages it writes, for the author of a change, whom
 [For contributors](#for-contributors-people-or-agents) names), `./notch close ID` as below, and `./notch check` runs in
 a container when `cmarkgfm` is missing. It never fetches, commits or pushes; in a partial clone, git fetches the objects
-it reads.
+it reads, but for `closings`, which refuses one that lacks them.
 
 ## How an item closes
 
@@ -118,11 +119,13 @@ it reads.
 - **After the closing,** the branch takes only merges of `main` with no conflict outside `pages/`, commits that change
   only `pages/`, such as `./notch render` after a merge, and the one that takes the closing out: anything else would
   come after the tree the closing attests. Never a rebase, "Update with rebase", an amend or a force-push, which would
-  drop the commit the closing names.
+  drop the commit the closing names. `./notch closings origin/main..HEAD`, which the check `commits` runs, finds
+  anything else but a change to a state, or a rewrite that loses neither that commit nor work.
 - **A pull request that completes its item's card is merged only after the closing.** After an early merge the item
   stays open. If the work was right, it closes in a closing pull request: on an up-to-date local `main`,
-  `./notch close ID` finds the merge; then `git switch -c close/<slug>`, the commit, and the pull request. If it needs
-  fixes, each is a step the card grows by, in a second pull request of the item, which closes on its own branch.
+  `./notch close ID` finds the merge; then `git switch -c close/<slug>`, the commit, and the pull request, with nothing
+  but `state/` and `pages/`. If it needs fixes, each is a step the card grows by, in a second pull request of the item,
+  which closes on its own branch.
 - **An item done only after its merge** (a tag or a release, for example) takes its last tick in a pull request of its
   own, and closes on that branch.
 - **A fix after the closing takes the closing out first:** on the item's branch before its merge; after it, in one
@@ -177,8 +180,9 @@ What is known to be wrong or missing today:
 - the examples' commits are made up, so `close --again` refuses an edited step of a closed card there, and its mark is
   changed by hand;
 - after an early merge, a fix merged before its closing, with no step or by a step rewritten, is in no closing;
-- work committed after a closing, or a conflict resolved over it, is missing from the commit the closing names, and
-  neither `check` nor CI finds it;
+- `closings`, which the check `commits` runs, finds work committed after a closing, or a conflict resolved over it, but
+  not a fix that never took its item's closing out, or that a `close --again` records; and a merge that another git, its
+  options or a program its settings name made can be refused, until the item closes again;
 - the calibration cannot be measured again: today's `check` finds two findings in `examples/shelf` at its baseline
   commit, which a shallow clone does not have; until it can, the pin of `cmarkgfm` cannot move;
 - a character newer than Unicode 14.0, in a label, a repository's name or a path, can be taken by one version of Python
@@ -230,6 +234,7 @@ How each is held:
 | What | Held by | Kind |
 |---|---|---|
 | the form of each commit and of the title, no item's id, a signature present | `tools/check_pull_request.py`, in the check `commits`, a workflow of its own | checked, unless the pull request changes `.github/`, the tool or the roadmap; one that removes the workflow, and adds no other job of that name, leaves a required check missing, and GitHub holds it |
+| what a pull request adds after the commit a closing of its own names | `./notch closings`, in the check `commits` | checked for a commit, best effort for a merge, unless the pull request changes `.github/`, `.gitattributes`, `notch`, `src/` or `tools/` |
 | a valid signature, a merge commit, the checks `tests` and `commits` | the maintainers' ruleset | checked, by GitHub |
 | code shape, the tests, the examples, this roadmap and its pages; the roadmap, its pages and the front door do not name the private folder; each translation names the git blob of the English it follows, and keeps its code, links and shape | CI | checked, unless the pull request changes what CI runs |
 | English, no real name, comments that say why, a test with a change to the code, nothing that depends on a file git ignores, what the change is worth | a maintainer's reading | best effort |

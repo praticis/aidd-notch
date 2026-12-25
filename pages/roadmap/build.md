@@ -142,14 +142,16 @@
   - **Depends on:** P15
   - **State:** a sketch: it has no end yet
 - [ ] N16 A command finds work that came after a closing
-  - **Sketch:**
-    - missing how it tells a merge of `main` with no conflict from work committed after the closing, or a conflict resolved over it
-    - missing its name, how a project's CI runs it, and what it asks for that `check` does not: git, and the whole history
-    - missing what it says of an item closed after its merge, or whose commit is in a second repository
-  - **First step:** plant both in a throwaway repository, beside a merge of `main` with no conflict, and list what git shows of each
+  - **Done when:**
+    1. `closings A..B` finds, after the commit that a closing of the range names, each commit that changes more than states and pages
+    2. it finds there each merge that git does not make alone outside the pages, and lets by a merge of `main` that git does
+    3. it finds a closing whose commit neither end of the range holds, and one that took the place of another the range wrote
+    4. it judges each closing a range writes, one of older work too, which comes in a pull request of its own; it says one of another repository alone
+    5. it refuses, and judges nothing, when git does not answer; it writes nothing in the project or its git, and runs no program their settings name
+    6. the check `commits` runs it on each pull request; `AGENTS.md` and, in each language, `docs/` say what it finds and what it leaves to a reader
   - **Verified by:** anyone
   - **Depends on:** N7
-  - **State:** a sketch: it has no end yet
+  - **State:** in progress, 11 of 11 steps ([card](../cards/N16.md))
 - [ ] N10 A finding for an open item whose steps are all ticked
   - **Sketch:**
     - missing what it adds to `status`, which already says that every step is done and that the author has yet to close it

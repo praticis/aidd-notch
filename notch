@@ -1,9 +1,11 @@
 #!/usr/bin/env python3
 """This checkout's aidd-notch, with no install, on the roadmap of its folder: `./notch status`, `check`, `render`,
-`marks`; `./notch step ID N [--author]`, by `agent` or `author`; `./notch close ID`, by `author`, with the last commit
-of the item's branch, once it holds the tip of `origin/main`, unless the card is complete, or the item closed, there,
-or on `main` with the merge that completed the card; `./notch close ID --again`, as given. A `--by` or a `--commit`
-given wins, and a card of another repository than the root's, or an item with none, asks for `--commit`. It never fetches, commits or pushes; in a partial clone, git fetches the objects it reads."""
+`marks`, `closings A..B`; `./notch step ID N [--author]`, by `agent` or `author`; `./notch close ID`, by `author`, with
+the last commit of the item's branch, once it holds the tip of `origin/main`, unless the card is complete, or the item
+closed, there, or on `main` with the merge that completed the card; `./notch close ID --again`, as given. A `--by` or a
+`--commit` given wins, and a card of another repository than the root's, or an item with none, asks for `--commit`. It
+never fetches, commits or pushes; in a partial clone, git fetches the objects it reads, but for `closings`, which
+refuses one that lacks them."""
 import importlib.util
 import os
 import re

@@ -1,4 +1,4 @@
-<!-- translation of docs/state.md, git blob a0ba833e44bcca104c96942fe447b6c6867d0733 -->
+<!-- translation of docs/state.md, git blob e3bf17c0abaa279d863ba8d72615291fbebca847 -->
 
 # O estado
 
@@ -65,17 +65,51 @@
 - O `close ID --again` lê cada prova da ficha nos commits que o fechamento vai ter, por isso é preciso ter no disco cada
   repositório que tenha uma prova ou cujo commit seja informado de novo. Quando o fechamento tinha um único commit, do
   repositório da raiz, e continua com ele, só são lidas as provas dos passos marcados de novo. Quando falta uma prova
-  nos commits mantidos, informe em `--commit` os que a contêm, um para cada repositório.
+  nos commits mantidos, informe em `--commit` os que a contêm, um para cada repositório. Quando a ficha também muda,
+  faça antes o commit da ficha e informe esse commit: o `closings` encontra uma mudança da ficha posterior ao commit
+  nomeado. No pull request em que o fechamento foi escrito, não informe outro commit: retire o fechamento e feche de
+  novo, porque, para o `closings`, um fechamento escrito por cima de outro é um achado.
 - Uma prova que uma ficha mais antiga dá como `../lib/a.py` tem forma inválida, mesmo em uma ficha fechada: declare
   `lib` e o repositório da raiz, nomeie os dois no `repos` da ficha e escreva `lib:a.py`; um item fechado precisa então
   de um `close ID --again` com um `--commit` de cada um.
 - `commits` nomeia o commit cuja árvore contém o trabalho que o fechamento atesta. Quando um item fecha no próprio pull
   request, é o último commit da branch antes do fechamento, que um merge commit mantém no histórico; quando fecha depois
   do merge, é o merge. Um pull request com squash ou rebase faz commits novos, então o item dele fecha depois do merge.
+- O que vem depois do commit que um fechamento nomeia não está em fechamento nenhum. Quem o encontra é o
+  `closings A..B`: `B` é a ponta do trabalho, e `A`, a branch em que ele vai entrar, como em `origin/main..HEAD` depois
+  de um `git fetch`, ou em `HEAD^1..HEAD^2` em um CI que faz o checkout do merge de um pull request. O comando julga
+  cada fechamento que um commit do intervalo escreve, e também um fechamento de `A` que o intervalo retirou e um merge
+  trouxe de volta, e encontra:
+  - um commit posterior ao nomeado que muda algo além de estados e páginas (`work-after-closing`);
+  - um merge posterior ao commit nomeado que, fora das páginas, não é o que o git faz sozinho (`merge-after-closing`):
+    um merge de `A` sem conflito não é um achado;
+  - um commit nomeado que nem `A` nem `B` contêm, como acontece depois de um rebase (`closing-commit-lost`);
+  - um fechamento que tomou o lugar de outro, escrito no mesmo intervalo (`closing-written-over`).
+- A saída de cada caso é retirar o fechamento, em um commit só para isso, e fechar de novo. É a mesma quando se desistiu
+  de um conserto depois de reabrir o item, ou quando `A` mudou de lugar a pasta dos estados ou a das páginas depois do
+  fechamento. Um item fechado que passa a ter outro id fecha de novo com `close ID --again`, informando em `--commit` o
+  commit que dá o id novo, que precisa conter as provas do item. O mesmo vale para cada item fechado quando a pasta do
+  projeto muda de lugar dentro do repositório: informe o commit que a muda de lugar.
+- O `closings` não encontra um conserto que nunca retirou o fechamento do item, nem um conserto que um
+  `close ID --again` registra, nem um fechamento que o intervalo retirou e não escreveu de novo: isso, só quem lê as
+  mudanças encontra.
+- Um fechamento de trabalho antigo nomeia um commit que `A` já tem: é o caso de um fechamento escrito depois do merge do
+  trabalho, ou do fechamento de um item que um projeto já tinha fechado antes de adotar a ferramenta. Um fechamento
+  assim vem em um pull request só dele, com nada além de estados e páginas, depois que o roadmap e as fichas de que ele
+  precisa estiverem em `A`.
+- O `closings` menciona, mas não julga, um fechamento cujos commits são todos de outro repositório. Ele considera o
+  repositório inteiro, e não só a pasta do projeto; por isso, um pull request deve fechar itens de um só projeto, todos
+  juntos, depois de todo o trabalho do pull request; quando um depende de outro, faça o commit do trabalho dos dois,
+  feche aquele de que o outro depende, e só então marque os passos do outro e o feche. O `closings` precisa do histórico
+  inteiro e, para um merge, do git 2.41 ou mais novo, e não julga nada quando o git não responde. Rode o `check` junto
+  com ele: o `closings` não olha o conteúdo dos arquivos da pasta das páginas, e o `check` encontra o que não é uma
+  página.
 - `by` é a declaração de quem roda `step` ou `close`, e nada a verifica: uma assinatura no commit nomeia uma chave, não
   quem rodou o comando.
 - O `check` não abre de novo a prova de um item fechado: um fechamento com uma prova faltando é recusado, e os arquivos
   podem seguir mudando depois dele. Só `close ID --again` a lê, nos commits.
 - O que é prometido: a trava é conferida em um disco local, e é melhor esforço em um disco de rede; uma data posterior a
-  hoje é melhor esforço; o calendário, a resposta do git e as provas nos commits são conferidos; não se confere que um
-  commit contenha o restante da árvore que foi julgada.
+  hoje é melhor esforço; o calendário, a resposta do git e as provas nos commits são conferidos; um achado do `closings`
+  sobre um commit é conferido, e um achado sobre um merge feito por outra versão do git, com outras opções ou por um
+  programa de merge, ou que muda um submódulo que os dois lados mudaram, é melhor esforço; não se confere que um commit
+  contenha o restante da árvore que foi julgada.

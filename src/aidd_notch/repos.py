@@ -1,6 +1,7 @@
-"""What the tool asks of git, and only asks: whether it ignores a proof, whether each commit of a closing exists in its
-repository, and whether it holds the proofs, by the git of the folder `notch.toml` gives it; with none declared, by the
-one that holds the project's root. `check` never runs git: CI's clone is shallow, and the example's commits are made up."""
+"""What the tool asks of git, and only asks, but in the folder apart that `aside` makes: whether it ignores a proof,
+whether each commit of a closing exists in its repository, and whether it holds the proofs, by the git of the folder
+`notch.toml` gives it; with none declared, by the one that holds the project's root; and, apart, what a range adds.
+`check` never runs git: CI's clone is shallow, and the example's commits are made up."""
 from __future__ import annotations
 
 import os
@@ -17,19 +18,34 @@ ELSEWHERE = ("GIT_DIR", "GIT_WORK_TREE", "GIT_COMMON_DIR", "GIT_OBJECT_DIRECTORY
              "GIT_INDEX_FILE", "GIT_LITERAL_PATHSPECS", "GIT_GLOB_PATHSPECS", "GIT_NOGLOB_PATHSPECS", "GIT_ICASE_PATHSPECS")
 # How many links a path may go through, as on Linux: one that goes round leads to no file.
 LINKS = 40
+# In a folder apart, git reads no setting and no attribute of whoever runs it, but the ones the commits hold.
+APART = {"GIT_CONFIG_GLOBAL": "/dev/null", "GIT_CONFIG_NOSYSTEM": "1", "GIT_ATTR_NOSYSTEM": "1"}
+# A partial clone fetches an object it lacks, which writes in it and may run a program: by no protocol, it does not.
+# The variable stands over a user's settings of the protocols.
+UNFETCHED = {"GIT_ALLOW_PROTOCOL": "none"}
 
 
-def git(where: Path, *args: str, given: str = "") -> subprocess.CompletedProcess | None:
-    """Git run on a folder, its answer in bytes, or none when it cannot run: not installed, past its time, or given a
-    name that the system does not take, as one the locale's encoding cannot write."""
+def git(where: Path, *args: str, given: str = "", apart: str | None = None, fetch: bool = True,
+        limit: int = 10) -> subprocess.CompletedProcess | None:
+    """Git run on a folder, its answer in bytes, or none when it cannot run: not installed, past its time in seconds,
+    `limit`, or given a name that the system does not take, as one the locale's encoding cannot write. `apart` is for a
+    folder that `aside` made: the commit whose attributes a merge takes, or nothing. With no `fetch`, an object that a
+    partial clone lacks is not there."""
     # A commit is what its hash names, not what this clone alone puts in its place.
     env = {key: value for key, value in os.environ.items() if key not in ELSEWHERE} | {"GIT_NO_REPLACE_OBJECTS": "1"}
+    if apart is not None:
+        env = {key: value for key, value in env.items() if not key.startswith("GIT_") or key == "GIT_EXEC_PATH"} | APART
+        env |= {"GIT_NO_REPLACE_OBJECTS": "1"}
+        # A flag, and not the variable of that name: a git that does not know it fails, and does not merge without them.
+        args = (*([f"--attr-source={apart}"] if apart else []), "-c", "core.attributesFile=/dev/null", *args)
+    if not fetch:
+        env |= UNFETCHED
     # A path of a commit is in UTF-8 whatever the system's encoding, which may not have its letters.
     words = [arg.encode("utf-8", "surrogateescape") for arg in args]
     try:
         # Its complaints are in the system's encoding, which Python may not take for its own: no one reads them.
         return subprocess.run(["git", "-C", str(where), *words], input=given.encode("utf-8"), stdout=subprocess.PIPE,
-                              stderr=subprocess.DEVNULL, timeout=10, env=env)
+                              stderr=subprocess.DEVNULL, timeout=limit, env=env)
     except (OSError, ValueError, subprocess.TimeoutExpired):
         return None
 
@@ -37,6 +53,25 @@ def git(where: Path, *args: str, given: str = "") -> subprocess.CompletedProcess
 def said(done: subprocess.CompletedProcess | None) -> str:
     """What git answered, as text; nothing when it did not run, or failed."""
     return done.stdout.decode("utf-8", "replace") if done is not None and done.returncode == 0 else ""
+
+
+def home(root: Path) -> Path:
+    """The folder of the root's git, which a root below its top, or a linked work tree, has elsewhere; the root, when
+    git does not say."""
+    done = git(root, "rev-parse", "--path-format=absolute", "--git-common-dir")
+    return Path(os.fsdecode(done.stdout.removesuffix(b"\n"))) if said(done) else root
+
+
+def aside(root: Path, folder: Path) -> bytes | None:
+    """Makes a folder a bare repository with no commit, of the kind of the root's; the folder of the objects of the
+    root's git, which it is to read beside its own, in the bytes git gives it. What is asked there takes nothing from the
+    project's settings, and writes nothing in it. None when git does not make it."""
+    store = git(root, "rev-parse", "--path-format=absolute", "--git-path", "objects")
+    kind = said(git(root, "rev-parse", "--show-object-format")).strip()
+    if not (said(store) and kind):
+        return None
+    made = git(folder, "init", "--bare", "--template=", f"--object-format={kind}", ".", apart="")
+    return store.stdout.removesuffix(b"\n") if said(made) else None
 
 
 def unfound(root: Path, places: dict[str, str], commits: list[str]) -> list[Finding]:
@@ -113,17 +148,17 @@ def unheld(n: int, step: dict, texts: dict[str, str | None], whose: dict[str, st
                     for term in step.get("proof_has", []) if term not in held]
 
 
-def blobs(where: Path, commit: str, paths: list[str]) -> list[str | None] | None:
+def blobs(where: Path, commit: str, paths: list[str], apart: str | None = None) -> list[str | None] | None:
     """The text of each file as a commit holds it, its links followed inside the folder alone; none for one it does not
     hold, and none at all when git does not give what the commit lists, as in a partial clone."""
-    files = found(where, commit.split("@", 1)[1], paths)
-    texts = None if files is None else objects(where, set(files.values()))
+    files = found(where, commit.split("@", 1)[1], paths, apart)
+    texts = None if files is None else objects(where, set(files.values()), apart)
     if texts is None:
         return None
     return [texts[files[path]].decode("utf-8", "replace") if path in files else None for path in paths]
 
 
-def found(where: Path, name: str, paths: list[str]) -> dict[str, str] | None:
+def found(where: Path, name: str, paths: list[str], apart: str | None = None) -> dict[str, str] | None:
     """The object of the file that each path leads to in a commit; a path that leads to no file has none. The links are
     followed here, one of each path at a time: git's own way of following them takes the `.` of `./x` for a name."""
     files: dict[str, str] = {}
@@ -131,25 +166,26 @@ def found(where: Path, name: str, paths: list[str]) -> dict[str, str] | None:
     for _ in range(LINKS + 1):
         if not left:
             break
-        if (held := listed(where, name, left.values())) is None:
+        if (held := listed(where, name, left.values(), apart)) is None:
             return None
         ends = {path: walked(parts, held) for path, parts in left.items()}
         files |= {path: end[0] for path, end in ends.items() if len(end) == 1}
-        if (left := beyond(where, {path: end for path, end in ends.items() if len(end) == 3})) is None:
+        if (left := beyond(where, {path: end for path, end in ends.items() if len(end) == 3}, apart)) is None:
             return None
     return files
 
 
-def beyond(where: Path, links: dict[str, tuple]) -> dict[str, tuple[str, ...]] | None:
+def beyond(where: Path, links: dict[str, tuple], apart: str | None = None) -> dict[str, tuple[str, ...]] | None:
     """The path that goes on from each link, by its target; none for a link to a path from the disk's root. No answer
     when git does not give one of the links."""
-    if (targets := objects(where, {link for link, _, _ in links.values()})) is None:
+    if (targets := objects(where, {link for link, _, _ in links.values()}, apart)) is None:
         return None
     return {path: (*before, *targets[link].decode("utf-8", "surrogateescape").split("/"), *after)
             for path, (link, before, after) in links.items() if not targets[link].startswith(b"/")}
 
 
-def listed(where: Path, name: str, paths: Iterable[tuple[str, ...]]) -> dict[str, list[str]] | None:
+def listed(where: Path, name: str, paths: Iterable[tuple[str, ...]],
+           apart: str | None = None) -> dict[str, list[str]] | None:
     """What a commit lists, in the folder's own tree, since the root may be below the top of its git, at each path that
     the paths given go through, were none a link: its mode, its kind and its object. None when git does not say."""
     ways = set()
@@ -158,7 +194,7 @@ def listed(where: Path, name: str, paths: Iterable[tuple[str, ...]]) -> dict[str
         for part in parts:
             way = way[:-1] if part == ".." else way if part in ("", ".") else (*way, part)
             ways.add("/".join(way))
-    done = git(where, "ls-tree", "-t", "-z", name, "--", *(f"./{way}" for way in sorted(ways - {""})))
+    done = git(where, "ls-tree", "-t", "-z", name, "--", *(f"./{way}" for way in sorted(ways - {""})), apart=apart)
     if done is None or done.returncode:
         return None
     lines = (line.partition("\t") for line in done.stdout.decode("utf-8", "surrogateescape").split("\0"))
@@ -183,10 +219,10 @@ def walked(parts: tuple[str, ...], held: dict[str, list[str]]) -> tuple:
     return end
 
 
-def objects(where: Path, names: set[str]) -> dict[str, bytes] | None:
+def objects(where: Path, names: set[str], apart: str | None = None) -> dict[str, bytes] | None:
     """What git holds of each object, by its name; no answer when it does not give one."""
     asked = sorted(names)
-    done = git(where, "cat-file", "--batch", given="".join(f"{name}\n" for name in asked)) if asked else None
+    done = git(where, "cat-file", "--batch", given="".join(f"{name}\n" for name in asked), apart=apart) if asked else None
     out, held = done.stdout if done is not None and done.returncode == 0 else b"", {}
     for name in asked:
         head, _, out = out.partition(b"\n")

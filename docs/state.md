@@ -55,7 +55,10 @@
 - `close ID --again` reads each proof of the card in the commits the closing will have, so each repository with a proof,
   or whose commit is given again, is needed on the disk. When the closing had a single commit, of the root's repository,
   and keeps it, only the proofs of the steps ticked again are read. When the commits kept lack a proof, `--commit` gives
-  the ones that hold it, one for each repository.
+  the ones that hold it, one for each repository. When the card changes too, commit the card first, and give that
+  commit: `closings` finds a change of the card that comes after the commit named. In the pull request that wrote the
+  closing, do not give another commit: take the closing out and close again, since `closings` finds a closing written
+  over another.
 - A proof that an older card gives as `../lib/a.py` is out of form, in a closed card too: declare `lib` and the root's
   repository, name both in the card's `repos`, and write `lib:a.py`; a closed item then needs `close ID --again` with a
   `--commit` of each.
@@ -63,10 +66,36 @@
   request, that is the branch's last commit before the closing, which a merge commit keeps in the history; when it
   closes after the merge, that is the merge. A pull request squashed or rebased makes new commits, so its item closes
   after the merge.
+- What comes after the commit a closing names is in no closing. `closings A..B` finds it: `B` is the head of the work,
+  and `A` the branch it is to enter, as `origin/main..HEAD` after a `git fetch`, or `HEAD^1..HEAD^2` in a CI that checks
+  out the merge of a pull request. It judges each closing that a commit of the range writes, and one of `A` that the
+  range took out and a merge brought back, and finds:
+  - a commit after the one named that changes more than states and pages (`work-after-closing`);
+  - a merge after it that is not, outside the pages, the one git makes alone (`merge-after-closing`): a merge of `A`
+    with no conflict is no finding;
+  - a commit named that neither `A` nor `B` holds, as a rebase leaves it (`closing-commit-lost`);
+  - a closing that took the place of another that the same range wrote (`closing-written-over`).
+- The way out of each is to take the closing out, in a commit of its own, and close again. It is the same when a fix was
+  given up after the item was opened again, or when `A` moved the folder of the states or of the pages after the
+  closing. A closed item that takes another id closes again with `close ID --again`, which takes as `--commit` the
+  commit that gives the item its new id; that commit must hold the item's proofs. The same holds for each closed item
+  when the project's folder moves inside its repository: give the commit that moves it.
+- `closings` does not find a fix that never took its item's closing out, one that a `close ID --again` records, or a
+  closing that the range took out and did not write again: only someone who reads the change does.
+- A closing of older work names a commit that `A` already has: a closing written after the merge of the work, or that of
+  an item a project had closed before it adopted the tool. Such a closing comes in a pull request of its own, with
+  nothing but states and pages, once the roadmap and the cards it needs are in `A`.
+- `closings` names, but does not judge, a closing whose commits are all another repository's. It looks at the whole
+  repository, not the project's folder alone, so a pull request should close the items of one project only, together,
+  after all the work in the pull request; when one depends on another, commit the work of both, close the one it depends
+  on, then tick the steps of the other and close it. `closings` needs the whole history and, for a merge, git 2.41 or
+  newer, and it judges nothing when git does not answer. Run `check` beside it: `closings` does not look into the files
+  of the pages' folder, and `check` finds one that is not a page.
 - `by` is what whoever runs `step` or `close` declares, and nothing verifies it: a signature on the commit names a key,
   not who ran the command.
 - `check` does not open a closed item's proof again: a closing with a proof missing is refused, and the files may move
   on after it. Only `close ID --again` reads it, in the commits.
 - What is promised: the lock is checked on a local disk, and best effort on a network one; a date after today is best
-  effort; the calendar, git's answer and the proofs in the commits are checked; that a commit holds the rest of the tree
-  that was judged is not.
+  effort; the calendar, git's answer and the proofs in the commits are checked; a finding of `closings` about a commit
+  is checked, and one about a merge that another version of git, other options or a merge program made, or that changes
+  a submodule both sides changed, is best effort; that a commit holds the rest of the tree that was judged is not.

@@ -1,4 +1,4 @@
-<!-- translation of docs/commands.md, git blob 0725ff6597eef22fa33310e5cc2c54f9370be6fb -->
+<!-- translation of docs/commands.md, git blob e809833cd14925845ce9dbc53615221d6624d8b0 -->
 
 # Comandos
 
@@ -14,11 +14,12 @@
 | `watch` | escreve de novo as páginas sempre que um arquivo TOML é salvo |
 | `step ID N --by WHO` | marca um passo em `state/<ID>.toml`, a menos que o git ignore a prova dele, e escreve de novo as páginas; `--again` marca de novo um passo de um item aberto editado depois da marcação |
 | `close ID --by WHO --commit REPO@HASH` | fecha um item, desde que o git tenha cada commit informado, um para cada repositório da ficha, e que eles contenham as provas da ficha; `--no-card` fecha um item que não tem ficha; `close ID --again` registra uma correção feita depois do fechamento |
+| `closings A..B` | o que um intervalo acrescenta depois do commit nomeado por um fechamento que o intervalo escreve: trabalho, ou um merge que o git não faz sozinho; sai com 1 diante de um achado; `--json` devolve o resultado como dados |
 | `marks` | a marca de cada item e de cada arquivo que uma ficha manda ler |
 
-Só `step` e `close` perguntam algo ao git; o `check`, nunca. Para o repositório da raiz, o git a que eles perguntam é o
-que contém a pasta do projeto: em um projeto sem git próprio, dentro de uma pasta que outro git contém, quem responde é
-esse outro. Quando ele ignora o projeto, rode `git init` na raiz do projeto.
+Só `step`, `close` e `closings` perguntam algo ao git; o `check`, nunca. Para o repositório da raiz, o git a que eles
+perguntam é o que contém a pasta do projeto: em um projeto sem git próprio, dentro de uma pasta que outro git contém,
+quem responde é esse outro. Quando ele ignora o projeto, rode `git init` na raiz do projeto.
 
 Cada comando sai com 0 quando não tem nada a dizer, 1 diante de um achado, 2 quando o que foi pedido não pode ser feito
 (nada é escrito) e 3 quando uma falha inesperada o interrompeu: uma escrita pode ter ficado pela metade, e o `check` diz

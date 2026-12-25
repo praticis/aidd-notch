@@ -66,6 +66,16 @@ def test_each_version_runs_the_tests_on_its_own_python():
     assert "shell:" not in read(WORKFLOWS + "ci.yml")
 
 
+def test_the_check_commits_runs_the_command_on_the_test_merge():
+    """On a pull request alone, from the checkout, with nothing installed and the whole history: the first parent of the
+    test merge is the base's tip, and its second the head. No file at the root under the name of a module of Python's own
+    takes its place."""
+    text = read(WORKFLOWS + "commits.yml")
+    assert "\non:\n  pull_request:\n" in text and "  push:" not in text and "if:" not in text
+    assert text.endswith('\n        env:\n          PYTHONSAFEPATH: "1"\n        run: python notch closings HEAD^1..HEAD^2\n')
+    assert "fetch-depth: 0" in text
+
+
 def test_ci_skips_no_python_from_the_oldest_the_package_takes():
     runs = versions()
     assert runs == [f"3.{minor}" for minor in range(int(runs[0][2:]), int(runs[-1][2:]) + 1)]
