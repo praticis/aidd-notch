@@ -25,12 +25,12 @@ APART = {"GIT_CONFIG_GLOBAL": "/dev/null", "GIT_CONFIG_NOSYSTEM": "1", "GIT_ATTR
 UNFETCHED = {"GIT_ALLOW_PROTOCOL": "none"}
 
 
-def git(where: Path, *args: str, given: str = "", apart: str | None = None,
-        fetch: bool = True) -> subprocess.CompletedProcess | None:
-    """Git run on a folder, its answer in bytes, or none when it cannot run: not installed, past its time, or given a
-    name that the system does not take, as one the locale's encoding cannot write. `apart` is for a folder that `aside`
-    made: the commit whose attributes a merge takes, or nothing. With no `fetch`, an object that a partial clone lacks is
-    not there."""
+def git(where: Path, *args: str, given: str = "", apart: str | None = None, fetch: bool = True,
+        limit: int = 10) -> subprocess.CompletedProcess | None:
+    """Git run on a folder, its answer in bytes, or none when it cannot run: not installed, past its time in seconds,
+    `limit`, or given a name that the system does not take, as one the locale's encoding cannot write. `apart` is for a
+    folder that `aside` made: the commit whose attributes a merge takes, or nothing. With no `fetch`, an object that a
+    partial clone lacks is not there."""
     # A commit is what its hash names, not what this clone alone puts in its place.
     env = {key: value for key, value in os.environ.items() if key not in ELSEWHERE} | {"GIT_NO_REPLACE_OBJECTS": "1"}
     if apart is not None:
@@ -45,7 +45,7 @@ def git(where: Path, *args: str, given: str = "", apart: str | None = None,
     try:
         # Its complaints are in the system's encoding, which Python may not take for its own: no one reads them.
         return subprocess.run(["git", "-C", str(where), *words], input=given.encode("utf-8"), stdout=subprocess.PIPE,
-                              stderr=subprocess.DEVNULL, timeout=10, env=env)
+                              stderr=subprocess.DEVNULL, timeout=limit, env=env)
     except (OSError, ValueError, subprocess.TimeoutExpired):
         return None
 

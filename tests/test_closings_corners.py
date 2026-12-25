@@ -211,6 +211,18 @@ def test_a_closing_on_old_work_answers_for_no_commit_of_a_base_whose_clock_was_b
     assert after(repo) == (1, 0, [])
 
 
+def test_the_whole_history_is_given_more_time_than_the_rest(repo, monkeypatch):
+    """One of a million commits takes git ten seconds to list."""
+    close(repo)
+    real, limits = subprocess.run, {}
+
+    def timed(words, *args, timeout, **how):
+        limits.setdefault(timeout, set()).add(b"--parents" in words)
+        return real(words, *args, timeout=timeout, **how)
+    monkeypatch.setattr(repos.subprocess, "run", timed)
+    assert after(repo) == (1, 0, []) and limits == {60: {True}, 10: {False}}
+
+
 @pytest.mark.parametrize("back", [False, True])
 def test_a_closing_written_over_another_is_found_though_a_clock_was_behind(repo, monkeypatch, back):
     """A side of a newer date is merged, and git lists by date the first closing before what came after it."""

@@ -32,8 +32,11 @@ UNJUDGED = "nothing is judged: "
 # What a git that gives no answer may lack, by the command.
 NEEDS = {"merge-tree": ": a merge made again takes git 2.41 or newer, every object of its two sides, which a partial clone "
                        "may lack, and no more than 10 seconds",
+         "rev-list": ": a history of millions of commits may take it more than a minute",
          "rev-parse": ": git is missing, or the project is in no repository, or git refuses its folder, as one of "
                       "another owner: `git status` there says which"}
+# How long, in seconds, git is given to list a whole history: one of a million commits may take it ten.
+LONG = 60
 LACKS = "git did not give each state of the range: a partial clone may lack them"
 
 
@@ -50,8 +53,8 @@ class Judged:
 class Range:
     """A range to judge: the folder apart, where git is asked; its base and its head, each a whole hash; the folders of
     the states that `notch.toml` gives at the two, the head's last, and the head's of the pages, from the top of the
-    repository; the place of each repository declared; the parents of each commit the two reach; the commits of the
-    range, and those of them that touch a state, the last first; the commits each closing names, by commit and by item;
+    repository; the place of each repository declared; the parents of each commit of the range; those commits, and the
+    ones of them that touch a state, the last first; the commits each closing names, by commit and by item;
     the whole hash of each hash named; those that neither end holds; the closings the range had written at each commit;
     and what each commit was found to add."""
     apart: Path
@@ -149,10 +152,12 @@ def reached(told: Range, tips: Iterable[str]) -> set[str]:
 def read(told: Range) -> None:
     """The closings of the range, at its two ends, at each commit of it that touches a state and at the parents of
     each; and what git knows of the commits they name. Each state is asked of git once."""
-    lines = ask(told.apart, "rev-list", "--topo-order", "--parents", told.head, told.base, "--", apart="")
+    lines = ask(told.apart, "rev-list", "--topo-order", "--parents", told.head, told.base, "--", apart="",
+                limit=LONG)
     told.parents = {sha: parents for sha, *parents in map(str.split, lines.splitlines())}
-    within = reached(told, [told.head]) - reached(told, [told.base])
+    held, within = set(told.parents), reached(told, [told.head]) - reached(told, [told.base])
     told.commits = [sha for sha in told.parents if sha in within]
+    told.parents = {sha: told.parents[sha] for sha in told.commits}
     touched = ask(told.apart, "rev-list", "--topo-order", "--full-history", told.head, f"^{told.base}", "--",
                   *(f":(literal){folder}" for folder in told.states), apart="").split()
     told.touched = [sha for sha in touched if sha in within]
@@ -165,7 +170,7 @@ def read(told: Range) -> None:
     moved = {entry[1]: item for item, entry in entries[told.head].items() if entries[told.base].get(item) != entry}
     named = {blob: closing(raw, moved.get(blob)) for blob, raw in texts.items()}
     told.closings = {rev: {item: named.get(blob) for item, (_, blob) in at.items()} for rev, at in entries.items()}
-    known(told, {one for at in told.closings.values() for commits in at.values() for one in own(told, commits)})
+    known(told, {one for at in told.closings.values() for commits in at.values() for one in own(told, commits)}, held)
     told.wrote = written(told)
 
 
@@ -216,15 +221,15 @@ def own(told: Range, commits: list[str] | None) -> list[str]:
     return [one for repo, _, one in (commit.partition("@") for commit in commits or []) if told.places.get(repo, ".") == "."]
 
 
-def known(told: Range, named: set[str]) -> None:
+def known(told: Range, named: set[str], held: set[str]) -> None:
     """The one commit each hash begins, by its digits alone; none for one in no form of a hash, or that begins no commit
-    or more than one. Then which of them are lost: one that neither the head nor the base holds, or that git does not
+    or more than one. Then which of them are lost: one not among those the head or the base holds, or that git does not
     know."""
     hashes = sorted(one for one in named if GIVEN.fullmatch(one))
     lines = ask(told.apart, "cat-file", "--batch-check=%(objectname) %(objecttype)", apart="",
                 given="".join(f"{one}^{{commit}}\n" for one in hashes)).splitlines() if hashes else []
     told.whole = {one: line.split()[0] for one, line in zip(hashes, lines) if line.endswith(" commit")}
-    told.lost = set(told.whole.values()) - set(told.parents) | named - set(told.whole)
+    told.lost = set(told.whole.values()) - held | named - set(told.whole)
 
 
 def roots(told: Range, commits: list[str] | None) -> list[str]:
